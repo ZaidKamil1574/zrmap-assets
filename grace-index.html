@@ -134,6 +134,34 @@ h1{font-size:clamp(46px,6.4vw,92px);line-height:.92;letter-spacing:-.04em;font-w
 .contact span{display:block;font-size:13px;color:var(--mute)}
 .contact a{font-weight:700;overflow-wrap:anywhere}
 footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
+.simwrap{position:relative}
+.stage.simhero{height:min(88vh,880px);min-height:580px;border-radius:20px}
+.herohead{left:18px;top:14px;max-width:min(520px,55%)}
+.herohead h1{font-size:clamp(26px,3vw,40px);line-height:1.02;letter-spacing:-.03em;margin:4px 0 4px}
+.vtabs{left:18px;top:168px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.vtabs .tab:not([aria-selected=true]){background:var(--lbl)}
+.hcard{position:absolute;right:calc(max(4vw,16px) + 14px);top:66px;width:320px;max-height:calc(min(88vh,880px) - 150px);overflow:auto;background:var(--lbl);border:1px solid var(--line);border-radius:14px;padding:12px;z-index:4}
+.hcard .q,.hcard .a,.hcard .steps,.hcard .kv,.hcard .note,.hcard .legend{display:none}
+.hcard .qt{font-size:15px;margin:0 0 8px}
+.hcard .big{font-size:26px;margin:0 0 4px}
+.hcard .console{min-height:0;max-height:210px;overflow:auto}
+.hcard .go{display:block;width:100%;margin:0 0 8px;background:#2fbf8f;color:#fff;border-color:#2fbf8f}
+.cap{display:none}
+.info{left:12px;bottom:12px;max-width:min(470px,calc(100% - 24px));background:var(--lbl);border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-size:14px;line-height:1.4}
+.info b{display:block;font-size:15px}
+.info span{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.camui{left:12px;top:12px;right:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.camui .chips{max-width:760px}
+.lbl.hot{pointer-events:auto;cursor:pointer}
+.lbl.hot.on{background:#101418;color:#fff;border-color:#101418}
+.lbl.num{border-radius:999px;min-width:22px;text-align:center;border-color:#2fbf8f}
+.lbl.role{font-size:13px;border-color:#2fbf8f}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.three article{background:var(--panel);border-radius:16px;padding:18px}
+.three h3{margin:0 0 8px;font-size:19px}
+.dots{margin:0;padding-left:18px;display:grid;gap:7px;font-size:14px}
+.hello .sec{font-size:clamp(36px,5vw,64px)}
+.hello .lede{font-size:18px;color:var(--ink);margin:0 0 20px;max-width:46ch}
 @media(max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}.card3d{max-height:none}}
 @media(max-width:760px){
  .hero{height:auto;min-height:0;display:flex;flex-direction:column}
@@ -143,6 +171,16 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
  .stage{height:470px}
  .cap{right:12px;bottom:68px;font-size:14px}
  .dev{display:none!important}
+ .stage.simhero{height:560px}
+ .herohead{max-width:none;right:12px}
+ .herohead .hint{display:none}
+ .vtabs{top:auto;bottom:122px;right:12px;flex-direction:row;overflow-x:auto;flex-wrap:nowrap}
+ .cap{bottom:66px!important}
+ .vtabs .tab{flex:0 0 auto}
+ .cap{display:block}
+ .hcard{position:static;width:auto;max-height:none;margin-top:10px}
+ .views{top:auto;bottom:12px;left:12px;right:auto}
+ .camui .chips{display:none}
  .ttl{display:none}
  .views button{padding:6px 8px;font-size:13px}
 }
@@ -152,39 +190,28 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#robot">Robot</a><a href="#scenarios">Scenarios</a><a href="#training">Fall model</a><a href="#teleop">Teleop</a><a href="#work">Work</a><a href="#contact">Contact</a></div>
+  <div><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#arch">Architectures</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
-<div class="band"><section class="hero wrap" id="robot" aria-label="G1 humanoid and quadruped in 3D">
-  <div class="hbox"><div class="cv" id="heroCv"></div></div>
-  <div class="hero-copy">
-    <p class="kick">Prepared for Grace · December 2026</p>
-    <h1>Zaid Kamil</h1>
-    <p class="lede">Software engineer, six years. I connect people to real hardware: VR robot teleoperation, real-time vision, voice and IoT. Below, a G1 and a quadruped run the features we talked about, in a home.</p>
-    <div class="specs"><span class="spec y">G1 humanoid</span><span class="spec">1.32 m</span><span class="spec">about 35 kg</span><span class="spec">23 to 43 DOF</span><span class="spec">about 2 h battery</span></div>
+<div class="band"><section class="wrap simwrap" id="sim" aria-label="Care scenarios in 3D">
+  <div class="stage simhero" id="simStage">
+    <div class="cv" id="simCv"></div>
+    <div class="ov herohead"><p class="kick">Prepared for Grace · Zaid Kamil</p><h1>Five care scenarios, live in 3D</h1><p class="hint">Tap the robot to play. Drag to orbit.</p></div>
+    <div class="ov views" role="group" aria-label="View"><button type="button" data-v="sim" aria-pressed="true">Simulate</button><button type="button" data-v="arch" aria-pressed="false">Architecture</button><button type="button" data-v="time" aria-pressed="false">Timeline</button></div>
+    <div class="ov vtabs" role="tablist" id="tabs" aria-label="Scenarios"></div>
+    <div class="ov cap" id="cap" aria-live="polite"></div>
+    <button class="ov play" id="play" type="button">Play</button>
+    <span class="ov ttl" id="simTtl" hidden>Simulation</span>
   </div>
-  <div class="toolbar">
-    <div>
-      <div class="hint" style="margin-bottom:6px">Tap a part. <span class="p" style="color:var(--green);font-weight:800">+</span> means an add-on I would fit.</div>
-      <div class="chips" id="tools" role="group" aria-label="Robot parts and add-ons"></div>
-    </div>
-    <div class="toolcard" id="toolInfo" aria-live="polite"><b>Tools on the robot</b>Stock sensors, EDU options and the add-ons I would fit for home care. Drag the robots to turn them.</div>
-  </div>
+  <article class="hcard" id="card" aria-live="polite"></article>
 </section></div>
 
-<section class="band pad" id="scenarios"><div class="wrap">
-  <h2 class="sec">Five scenarios. Press play.</h2>
-  <p class="sub">Each one shows what the robot does, the architecture behind it, and how long I would take to build it. These are concept simulations; numbers inside the scenes are illustrative.</p>
-  <div class="tabs" role="tablist" id="tabs" aria-label="Scenarios"></div>
-  <div class="grid2">
-    <div class="stage" id="simStage">
-      <div class="cv" id="simCv"></div>
-      <div class="ov ttl" id="simTtl">Simulation</div>
-      <div class="ov views" role="group" aria-label="View"><button type="button" data-v="sim" aria-pressed="true">Simulate</button><button type="button" data-v="arch" aria-pressed="false">Architecture</button><button type="button" data-v="time" aria-pressed="false">Timeline</button></div>
-      <div class="ov cap" id="cap" aria-live="polite"></div>
-      <button class="ov play" id="play" type="button">Play</button>
-    </div>
-    <article class="card3d tilt" id="card" aria-live="polite"></article>
+<section class="band pad" id="camera"><div class="wrap">
+  <h2 class="sec">The vision camera, part by part</h2>
+  <p class="sub">Tap a number or a part to see what it does.</p>
+  <div class="stage" id="camStage"><div class="cv" id="camCv"></div>
+    <div class="ov camui"><div class="chips" id="camParts" role="group" aria-label="Camera parts"></div><button class="chip" id="camEx" type="button" aria-pressed="false">Explode view</button></div>
+    <div class="ov info" id="camInfo" aria-live="polite"></div>
   </div>
 </div></section>
 
@@ -217,6 +244,13 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   </div>
 </div></section>
 
+<section class="band pad" id="arch" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Architectures in 3D</h2>
+  <p class="sub">My fall model plan, and four systems I have already built.</p>
+  <div class="tabs" id="arTabs" role="tablist" aria-label="Architectures"></div>
+  <div class="stage" id="arStage"><div class="cv" id="arCv"></div><div class="ov info" id="arSum" aria-live="polite"></div></div>
+</div></section>
+
 <section class="band pad" id="teleop" style="padding-top:0"><div class="wrap">
   <h2 class="sec">Teleoperation I have already built</h2>
   <p class="sub">The same skills a home robot needs on day one: a person in the loop, IK, safety zones and low latency.</p>
@@ -227,19 +261,40 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   </div>
 </div></section>
 
-<section class="band pad" id="work" style="padding-top:0"><div class="wrap">
-  <h2 class="sec">Shipped work</h2>
-  <p class="sub">Real results behind every scene above.</p>
-  <div class="cards" id="cards"></div>
+<section class="band pad" id="map" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">How my past work fits this role</h2>
+  <p class="sub">Tap a project or a skill.</p>
+  <div class="stage" id="mapStage"><div class="cv" id="mapCv"></div><div class="ov info" id="mapInfo" aria-live="polite"></div></div>
 </div></section>
 
-<section class="band pad" id="contact" style="padding-top:0"><div class="wrap">
-  <h2 class="sec">Get in touch</h2>
-  <p class="sub">I turn open questions into working evidence fast, then say plainly what works and what does not.</p>
+<section class="band pad" id="next" style="padding-top:0"><div class="wrap three">
+  <article><h3>My first 30 days</h3><ol class="pipe">
+    <li><span><b>Week 1.</b> Bring up the vision camera and the G1 SDK, a digital twin of a practice room, and the event API.</span></li>
+    <li><span><b>Week 2.</b> Fall detection v0 on the camera: RTMPose plus a simple head-height rule, alerts to a test phone.</span></li>
+    <li><span><b>Week 3.</b> Train ST-GCN on public and synthetic falls; measure recall in every lighting condition.</span></li>
+    <li><span><b>Week 4.</b> Team demo: staged falls in the practice room, the G1 walks over and checks in, with honest numbers.</span></li></ol></article>
+  <article><h3>Privacy by design</h3><ul class="dots">
+    <li>Video is processed on the camera or the robot, never uploaded.</li>
+    <li>Only events leave: "fall, living room, 2:14 PM".</li>
+    <li>Caregivers review stick figures, not faces.</li>
+    <li>A physical shutter and a status light on every camera.</li>
+    <li>Consent first, and role-based access for staff and family.</li></ul></article>
+  <article><h3>Honest limits</h3><ul class="dots">
+    <li><b>Falls:</b> furniture can hide a person; the bed radar and a second camera angle cover that.</li>
+    <li><b>Clutter:</b> cables and rugs are hard to grasp; start with boxes and flag the rest to staff.</li>
+    <li><b>Wandering:</b> a person can say no; the robot never blocks, and the door alert is the backup.</li>
+    <li><b>Water:</b> shaky hands; let go only on grip force, and test with staff first.</li>
+    <li><b>Voice:</b> soft or slurred speech; confirm when unsure, and send anything medical to a person.</li></ul></article>
+</div></section>
+
+<section class="band pad" id="hello" style="padding-top:0"><div class="wrap hello">
+  <h2 class="sec">It was nice meeting you, Edwin.</h2>
+  <p class="lede">I look forward to hearing back from you. I am flexible on compensation and excited about the mission.</p>
   <div class="contact">
     <div><span>Email</span><a href="mailto:zaidkamil@zrmap.com">zaidkamil@zrmap.com</a></div>
-    <div><span>GitHub</span><a href="https://github.com/ZaidKamil1574">github.com/ZaidKamil1574</a></div>
+    <div><span>Phone</span><a href="tel:+14243826112">(424) 382-6112</a></div>
     <div><span>LinkedIn</span><a href="https://www.linkedin.com/in/zaid-kamil/">linkedin.com/in/zaid-kamil</a></div>
+    <div><span>GitHub</span><a href="https://github.com/ZaidKamil1574">github.com/ZaidKamil1574</a></div>
     <div><span>Portfolio</span><a href="https://www.mzaidk.com">mzaidk.com</a></div>
   </div>
 </div></section>
@@ -250,6 +305,6 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@afc984324e0ff41aed8406d0525deffeb9b62fdc/grace-app.js"></script>
 
 </body></html>
