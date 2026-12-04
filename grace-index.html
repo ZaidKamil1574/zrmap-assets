@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zaid Kamil Care Robotics</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a CEO who just met me opens this after the interview; it should feel like a working demo, not a resume
+   IDEA every answer I gave in the room, played out in 3D: a G1, a quadruped and a real home, running the features
+   PICTURE hero G1 + quadruped on a turntable with tools; a cutaway home where five scenarios play; a lighting studio for the fall model; teleop stations from past work
+   COLOUR white ground, ink #101418, care green #2fbf8f for data and robots, coral #ff6a4d only for a fall or alert, one yellow mark
+   TYPE Manrope 800 display, Manrope text, JetBrains Mono for the robot console
+   LAYOUT 3D stages fill the width; a slim answer card sits beside each stage on laptops and below it on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1216);--ink:light-dark(#101418,#eef2f4);--mute:light-dark(#56616b,#9eabb5);--line:light-dark(#e0e5e8,#26313a);--panel:light-dark(#f3f6f5,#141b21);--stage:light-dark(#e6eeea,#0a1014);--green:light-dark(#0b8a64,#3fd4a2);--coral:light-dark(#d23f27,#ff7a5f);--yellow:#ffd84a;--lbl:light-dark(rgba(255,255,255,.94),rgba(18,24,30,.94))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1360px;margin:0 auto}
+nav.top{display:flex;justify-content:space-between;align-items:center;gap:6px 20px;flex-wrap:wrap;padding-block:14px}
+nav.top b{font-weight:800;font-size:18px}
+nav.top div{display:flex;gap:4px 18px;flex-wrap:wrap;font-size:15px;color:var(--mute)}
+nav.top a{text-decoration:none}
+nav.top a:hover{color:var(--ink)}
+.cv{position:absolute;inset:0}
+.cv canvas{display:block;width:100%!important;height:100%!important;outline:none}
+.l2d{position:absolute;inset:0;pointer-events:none}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);margin:0}
+section{scroll-margin-top:12px}
+/* hero */
+.hero{position:relative;height:min(86vh,820px);min-height:600px;background:radial-gradient(110% 90% at 72% 42%,light-dark(#f7fbf9,#16222a),var(--stage));border-radius:20px;overflow:hidden}
+.hbox{position:absolute;inset:0}
+.hero-copy{position:absolute;left:clamp(18px,3.6vw,56px);top:clamp(20px,5vh,56px);width:min(30rem,42%);z-index:2}
+.kick{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:0}
+h1{font-size:clamp(46px,6.4vw,92px);line-height:.92;letter-spacing:-.04em;font-weight:800;margin:10px 0 14px}
+.lede{font-size:clamp(16px,1.3vw,18px);color:var(--mute);margin:0 0 16px}
+.specs{display:flex;flex-wrap:wrap;gap:6px}
+.spec{font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--lbl);border-radius:999px;padding:4px 10px}
+.spec.y{background:var(--yellow);color:#101418;border-color:var(--yellow)}
+.toolbar{position:absolute;left:clamp(18px,3.6vw,56px);right:clamp(18px,3.6vw,56px);bottom:clamp(16px,3.5vh,36px);display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;z-index:2;pointer-events:none}
+.toolbar>*{pointer-events:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:14px;font-weight:700;border:1px solid var(--line);background:var(--lbl);border-radius:999px;padding:7px 13px;cursor:pointer;min-height:38px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .p{color:var(--green);font-weight:800}
+.chip:focus-visible,.tab:focus-visible,.views button:focus-visible,.play:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.toolcard{background:var(--lbl);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:min(360px,100%);font-size:14px;line-height:1.4}
+.toolcard b{display:block;font-size:15px;margin-bottom:2px}
+.toolcard em{font-style:normal;font-size:12px;font-weight:800;color:var(--green);text-transform:uppercase;letter-spacing:.05em}
+.hint{font-size:12px;color:var(--mute)}
+/* sections */
+.sec{font-size:clamp(30px,3.6vw,48px);line-height:1.02;letter-spacing:-.03em;font-weight:800;margin:0 0 8px}
+.sub{color:var(--mute);margin:0 0 18px;max-width:64ch}
+.pad{padding-block:clamp(36px,5vw,72px)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 14px;font-weight:700;font-size:15px;cursor:pointer;min-height:44px;display:flex;gap:8px;align-items:center}
+.tab i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--panel);font-size:12px;font-weight:800}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab[aria-selected=true] i{background:var(--green);color:#fff}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start}
+.stage{position:relative;height:clamp(500px,74vh,740px);background:var(--stage);border-radius:18px;overflow:hidden;transition:background .9s}
+.stage.night{background:#0a1124}
+.ov{position:absolute;z-index:3}
+.views{top:12px;right:12px;display:flex;background:var(--lbl);border:1px solid var(--line);border-radius:12px;padding:3px}
+.views button{border:0;background:none;border-radius:9px;padding:7px 11px;font-weight:700;font-size:14px;cursor:pointer;min-height:36px}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ttl{left:12px;top:12px;font-weight:800;font-size:12px;letter-spacing:.07em;text-transform:uppercase;background:var(--lbl);border-radius:8px;padding:6px 9px;border:1px solid var(--line)}
+.cap{left:12px;bottom:12px;right:140px;background:var(--lbl);border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-weight:700;font-size:15px;max-width:600px;line-height:1.35}
+.cap span{color:var(--green);margin-right:6px;font-weight:800}
+.play{right:12px;bottom:12px;background:var(--green);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:800;font-size:15px;cursor:pointer;min-height:46px;box-shadow:0 6px 18px rgba(11,138,100,.3)}
+.card3d{background:var(--panel);border-radius:18px;padding:18px;transform-style:preserve-3d;transition:transform .2s ease;max-height:clamp(500px,74vh,740px);overflow:auto}
+.q{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--green);margin:0 0 6px}
+.qt{font-size:20px;font-weight:800;line-height:1.22;margin:0 0 8px;letter-spacing:-.01em}
+.a{margin:0 0 14px;font-size:15px}
+.steps{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.steps li{display:grid;grid-template-columns:24px 1fr;gap:8px;font-size:14px;color:var(--mute);line-height:1.35}
+.steps li i{font-style:normal;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:800}
+.steps li.now{color:var(--ink);font-weight:700}
+.steps li.now i{background:var(--coral);border-color:var(--coral);color:#fff}
+.steps li.done i{background:var(--green);border-color:var(--green);color:#fff}
+.console{font:500 12px/1.5 'JetBrains Mono',ui-monospace,monospace;background:#0b1014;color:#cfe9df;border-radius:12px;padding:10px 12px;min-height:132px;white-space:pre-wrap;overflow-wrap:anywhere}
+.console .k{color:#7ee2bd}
+.console .w{color:#ffab98}
+.kv{display:grid;margin:0}
+.kv div{display:grid;grid-template-columns:84px 1fr;gap:10px;font-size:14px;border-top:1px solid var(--line);padding-block:8px}
+.kv dt{font-weight:800;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding-top:3px}
+.kv dd{margin:0}
+.wk{display:inline-block;font-weight:800;color:var(--green);min-width:58px}
+.say{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.big{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.grp{margin:0 0 10px}
+.grp>span{display:block;font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.pipe{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:0;counter-reset:p}
+.pipe li{counter-increment:p;display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:14px;border-top:1px solid var(--line);padding-block:7px}
+.pipe li::before{content:counter(p);font-weight:800;color:var(--green)}
+.pipe b{font-weight:800}
+/* 3D labels */
+.lbl{font:700 12px/1.2 Manrope,system-ui,sans-serif;background:var(--lbl);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.lbl.sm{font-size:11px;font-weight:600;opacity:.9}
+.lbl.g{border-color:#2fbf8f;color:var(--green)}
+.lbl.c{background:#ff6a4d;color:#fff;border-color:#ff6a4d}
+.lbl.big{font-size:15px;font-weight:800;padding:6px 11px}
+.lbl.tool{font-size:13px;border-color:#2fbf8f}
+.bub{z-index:99999!important;font:600 14px/1.3 Manrope,system-ui,sans-serif;background:#fff;color:#101418;border-radius:14px;padding:8px 12px;width:max-content;max-width:230px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.bub.bot{background:#0f2a22;color:#dcfff1;border:1px solid #2fbf8f}
+.node{font:700 12px/1.25 Manrope,system-ui,sans-serif;text-align:left;background:var(--lbl);border:1px solid var(--line);border-radius:9px;padding:5px 8px;width:max-content;max-width:150px}
+.node small{display:block;font-weight:500;color:var(--mute);font-size:11px;margin-top:1px}
+.colh{font:800 11px Manrope,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.rowl{width:0;height:0;position:relative}
+.rowl span{position:absolute;right:8px;top:-10px;white-space:nowrap;font:700 13px Manrope,system-ui,sans-serif;color:var(--ink)}
+.rowl.dim span{color:var(--mute);font-weight:600}
+.camframe{position:absolute;inset:7%;border:2px solid rgba(255,255,255,.75);border-radius:6px;pointer-events:none;z-index:2;display:none;color:#fff;font:600 12px 'JetBrains Mono',ui-monospace,monospace;text-shadow:0 1px 2px #000}
+.camframe.on{display:block}
+.camframe b{position:absolute;left:10px;top:8px;font-weight:600}
+.camframe i{position:absolute;right:10px;top:8px;font-style:normal}
+.camframe i::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d3a;margin-right:6px}
+.ir canvas{filter:grayscale(1) contrast(1.25) brightness(1.05)}
+/* work cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;perspective:1000px}
+.wc{border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:4px;background:var(--bg);transition:transform .2s ease,box-shadow .2s ease;transform-style:preserve-3d}
+.wc b{font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--green);line-height:1.1;white-space:nowrap}
+.wc h3{font-size:16px;margin:4px 0 0;line-height:1.25}
+.wc p{margin:0;font-size:13px;color:var(--mute)}
+.wc a{font-size:13px;font-weight:700;color:var(--green);margin-top:auto;padding-top:6px;overflow-wrap:anywhere}
+.contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px}
+.contact div{border-top:2px solid var(--ink);padding-top:10px}
+.contact span{display:block;font-size:13px;color:var(--mute)}
+.contact a{font-weight:700;overflow-wrap:anywhere}
+footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
+@media(max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}.card3d{max-height:none}}
+@media(max-width:760px){
+ .hero{height:auto;min-height:0;display:flex;flex-direction:column}
+ .hero-copy{position:static;width:auto;padding:22px 18px 0}
+ .hbox{position:relative;inset:auto;height:430px}
+ .toolbar{position:static;padding:0 16px 18px}
+ .stage{height:470px}
+ .cap{right:12px;bottom:68px;font-size:14px}
+ .dev{display:none!important}
+ .ttl{display:none}
+ .views button{padding:6px 8px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.wc,.card3d,.stage{transition:none}}
+</style>
+</head><body>
+
+<nav class="top band wrap" aria-label="Main">
+  <b>Zaid Kamil</b>
+  <div><a href="#robot">Robot</a><a href="#scenarios">Scenarios</a><a href="#training">Fall model</a><a href="#teleop">Teleop</a><a href="#work">Work</a><a href="#contact">Contact</a></div>
+</nav>
+
+<div class="band"><section class="hero wrap" id="robot" aria-label="G1 humanoid and quadruped in 3D">
+  <div class="hbox"><div class="cv" id="heroCv"></div></div>
+  <div class="hero-copy">
+    <p class="kick">Prepared for Grace · December 2026</p>
+    <h1>Zaid Kamil</h1>
+    <p class="lede">Software engineer, six years. I connect people to real hardware: VR robot teleoperation, real-time vision, voice and IoT. Below, a G1 and a quadruped run the features we talked about, in a home.</p>
+    <div class="specs"><span class="spec y">G1 humanoid</span><span class="spec">1.32 m</span><span class="spec">about 35 kg</span><span class="spec">23 to 43 DOF</span><span class="spec">about 2 h battery</span></div>
+  </div>
+  <div class="toolbar">
+    <div>
+      <div class="hint" style="margin-bottom:6px">Tap a part. <span class="p" style="color:var(--green);font-weight:800">+</span> means an add-on I would fit.</div>
+      <div class="chips" id="tools" role="group" aria-label="Robot parts and add-ons"></div>
+    </div>
+    <div class="toolcard" id="toolInfo" aria-live="polite"><b>Tools on the robot</b>Stock sensors, EDU options and the add-ons I would fit for home care. Drag the robots to turn them.</div>
+  </div>
+</section></div>
+
+<section class="band pad" id="scenarios"><div class="wrap">
+  <h2 class="sec">Five scenarios. Press play.</h2>
+  <p class="sub">Each one shows what the robot does, the architecture behind it, and how long I would take to build it. These are concept simulations; numbers inside the scenes are illustrative.</p>
+  <div class="tabs" role="tablist" id="tabs" aria-label="Scenarios"></div>
+  <div class="grid2">
+    <div class="stage" id="simStage">
+      <div class="cv" id="simCv"></div>
+      <div class="ov ttl" id="simTtl">Simulation</div>
+      <div class="ov views" role="group" aria-label="View"><button type="button" data-v="sim" aria-pressed="true">Simulate</button><button type="button" data-v="arch" aria-pressed="false">Architecture</button><button type="button" data-v="time" aria-pressed="false">Timeline</button></div>
+      <div class="ov cap" id="cap" aria-live="polite"></div>
+      <button class="ov play" id="play" type="button">Play</button>
+    </div>
+    <article class="card3d tilt" id="card" aria-live="polite"></article>
+  </div>
+</div></section>
+
+<section class="band pad" id="training" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Training the fall model, in any light</h2>
+  <p class="sub">Synthetic people, many poses, four kinds of light, many camera heights. Watch what the model sees.</p>
+  <div class="grid2">
+    <div class="stage" id="stuStage">
+      <div class="cv" id="stuCv"></div>
+      <div class="camframe" id="camframe"><b id="camtxt">CAM 1</b><i>REC</i></div>
+      <div class="ov ttl" id="stuTtl">Synthetic data studio</div>
+    </div>
+    <article class="card3d tilt" id="stuCard">
+      <p class="q">The question</p>
+      <p class="qt">How would you train the fall model, including different lighting?</p>
+      <p class="a">Pose first, then motion. I would mix public fall videos with synthetic falls: 3D characters falling, sitting and lying down under day, lamp, infrared and backlit light, seen from many camera heights. Every frame becomes a skeleton, so light matters less, and a temporal model learns how fast the head drops. A fall sends one event to the caregiver's phone. Video stays home.</p>
+      <div class="grp"><span>Pose</span><div class="chips" id="stuAct"></div></div>
+      <div class="grp"><span>Light</span><div class="chips" id="stuLight"></div></div>
+      <div class="grp"><span>View</span><div class="chips" id="stuView"></div></div>
+      <div class="chips"><button class="chip" id="stuRand" type="button" aria-pressed="false">Randomize everything</button></div>
+      <ol class="pipe">
+        <li><span><b>Real data.</b> UR Fall, Le2i, UP-Fall and the NTU RGB+D 120 falling clips.</span></li>
+        <li><span><b>Synthetic data.</b> Isaac Sim Replicator: characters, falls, light, clothing, camera height.</span></li>
+        <li><span><b>Pose.</b> RTMPose turns each frame into 17 keypoints.</span></li>
+        <li><span><b>Train.</b> ST-GCN on 2 second windows; augment speed, angle and missing joints.</span></li>
+        <li><span><b>Test.</b> Recall for each light condition, and false alarms per day.</span></li>
+        <li><span><b>Ship.</b> TensorRT on Jetson, then one event to the platform and a push to the phone.</span></li>
+      </ol>
+    </article>
+  </div>
+</div></section>
+
+<section class="band pad" id="teleop" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Teleoperation I have already built</h2>
+  <p class="sub">The same skills a home robot needs on day one: a person in the loop, IK, safety zones and low latency.</p>
+  <div class="tabs" role="tablist" id="tpTabs" aria-label="Teleoperation projects"></div>
+  <div class="grid2">
+    <div class="stage" id="tpStage"><div class="cv" id="tpCv"></div><div class="ov ttl">Teleop stations</div></div>
+    <article class="card3d tilt" id="tpCard" aria-live="polite"></article>
+  </div>
+</div></section>
+
+<section class="band pad" id="work" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Shipped work</h2>
+  <p class="sub">Real results behind every scene above.</p>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band pad" id="contact" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Get in touch</h2>
+  <p class="sub">I turn open questions into working evidence fast, then say plainly what works and what does not.</p>
+  <div class="contact">
+    <div><span>Email</span><a href="mailto:zaidkamil@zrmap.com">zaidkamil@zrmap.com</a></div>
+    <div><span>GitHub</span><a href="https://github.com/ZaidKamil1574">github.com/ZaidKamil1574</a></div>
+    <div><span>LinkedIn</span><a href="https://www.linkedin.com/in/zaid-kamil/">linkedin.com/in/zaid-kamil</a></div>
+    <div><span>Portfolio</span><a href="https://www.mzaidk.com">mzaidk.com</a></div>
+  </div>
+</div></section>
+
+<footer class="band wrap">Zaid Kamil, software engineer, Los Angeles. M.S. Computer Science, B.S. Chemical Engineering. Robot models are stylized stand-ins, not manufacturer models.</footer>
+
+<script>
+setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="app.js"></script>
+
+</body></html>
