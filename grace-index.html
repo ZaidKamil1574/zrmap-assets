@@ -162,6 +162,46 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .dots{margin:0;padding-left:18px;display:grid;gap:7px;font-size:14px}
 .hello .sec{font-size:clamp(36px,5vw,64px)}
 .hello .lede{font-size:18px;color:var(--ink);margin:0 0 20px;max-width:46ch}
+.wfui{left:12px;top:12px;right:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
+.wfui .chips{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;pointer-events:auto}
+.wfui .chip{flex:0 0 auto;min-height:34px;padding:5px 11px;font-size:13px}
+.wfread{display:grid;gap:6px;margin:0 0 12px}
+.wfread>p{margin:0;font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.wfbar{display:grid;grid-template-columns:40px minmax(0,1fr) 66px;gap:8px;align-items:center;font-size:13px;font-weight:800}
+.wfbar>b{color:var(--c)}
+.wfbar i{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.wfbar i b{display:block;height:100%;border-radius:5px;background:var(--c);transition:width .3s}
+.wfbar span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wfmath{font-size:13px;margin:0 0 6px;overflow-x:auto}
+.wfeq{margin:0 0 6px;font-size:13px;color:var(--mute)}
+.wfeq b{color:var(--ink)}
+.wfmath table{width:100%;border-collapse:collapse}
+.wfmath th,.wfmath td{text-align:left;padding:5px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+.wfmath th{font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.wfmath td{white-space:nowrap}
+.wfmath td.sq{white-space:normal}
+.wfmath tr.best td{font-weight:800;color:var(--green)}
+.wfmath .est{margin:8px 0 0;font-size:14px;font-weight:700}
+.wfmath .est span{background:#ffd84a;color:#101418;border-radius:6px;padding:0 5px;white-space:nowrap}
+.wfh{font-size:16px;margin:16px 0 0}
+.pipe code{font:500 12px 'JetBrains Mono',ui-monospace,monospace;background:var(--bg);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
+.lbl.ap{border-width:2px;border-color:var(--c)}
+.lbl.ap i{font-style:normal;color:var(--c);font-weight:800;margin-right:3px}
+.lbl.est{background:#ffd84a;color:#101418;border-color:#ffd84a}
+.wfapp{right:12px;bottom:12px;width:184px;background:#101418;color:#eef2f4;border-radius:22px;padding:10px 10px 12px;border:3px solid #2a333b;box-shadow:0 10px 28px rgba(0,0,0,.25)}
+.wfapp-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin:2px 4px 8px}
+.wfapp-top span{font-weight:700;color:#7ee2bd;font-size:11px}
+.wfapp-top i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2fbf8f;margin-right:5px;animation:wfblink 1.2s infinite}
+@keyframes wfblink{50%{opacity:.25}}
+.wfapp svg{display:block;width:100%;height:auto;background:#1b232a;border-radius:10px}
+.wfapp p{margin:8px 4px 0;font-size:11px;line-height:1.35;color:#b9c6cf}
+.wfapp p b{color:#fff;font-size:12px;display:block}
+#wfStage .info{max-width:min(470px,calc(100% - 230px))}
+#wfStage .l2d{z-index:1}
+.wfapp{z-index:5}
+@media(max-width:760px){.wfapp{display:none}#wfStage .info{max-width:calc(100% - 24px)}}
+@media(prefers-reduced-motion:reduce){.wfapp-top i{animation:none}}
+.lbl.pin{background:#ffd84a;color:#101418;border-color:#ffd84a;font-size:11px}
 @media(max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}.card3d{max-height:none}}
 @media(max-width:760px){
  .hero{height:auto;min-height:0;display:flex;flex-direction:column}
@@ -190,7 +230,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#arch">Architectures</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
+  <div><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#wifi">WiFi</a><a href="#arch">Architectures</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
 <div class="band"><section class="wrap simwrap" id="sim" aria-label="Care scenarios in 3D">
@@ -240,6 +280,39 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
         <li><span><b>Test.</b> Recall for each light condition, and false alarms per day.</span></li>
         <li><span><b>Ship.</b> TensorRT on Jetson, then one event to the platform and a push to the phone.</span></li>
       </ol>
+    </article>
+  </div>
+</div></section>
+
+<section class="band pad" id="wifi" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Finding the robot with WiFi</h2>
+  <p class="sub">Three access points, one G1, and the math that turns signal strength into a spot on the map. Tap the floor or a spot to move the robot.</p>
+  <div class="grid2">
+    <div class="stage" id="wfStage">
+      <div class="cv" id="wfCv"></div>
+      <div class="ov wfui"><div class="chips" id="wfSpots" role="group" aria-label="Move the robot"></div><div class="chips" id="wfHeat" role="group" aria-label="Floor view"></div></div>
+      <div class="ov info" id="wfInfo" aria-live="polite"></div>
+      <div class="ov wfapp" aria-label="Caregiver app preview"><div class="wfapp-top"><b>Grace app</b><span><i></i>Live</span></div><svg id="wfAppMap" viewBox="-2 -2 84 64" role="img" aria-label="Room map with the robot's position"></svg><p id="wfAppTxt"></p></div>
+    </div>
+    <article class="card3d" id="wfCard">
+      <p class="q">The question</p>
+      <p class="qt">How can we tell where the G1 is in a room from WiFi alone?</p>
+      <p class="a">Fingerprinting. Each access point broadcasts a beacon about 10 times a second, and the robot measures how strong each one arrives (RSSI, in dBm; closer to zero is stronger). We save that pattern at known spots once, then match the live pattern to the closest saved spots.</p>
+      <div class="chips" style="margin-bottom:12px"><button class="chip" id="wfSurvey" type="button" aria-pressed="false">1 Survey the room</button><button class="chip" id="wfLocate" type="button" aria-pressed="true">2 Locate the robot</button></div>
+      <div class="wfread" id="wfRead"></div>
+      <div class="wfmath" id="wfMath"></div>
+      <h3 class="wfh">Build it on a Unitree G1</h3>
+      <ol class="pipe">
+        <li><span><b>Access points.</b> Fix 3 or 4 access points around the room, or cheap ESP32 beacons. Write down each MAC address.</span></li>
+        <li><span><b>Scanner.</b> Add a USB WiFi adapter to the G1's Jetson Orin NX just for scanning, so the main link never drops. Run <code>iw dev wlan1 scan</code> about once a second.</span></li>
+        <li><span><b>ROS 2 node.</b> <code>wifi_scanner</code> publishes the RSSI of every MAC it hears.</span></li>
+        <li><span><b>Survey.</b> Walk the G1 through a 0.5 to 1 m grid. At each spot save 20 scans facing 4 directions, labeled with the (x, y) from LiDAR SLAM.</span></li>
+        <li><span><b>Train.</b> k-nearest neighbors with k = 3 in scikit-learn. Hold some spots out and measure the error in meters.</span></li>
+        <li><span><b>Locate.</b> Average the last 5 scans, predict (x, y), and publish <code>/wifi_pose</code> with its uncertainty.</span></li>
+        <li><span><b>Fuse.</b> Combine <code>/wifi_pose</code> with leg odometry in an EKF, and use it to relocalize LiDAR SLAM after a reboot.</span></li>
+        <li><span><b>App.</b> A bridge node sends the pose over MQTT a few times a second. The caregiver app subscribes over WebSockets and moves the dot, like the phone in the corner.</span></li>
+      </ol>
+      <p class="note">WiFi alone lands within about 1 to 3 m: good for which room and a first guess. The G1's LiDAR does the last centimeters. Signals here are simulated.</p>
     </article>
   </div>
 </div></section>
@@ -305,6 +378,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@afc984324e0ff41aed8406d0525deffeb9b62fdc/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@59fe68edea68541fb7e0a81e82d0845762924722/grace-app.js"></script>
+
 
 </body></html>
