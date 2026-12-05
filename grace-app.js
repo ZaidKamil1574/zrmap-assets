@@ -1158,6 +1158,155 @@ function initCamera(){
   };
 }
 
+
+/* ================= WIFI LOCALIZATION ================= */
+const WAP=[
+ {n:'AP1',p:new V3(-3.82,1.6,-1.9),c:0x4f8fd0,css:'#4f8fd0',rot:PI/2},
+ {n:'AP2',p:new V3(3.5,1.95,-2.85),c:0xe0962a,css:'#e0962a'},
+ {n:'AP3',p:new V3(0.2,0.98,2.6),c:0x8a7af0,css:'#8a7af0'}
+];
+const WFURN=[[-3.4,-1.4,-2.95,-2.25],[1.4,3.8,-3,-2.4],[2.3,3.9,1.35,2.95],[-0.8,0.2,1.225,1.775],[0.0,0.4,2.4,2.8]];
+const WSPOTS=[['By the couch',-2.4,-1.35],['Kitchen',2.6,-1.85],['Middle',0.4,0.2],['By the bed',1.7,2.15],['Front door',-3.3,2.2]];
+function wRssi(i,x,z){const A=WAP[i].p;const d=Math.max(0.35,Math.hypot(x-A.x,z-A.z,A.y-0.95));return -38-26*Math.log10(d)+2.2*Math.sin(1.6*x+i*2.1)*Math.cos(1.3*z+i*1.3);}
+const wNoise=s=>{let u=0;for(let k=0;k<6;k++)u+=Math.random();return (u-3)*1.414*s;};
+const hexRGB=h=>[(h>>16)&255,(h>>8)&255,h&255];
+function initWifi(){
+  const host=$('#wfCv');
+  const v=makeView(host,{env:true,fov:34});const sc=v.addLayer('main').scene;sc.environment=v.envTex;v.renderer.localClippingEnabled=true;
+  const dark=isDark();
+  sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,0.95));
+  const key=new THREE.DirectionalLight(0xffffff,1.7);key.position.set(4,9,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-7,right:7,top:6,bottom:-6});sc.add(key);
+  /* room */
+  const floorM=M(dark?0x1b252c:0xece7df,{roughness:.9}),wallM=M(dark?0x222c33:0xf4f1ec,{roughness:.95}),wood=M(dark?0x5a4636:0xb48a62,{roughness:.7}),fab=M(dark?0x34515f:0x8fb3c4,{roughness:.95});
+  box(8.2,0.1,6.2,floorM,sc,0,-0.05,0);
+  box(8.2,2.6,0.1,wallM,sc,0,1.3,-3.05);box(0.1,2.6,6.2,wallM,sc,-4.05,1.3,0);
+  box(8.2,0.12,0.06,wallM,sc,0,0.06,3.07);box(0.06,0.12,6.2,wallM,sc,4.07,0.06,0);
+  box(0.05,2.1,0.95,M(dark?0x4a3a2e:0x9c7b5b,{roughness:.6}),sc,-3.99,1.05,2.2);
+  box(2.0,0.42,0.7,fab,sc,-2.4,0.21,-2.6,0.06);box(2.0,0.45,0.18,fab,sc,-2.4,0.6,-2.86,0.06);for(const s of[-1,1])box(0.18,0.6,0.7,fab,sc,-2.4+0.95*s,0.3,-2.6,0.06);
+  box(2.4,0.9,0.6,M(dark?0x2d3940:0xdfe6e9,{roughness:.6}),sc,2.6,0.45,-2.7,0.02);box(2.45,0.05,0.62,M(dark?0x55626b:0x3c454c,{roughness:.4}),sc,2.6,0.92,-2.7);
+  box(1.6,0.35,1.6,wood,sc,3.1,0.175,2.15,0.04);box(1.55,0.18,1.55,M(dark?0x8b9aa5:0xffffff,{roughness:.95}),sc,3.1,0.44,2.15,0.06);box(0.45,0.12,0.9,M(dark?0x9fb0bb:0xe9eef1,{roughness:.95}),sc,3.6,0.58,2.15,0.05);
+  box(1.0,0.05,0.55,wood,sc,-0.3,0.74,1.5,0.02);for(const[x,z]of[[-0.75,1.27],[0.15,1.27],[-0.75,1.73],[0.15,1.73]])box(0.05,0.72,0.05,wood,sc,x,0.36,z);
+  cyl(0.18,0.2,0.88,wood,sc,0.2,0.44,2.6,24);
+  box(0.3,0.04,0.5,wood,sc,-3.85,1.54,-1.9);box(0.5,0.04,0.3,wood,sc,3.5,1.89,-2.85);
+  /* floor grid, 1 m */
+  {const g=[];for(let x=-4;x<=4;x++)g.push(x,0.006,-3,x,0.006,3);for(let z=-3;z<=3;z++)g.push(-4,0.006,z,4,0.006,z);const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(g,3));sc.add(new THREE.LineSegments(bg,new THREE.LineBasicMaterial({color:dark?0x52606a:0xb9b2a6,transparent:true,opacity:.6})));}
+  for(const [t,x,z] of [['(0, 0)',-4,-3],['(8, 0) m',4,-3]]){const o=tag(t,'lbl sm');o.position.set(x,0.08,z);sc.add(o);}
+  /* routers */
+  const leds=WAP.map(A=>{const g=grp(sc,A.p.x,A.p.y,A.p.z);if(A.rot)g.rotation.y=A.rot;const body=M(dark?0x2a3138:0xfafafa,{roughness:.35});box(0.36,0.07,0.24,body,g,0,0,0,0.03);
+    for(const s of[-1,0,1]){const a=cyl(0.012,0.012,0.26,M(0x22282d,{roughness:.5}),g,0.12*s,0.16,-0.1,8);a.rotation.z=-0.18*s;}
+    const led=new THREE.MeshStandardMaterial({color:A.c,emissive:A.c,emissiveIntensity:1.8});sph(0.02,led,g,0.13,0.01,0.12);return led;});
+  const apL=WAP.map(A=>{const o=tag('','lbl ap');o.element.style.setProperty('--c',A.css);o.position.copy(A.p).add(new V3(0,0.48,0));sc.add(o);return o;});
+  /* signal rings, clipped to the room */
+  const clip=[new THREE.Plane(new V3(1,0,0),4),new THREE.Plane(new V3(-1,0,0),4),new THREE.Plane(new V3(0,0,1),3),new THREE.Plane(new V3(0,0,-1),3)];
+  const ripples=[];WAP.forEach((A,i)=>{for(let k=0;k<3;k++){const m=new THREE.Mesh(new THREE.RingGeometry(0.96,1,80),new THREE.MeshBasicMaterial({color:A.c,transparent:true,depthWrite:false,side:THREE.DoubleSide,clippingPlanes:clip}));m.rotation.x=-PI/2;m.position.set(A.p.x,0.02+i*0.003,A.p.z);m.userData.o=k/3;sc.add(m);ripples.push(m);}});
+  /* heat map */
+  const HW=160,HH=120,hc=document.createElement('canvas');hc.width=HW;hc.height=HH;const hx=hc.getContext('2d');const img=hx.createImageData(HW,HH);
+  const htex=new THREE.CanvasTexture(hc);htex.colorSpace=THREE.SRGBColorSpace;
+  const heat=new THREE.Mesh(new THREE.PlaneGeometry(8,6),new THREE.MeshBasicMaterial({map:htex,transparent:true,depthWrite:false}));heat.rotation.x=-PI/2;heat.position.y=0.012;heat.visible=false;sc.add(heat);
+  /* AP to robot beams */
+  const beams=WAP.map(A=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,10),new THREE.MeshBasicMaterial({color:A.c,transparent:true,opacity:.75,depthWrite:false}));sc.add(m);return m;});
+  /* survey pins, serpentine order */
+  const pins=[];
+  for(let Y=1;Y<=5;Y++){const xs=[1,2,3,4,5,6,7];if(Y%2===0)xs.reverse();for(const X of xs){const x=X-4,z=Y-3;if(WFURN.some(([a,b,c,d])=>x>a-0.15&&x<b+0.15&&z>c-0.15&&z<d+0.15))continue;
+    const g=grp(sc,x,0,z);const mat=new THREE.MeshStandardMaterial({color:0x9fb8ad,roughness:.5});cyl(0.012,0.012,0.3,mat,g,0,0.15,0,8);const head=sph(0.055,mat,g,0,0.32,0);
+    const l=tag('','lbl pin');l.position.set(0,0.52,0);l.visible=false;g.add(l);
+    const fp=[0,1,2].map(i=>{let s=0;for(let k=0;k<20;k++)s+=wRssi(i,x,z)+wNoise(2.5);return Math.round(s/20);});
+    pins.push({X,Y,x,z,g,mat,head,l,fp,done:true});}}
+  /* estimate marker + lines to the 3 closest spots */
+  const estG=grp(sc);const yel=0xffd84a;
+  const er=new THREE.Mesh(new THREE.RingGeometry(0.26,0.34,48),new THREE.MeshBasicMaterial({color:yel,side:THREE.DoubleSide,depthWrite:false}));er.rotation.x=-PI/2;er.position.y=0.035;estG.add(er);
+  const ed=new THREE.Mesh(new THREE.CircleGeometry(0.26,48),new THREE.MeshBasicMaterial({color:yel,transparent:true,opacity:.3,depthWrite:false}));ed.rotation.x=-PI/2;ed.position.y=0.03;estG.add(ed);
+  const kl=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.014,1,6),new THREE.MeshBasicMaterial({color:yel}));sc.add(m);return m;});
+  const trueR=new THREE.Mesh(new THREE.RingGeometry(0.3,0.36,48),new THREE.MeshBasicMaterial({color:GREEN,side:THREE.DoubleSide,depthWrite:false}));trueR.rotation.x=-PI/2;sc.add(trueR);
+  /* robot */
+  const g1=makeG1(v.envTex);sc.add(g1.root);
+  const R={pos:new V3(WSPOTS[0][1],0,WSPOTS[0][2]),head:PI*0.1,th:PI*0.1,ph:0,gait:0,speed:1.1};
+  const rL=tag('','lbl sm');rL.position.set(0,0.5,0);g1.head.add(rL);
+  /* phone app preview: 1 unit = 10 cm */
+  const am=$('#wfAppMap'),at=$('#wfAppTxt');
+  const fr=([a,b,c,d],f)=>`<rect x="${(a+4)*10}" y="${(c+3)*10}" width="${(b-a)*10}" height="${(d-c)*10}" rx="1.5" fill="${f}"/>`;
+  am.innerHTML=`<rect x="0" y="0" width="80" height="60" rx="2" fill="none" stroke="#56636d" stroke-width="1"/>${[0,1,2,3].map(i=>fr(WFURN[i],'#3d4b56')).join('')}<text x="16" y="5" font-size="3.4" fill="#8fa0ab" text-anchor="middle">couch</text><text x="66" y="4.5" font-size="3.4" fill="#8fa0ab" text-anchor="middle">kitchen</text><text x="71" y="52" font-size="3.4" fill="#8fa0ab" text-anchor="middle">bed</text>${WAP.map(A=>`<circle cx="${(A.p.x+4)*10}" cy="${(A.p.z+3)*10}" r="1.8" fill="${A.css}"/>`).join('')}<circle id="wfAppU" r="10" fill="#2fbf8f" fill-opacity=".18" stroke="#2fbf8f" stroke-opacity=".5" stroke-width=".5"/><circle id="wfAppR" r="2.4" fill="#2fbf8f" stroke="#fff" stroke-width=".8"/>`;
+  const aU=$('#wfAppU'),aR=$('#wfAppR');
+  /* state */
+  let mode='locate',heatMode='rings',route=null,ri=0,pause=0,scanT=0,last3=[];const live=[-60,-60,-60],buf=[[],[],[]];const est=new V3(),estT=new V3();
+  const rd=$('#wfRead'),mt=$('#wfMath'),info=$('#wfInfo'),spotsEl=$('#wfSpots'),heatEl=$('#wfHeat'),btnS=$('#wfSurvey'),btnL=$('#wfLocate');
+  const fmt=n=>(n>0?'+':'')+n,P=p=>`(${p.X}, ${p.Y})`,xy=q=>`(${(q.x+4).toFixed(1)}, ${(q.z+3).toFixed(1)})`;
+  function match(){
+    const all=pins.filter(p=>p.done).map(p=>{const df=p.fp.map((f,i)=>live[i]-f);const ss=df.reduce((a,b)=>a+b*b,0);return {p,df,ss,d:Math.sqrt(ss)};}).sort((a,b)=>a.ss-b.ss);
+    last3=all.slice(0,3);let wx=0,wz=0,ws=0;for(const m of last3){const w=1/Math.max(m.d,0.5);wx+=w*m.p.x;wz+=w*m.p.z;ws+=w;}estT.set(wx/ws,0,wz/ws);
+    pins.forEach(p=>{const on=last3.some(m=>m.p===p);p.mat.color.setHex(on?yel:0x9fb8ad);p.head.scale.setScalar(on?1.7:1);p.l.visible=on;if(on)p.l.element.textContent=P(p);});
+  }
+  function renderCard(){
+    rd.innerHTML='<p>Live signal at the robot, average of the last 5 scans</p>'+WAP.map((A,i)=>`<div class="wfbar" style="--c:${A.css}"><b>${A.n}</b><i><b style="width:${(clamp((live[i]+90)/60,0,1)*100).toFixed(0)}%"></b></i><span>${live[i]} dBm</span></div>`).join('');
+    apL.forEach((o,i)=>{o.element.innerHTML=`<i>${WAP[i].n}</i>${live[i]} dBm`;});
+    rL.element.textContent=`G1 · true ${xy(R.pos)}`;
+    if(mode==='survey'){const sv=pins.filter(p=>p.done).slice(-4).reverse();
+      mt.innerHTML=`<p class="wfeq">Saved fingerprints, newest first. Each number is the average of 20 scans.</p><table><thead><tr><th>Spot (x, y)</th><th>AP1</th><th>AP2</th><th>AP3</th></tr></thead><tbody>${sv.map(p=>`<tr><td>${P(p)}</td>${p.fp.map(f=>`<td>${f}</td>`).join('')}</tr>`).join('')}</tbody></table>`;return;}
+    if(!last3.length)return;
+    mt.innerHTML=`<p class="wfeq">Live reading <b>${live.join(', ')}</b>. Compare it with every saved spot: distance = √(d1² + d2² + d3²). The 3 closest:</p>
+      <table><thead><tr><th>Saved spot</th><th>Differences</th><th>Squares added</th><th>√</th></tr></thead><tbody>${last3.map((m,k)=>`<tr class="${k?'':'best'}"><td>${P(m.p)}</td><td>${m.df.map(fmt).join(', ')}</td><td class="sq">${m.df.map(x=>x*x).join(' + ')} = ${m.ss}</td><td>${m.d.toFixed(1)}</td></tr>`).join('')}</tbody></table>
+      <p class="est">Estimate ${xy(estT)}, a weighted average of those 3 spots. The robot is really at ${xy(R.pos)}: <span>${estT.distanceTo(R.pos).toFixed(1)} m off</span></p>`;
+  }
+  const HTXT={rings:'Each access point broadcasts about 10 beacons a second. Thicker line = stronger signal at the robot.',0:'Brighter = stronger AP1 signal. Furniture and walls make it uneven, so we measure the room instead of trusting a formula.',1:'Brighter = stronger AP2 signal. Notice it is not a perfect circle.',2:'Brighter = stronger AP3 signal.',match:'Green = where the live reading fits the room best. The robot is standing in the brightest patch.'};
+  function setInfo(){
+    if(mode==='survey'){const n=pins.filter(p=>p.done).length;info.innerHTML=`<b>Survey: ${n} of ${pins.length} spots saved</b><span>At each spot the robot saves 20 scans per access point, labeled with its (x, y) from LiDAR. Sped up.</span>`;return;}
+    const out=Math.abs(R.pos.x)>3.05||Math.abs(R.pos.z)>2.05;info.innerHTML=`<b>Yellow ring = WiFi estimate, ${estT.distanceTo(R.pos).toFixed(1)} m from the robot</b><span>${out?'This spot is outside the surveyed grid, so the error grows. ':''}${HTXT[heatMode]} Tap the floor to move the G1.</span>`;
+  }
+  function drawHeat(){
+    if(heatMode==='rings'){heat.visible=false;return;}heat.visible=true;const d=img.data;const m=heatMode==='match';const c=hexRGB(m?GREEN:WAP[+heatMode].c);
+    for(let j=0;j<HH;j++)for(let i=0;i<HW;i++){const x=-4+(i+0.5)/HW*8,z=-3+(j+0.5)/HH*6;let a;
+      if(m){let s=0;for(let k=0;k<3;k++){const e=live[k]-wRssi(k,x,z);s+=e*e;}a=Math.exp(-Math.sqrt(s)/6);}
+      else a=clamp((wRssi(+heatMode,x,z)+80)/42,0,1);
+      const o=(j*HW+i)*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=Math.round(Math.pow(a,m?1.4:2)*235);}
+    hx.putImageData(img,0,0);htex.needsUpdate=true;
+  }
+  function scan(){
+    for(let i=0;i<3;i++){buf[i].push(wRssi(i,R.pos.x,R.pos.z)+wNoise(2.5));if(buf[i].length>5)buf[i].shift();live[i]=Math.round(buf[i].reduce((a,b)=>a+b,0)/buf[i].length);}
+    if(mode==='locate')match();renderCard();setInfo();if(heatMode==='match')drawHeat();
+    at.innerHTML=mode==='survey'?'<b>Mapping the room</b>Survey in progress':`<b>Robot in the living room</b>${xy(estT)} m · about ±1 m · new fix every 0.5 s`;
+  }
+  function setMode(){const loc=mode==='locate';estG.visible=loc;kl.forEach(m=>m.visible=loc);btnS.setAttribute('aria-pressed',loc?'false':'true');btnL.setAttribute('aria-pressed',loc?'true':'false');}
+  function endSurvey(){pins.forEach(p=>{p.done=true;p.g.visible=true;p.l.visible=false;p.mat.color.setHex(0x9fb8ad);p.head.scale.setScalar(1);});mode='locate';route=null;setMode();}
+  function startSurvey(){mode='survey';last3=[];pins.forEach(p=>{p.done=false;p.g.visible=false;p.l.visible=false;p.head.scale.setScalar(1);});route=pins.map(p=>new V3(p.x,0,p.z));ri=0;R.speed=2.4;pause=0;setMode();spotsEl.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed','false'));renderCard();setInfo();}
+  function goTo(x,z){if(mode==='survey')endSurvey();route=[new V3(x,0,z)];ri=0;R.speed=1.1;match();}
+  function freeSpot(x,z){x=clamp(x,-3.7,3.7);z=clamp(z,-2.7,2.7);const m=0.3;
+    for(const [a,b,c,d] of WFURN){if(x>a-m&&x<b+m&&z>c-m&&z<d+m){const opts=[[x-(a-m),'x',a-m],[(b+m)-x,'x',b+m],[z-(c-m),'z',c-m],[(d+m)-z,'z',d+m]].filter(o=>o[1]==='x'?Math.abs(o[2])<=3.7:Math.abs(o[2])<=2.7).sort((p,q)=>p[0]-q[0]);if(opts.length){if(opts[0][1]==='x')x=opts[0][2];else z=opts[0][2];}}}
+    return [x,z];}
+  spotsEl.innerHTML=WSPOTS.map((s,i)=>`<button class="chip" type="button" data-s="${i}" aria-pressed="${i===0}">${s[0]}</button>`).join('');
+  heatEl.innerHTML=[['rings','Signal rings'],['0','AP1 map'],['1','AP2 map'],['2','AP3 map'],['match','Best match map']].map(([k,n])=>`<button class="chip" type="button" data-h="${k}" aria-pressed="${k==='rings'}">${n}</button>`).join('');
+  spotsEl.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const S=WSPOTS[+b.dataset.s];goTo(S[1],S[2]);spotsEl.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));});
+  heatEl.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;heatMode=b.dataset.h;heatEl.querySelectorAll('[data-h]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawHeat();setInfo();});
+  btnS.addEventListener('click',startSurvey);
+  btnL.addEventListener('click',()=>{if(mode==='survey'){endSurvey();match();renderCard();setInfo();}});
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),fl=new THREE.Plane(new V3(0,1,0),0),hit=new V3();let down=null;
+  const cvs=v.renderer.domElement;
+  cvs.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+  cvs.addEventListener('pointerup',e=>{if(!down)return;const mv=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(mv>6)return;const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,v.renderCam||v.camera);
+    if(ray.ray.intersectPlane(fl,hit)&&Math.abs(hit.x)<4.2&&Math.abs(hit.z)<3.2){const [x,z]=freeSpot(hit.x,hit.z);goTo(x,z);spotsEl.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed','false'));}});
+  const tgt=new V3(0,0.75,0.35);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.35;v.controls.maxPolarAngle=1.3;v.controls.minAzimuthAngle=-1.1;v.controls.maxAzimuthAngle=1.1;
+  v.onResize=()=>{const k=Math.max(1,1.5/v.camera.aspect);v.camera.position.copy(tgt).add(new V3(1.3,5.8,8.7).multiplyScalar(k));v.controls.update();};v.fit();
+  for(let i=0;i<5;i++)scan();est.copy(estT);setMode();
+  const _a=new V3(),_b=new V3();
+  v.update=(dt,t)=>{
+    let moving=false;
+    if(route){const T=route[ri];const dx=T.x-R.pos.x,dz=T.z-R.pos.z,d=Math.hypot(dx,dz);
+      if(pause>0)pause-=dt;
+      else if(d>0.03){const st=Math.min(d,R.speed*dt);R.pos.x+=dx/d*st;R.pos.z+=dz/d*st;R.ph+=st*7.8;moving=true;R.th=Math.atan2(dx,dz);}
+      else{if(mode==='survey'){const p=pins[ri];p.done=true;p.g.visible=true;p.mat.color.setHex(GREEN);p.l.element.textContent=`${P(p)}  ${p.fp.join(' · ')}`;pins.forEach(q=>{q.l.visible=q===p;});pause=0.22;renderCard();setInfo();}
+        ri++;if(ri>=route.length){route=null;if(mode==='survey'){endSurvey();goTo(WSPOTS[2][1],WSPOTS[2][2]);spotsEl.querySelectorAll('[data-s]').forEach((b,i)=>b.setAttribute('aria-pressed',i===2?'true':'false'));}}}}
+    R.gait+=((moving?1:0)-R.gait)*(1-Math.exp(-dt*8));R.head=lerpAngle(R.head,R.th,1-Math.exp(-dt*7));
+    applyG1(g1,GSTAND,reduce?0:R.ph,R.gait);g1.root.position.copy(R.pos);g1.root.rotation.y=R.head;g1.glow.emissiveIntensity=1.2+0.4*Math.sin(t*3);
+    trueR.position.set(R.pos.x,0.04,R.pos.z);
+    scanT+=dt;if(scanT>0.5){scanT=0;scan();}
+    est.lerp(estT,1-Math.exp(-dt*4));estG.position.set(est.x,0,est.z);{const ax=((est.x+4)*10).toFixed(1),ay=((est.z+3)*10).toFixed(1);aR.setAttribute('cx',ax);aR.setAttribute('cy',ay);aU.setAttribute('cx',ax);aU.setAttribute('cy',ay);}
+    if(mode==='locate')last3.forEach((m,k)=>{_a.set(est.x,0.04,est.z);_b.set(m.p.x,0.04,m.p.z);orient(kl[k],_a,_b);});
+    g1.head.getWorldPosition(_w);_w.y+=0.24;
+    beams.forEach((m,i)=>{orient(m,WAP[i].p,_w);const s=clamp((live[i]+85)/45,0,1);m.scale.x=m.scale.z=0.006+0.03*s;});
+    const showR=heatMode==='rings'&&!reduce;ripples.forEach(m=>{m.visible=showR;if(!showR)return;const p=(t*0.45+m.userData.o)%1;m.scale.setScalar(0.3+p*7);m.material.opacity=0.55*(1-p);});
+    leds.forEach((l,i)=>{l.emissiveIntensity=reduce?1.8:1.2+1.2*Math.max(0,Math.sin(t*10+i*2));});
+  };
+}
+
 /* ================= ARCHITECTURES ================= */
 const PAST={
  fallplan:{tab:'Fall model plan',t:'Fall detection: pre-train, fine-tune, deploy',sum:'About 6 weeks to a working vision camera, and 2 more to run the same model on the G1.',cols:['Data · wk 1-2','Pre-trained · wk 2-3','Fine-tune · wk 3-5','Test · wk 5-6','Deploy · wk 6-8'],
@@ -1256,5 +1405,5 @@ function initCards(){
   document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('.tilt');document.querySelectorAll('.tilt').forEach(c=>{if(c!==el)c.style.transform='';});if(!el)return;const r=el.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-0.5,y=(e.clientY-r.top)/r.height-0.5;const s=el.classList.contains('wc')?8:3;el.style.transform=`perspective(900px) rotateX(${(-y*s).toFixed(2)}deg) rotateY(${(x*s).toFixed(2)}deg)`;});
 }
 
-for(const f of[initSim,initCamera,initStudio,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
+for(const f of[initSim,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
 requestAnimationFrame(loop);
