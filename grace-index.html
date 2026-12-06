@@ -272,7 +272,19 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .lbl.eq:focus-visible{outline:3px solid #2fbf8f;outline-offset:2px}
 .lbl.lane{font-size:10px;font-weight:800;padding:1px 6px;border-color:var(--c);color:var(--c);text-transform:uppercase;letter-spacing:.05em}
 /* follow the person */
-.clips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 14px}
+.cliprow{position:relative;margin:0 0 6px}
+.clips{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 28px)/3);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.clips::-webkit-scrollbar{display:none}
+.clips figure{scroll-snap-align:start}
+.cnav{position:absolute;top:calc(50% - 46px);width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--lbl);color:var(--ink);font-size:28px;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.16);z-index:2;transition:opacity .2s}
+.cnav.prev{left:-14px}.cnav.next{right:-14px}
+.cnav[disabled]{opacity:0;pointer-events:none}
+.cnav:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.pl .vtag{left:2%;right:auto;top:33%}
+.h3{font-size:clamp(20px,2vw,26px);font-weight:800;letter-spacing:-.02em;margin:26px 0 10px}
+.flstage{height:clamp(460px,64vh,620px)}
+#flStage .l2d{z-index:1}
+#flStage .info{max-width:min(440px,calc(100% - 24px));top:12px;bottom:auto}
 .clips figure{margin:0;background:var(--panel);border-radius:16px;overflow:hidden}
 .vbox{position:relative}
 .clips video{display:block;width:100%;height:auto;aspect-ratio:1;background:#0b1014;object-fit:cover}
@@ -316,7 +328,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .wfcalc .res span{background:#ffd84a;color:#101418;border-radius:6px;padding:1px 7px;font:600 13px 'JetBrains Mono',ui-monospace,monospace}
 .wfcalc .mut{margin:6px 0 0;font-size:12px;color:var(--mute)}
 @media(max-width:900px){.wfcalc{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:86%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.wfcalc .cc{scroll-snap-align:start}}
-@media(max-width:760px){.clips{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:80%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.clips figure{scroll-snap-align:start}.fwcam{width:50%}.fwstage{height:500px}.eqstage{height:280px}}
+@media(max-width:760px){.clips{grid-auto-columns:80%}.cnav{display:none}.fwcam{width:50%}.fwstage{height:500px}.eqstage{height:280px}}
 </style>
 </head><body>
 
@@ -355,12 +367,22 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 
 <section class="band pad" id="follow" style="padding-top:0"><div class="wrap">
   <h2 class="sec">Robot follows the person</h2>
-  <p class="sub">Only the moments the arm moves. Top right of each clip: the robot's own camera.</p>
-  <div class="clips">
-    <figure><div class="vbox"><video data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-step-in.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-step-in.jpg" muted loop playsinline preload="none" aria-label="The UR5e arm turns to center me as I step into its view; its camera view in the corner shows my skeleton."></video><span class="vtag">Robot camera</span></div><figcaption><i>1</i>I step in, it turns to me</figcaption></figure>
-    <figure><div class="vbox"><video data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-walk.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-walk.jpg" muted loop playsinline preload="none" aria-label="I move around the room and the arm pans to keep me in the middle of its camera view."></video><span class="vtag">Robot camera</span></div><figcaption><i>2</i>I move, it follows</figcaption></figure>
-    <figure class="f"><div class="vbox"><video data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-fall.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-fall.jpg" muted loop playsinline preload="none" aria-label="I am lying on the floor; the arm swings down until its camera looks at me on the floor."></video><span class="vtag">Robot camera</span></div><figcaption><i>3</i>I fall, it looks down at me</figcaption></figure>
+  <p class="sub">Only the moments the arm moves. Inset: the robot's own camera.</p>
+  <div class="cliprow">
+  <div class="clips" id="clips">
+    <figure class="pl"><div class="vbox"><video data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@d3c35d0491a0243b345e515e3a89169c396be643/grace-media/follow-desk.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@d3c35d0491a0243b345e515e3a89169c396be643/grace-media/follow-desk.jpg" muted loop playsinline preload="none" aria-label="I walk to my desk and the UR5e turns its wrist camera toward me; the inset shows its view with my skeleton."></video><span class="vtag">Robot camera</span></div><figcaption><i>1</i>I walk to the desk, it turns to me</figcaption></figure>
+    <figure><div class="vbox"><video data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-step-in.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-step-in.jpg" muted loop playsinline preload="none" aria-label="The UR5e arm turns to center me as I step into its view; its camera view in the corner shows my skeleton."></video><span class="vtag">Robot camera</span></div><figcaption><i>2</i>I step into view, it centers me</figcaption></figure>
+    <figure><div class="vbox"><video data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-walk.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-walk.jpg" muted loop playsinline preload="none" aria-label="I move around the room and the arm pans to keep me in the middle of its camera view."></video><span class="vtag">Robot camera</span></div><figcaption><i>3</i>I move, it follows</figcaption></figure>
+    <figure><div class="vbox"><video data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@d3c35d0491a0243b345e515e3a89169c396be643/grace-media/follow-stepback.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@d3c35d0491a0243b345e515e3a89169c396be643/grace-media/follow-stepback.jpg" muted loop playsinline preload="none" aria-label="Filmed by me as I step back: the arm lifts and turns its camera to keep me in view."></video></div><figcaption><i>4</i>I step back, it looks up at me</figcaption></figure>
+    <figure class="f"><div class="vbox"><video data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-fall.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-fall.jpg" muted loop playsinline preload="none" aria-label="I am lying on the floor; the arm swings down until its camera looks at me on the floor."></video><span class="vtag">Robot camera</span></div><figcaption><i>5</i>I fall, it looks down at me</figcaption></figure>
   </div>
+  <button class="cnav prev" type="button" aria-label="Previous clip" data-d="-1">‹</button><button class="cnav next" type="button" aria-label="Next clip" data-d="1">›</button>
+  </div>
+  <h3 class="h3">How it works</h3>
+  <div class="stage flstage" id="flStage"><div class="cv" id="flCv"></div>
+    <div class="ov info" id="flInfo" aria-live="polite"></div>
+  </div>
+  <h3 class="h3">Try it</h3>
   <div class="stage fwstage" id="fwStage"><div class="cv" id="fwCv"></div>
     <div class="ov fwcam" id="fwCam" aria-hidden="true"><span class="fwt">Robot camera</span><i class="fwbox" id="fwBox"></i><b id="fwState">Standing</b></div>
     <p class="ov fwhint" id="fwHint">Drag the person</p>
@@ -512,7 +534,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@6d3959b7c0379d6cf608fa60a45918a63dd95811/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@20b1bfa8646b9e2aaa974e2ce9b0f88344830bec/grace-app.js"></script>
 
 
 </body></html>
