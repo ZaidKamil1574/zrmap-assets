@@ -61,7 +61,7 @@ function loop(now){
   const dt=Math.min((now-last)/1000,0.05)*(window.__ts||1);last=now;const t=now/1000;
   for(const v of views){
     if(!v.visible||!v.layer)continue;
-    try{v.update&&v.update(dt,t);if(v.controls.enabled)v.controls.update();const cam=v.renderCam||v.camera;v.renderer.render(v.layer.scene,cam);renderLabels(v.layer,cam);}
+    try{v.update&&v.update(dt,t);if(v.controls.enabled)v.controls.update();const cam=v.renderCam||v.camera;v.renderer.render(v.layer.scene,cam);renderLabels(v.layer,cam);v.post&&v.post();}
     catch(e){console.error(e);v.visible=false;}
   }
 }
@@ -1235,34 +1235,77 @@ function initWifi(){
   const aU=$('#wfAppU'),aR=$('#wfAppR');
   /* ---------- five steps ---------- */
   const WSTEP=[
-   {t:'Routers send signals',c:'Three WiFi routers each send a short beacon about 10 times a second. The robot hears all three.'},
-   {t:'Save reference points',c:'Once, the robot walks the room. At every post it saves how strong each router is: three bars, one color per router.'},
-   {t:'Read the live signal',c:'Later, wherever it stands, the robot measures the same three signals. These are its live bars.'},
-   {t:'Find the closest posts',c:'It looks for the three posts whose bars look most like its live bars. They turn yellow.'},
-   {t:'Put it on the map',c:'Their average is the location, the yellow ring, sent to the caregiver app. In this simulation it lands about 1 m off; real homes are 1 to 3 m.'}
+   {t:'Routers send signals',c:'Three routers each send a beacon about 10 times a second.'},
+   {t:'Save reference points',c:'The robot walks the room once and saves 3 signal strengths at every post (A).'},
+   {t:'Read the live signal',c:'Wherever it stands, it measures the same 3 signals: its live bars.'},
+   {t:'Find the closest posts',c:'Square difference to every post (B). The 3 smallest turn yellow. Tap any post.'},
+   {t:'Put it on the map',c:'A weighted average of those 3 posts is the location (C). Here it lands about 1 m off.'}
   ];
   const stepsEl=$('#wfSteps'),cap=$('#wfCap'),playB=$('#wfPlay'),appEl=$('#wfStage .wfapp');
   stepsEl.innerHTML=WSTEP.map((S,i)=>`<button class="tab" role="tab" type="button" data-w="${i}" aria-selected="false"><i>${i+1}</i><span>${S.t}</span></button>`).join('');
-  const estL=tag('WiFi estimate','lbl est');estL.position.set(0,0.42,0);estG.add(estL);
+  const estL=tag('WiFi estimate','lbl est');estL.position.set(0,0.02,0.5);estG.add(estL);
   let step=-1,playing=false,stepT=0,surveyDone=false,route=null,ri=0,pause=0,scanT=0,last3=[];
   const live=[-60,-60,-60],buf=[[],[],[]];const est=new V3(),estT=new V3();
   const xy=q=>`(${(q.x+4).toFixed(1)}, ${(q.z+3).toFixed(1)})`;
+  /* the math: fingerprints, square difference, weighted average */
+  let sel=null,lastSaved=null;
+  const inkC=dark?0xffffff:0x101418;
+  const selRing=new THREE.Mesh(new THREE.RingGeometry(0.17,0.22,40),new THREE.MeshBasicMaterial({color:inkC,side:THREE.DoubleSide,depthWrite:false}));selRing.rotation.x=-PI/2;selRing.visible=false;sc.add(selRing);
+  const cmpL=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,1,6),new THREE.MeshBasicMaterial({color:inkC,transparent:true,opacity:.75,depthWrite:false}));cmpL.visible=false;sc.add(cmpL);
+  const cNear=new THREE.Color(0xff8a2a),cFar=new THREE.Color(0x9fb8ad);
   function match(){
-    const all=pins.filter(p=>p.done).map(p=>{const ss=p.fp.reduce((a,f,i)=>a+(live[i]-f)**2,0);return {p,d:Math.sqrt(ss)};}).sort((a,b)=>a.d-b.d);
-    last3=all.slice(0,3);let wx=0,wz=0,ws=0;for(const m of last3){const w=1/Math.max(m.d,0.5);wx+=w*m.p.x;wz+=w*m.p.z;ws+=w;}if(ws)estT.set(wx/ws,0,wz/ws);
-    const hl=step>=3;pins.forEach(p=>{const on=hl&&last3.some(m=>m.p===p);p.mat.color.setHex(on?yel:0x9fb8ad);p.head.scale.setScalar(on?1.8:1);p.bars.scale.setScalar(on?1.25:1);});
+    const done=pins.filter(p=>p.done);
+    done.forEach(p=>{p.sq=p.fp.map((f,i)=>(live[i]-f)**2);p.d=Math.sqrt(p.sq[0]+p.sq[1]+p.sq[2]);});
+    const all=[...done].sort((a,b)=>a.d-b.d);
+    last3=all.slice(0,3).map(p=>({p,d:p.d}));let wx=0,wz=0,ws=0;for(const m of last3){const w=1/Math.max(m.d,0.5);wx+=w*m.p.x;wz+=w*m.p.z;ws+=w;}if(ws)estT.set(wx/ws,0,wz/ws);
+    const hl=step>=3,dmin=all.length?all[0].d:0,dmax=all.length?all[all.length-1].d:1;
+    pins.forEach(p=>{const top=hl&&last3.some(m=>m.p===p),isSel=step>=2&&p===sel;
+      if(top)p.mat.color.setHex(yel);else if(hl&&p.done)p.mat.color.lerpColors(cNear,cFar,Math.pow(clamp((p.d-dmin)/Math.max(1,dmax-dmin),0,1),0.6));else p.mat.color.setHex(0x9fb8ad);
+      p.head.scale.setScalar(top?1.8:isSel?1.6:1);p.bars.scale.setScalar(top||isSel?1.25:1);
+      const sl=top||isSel;p.l.visible=sl;if(sl)p.l.element.textContent='d '+p.d.toFixed(1);});
+  }
+  const calcEl=$('#wfCalc'),wcRef=$('#wcRef'),wcSq=$('#wcSq'),wcAvg=$('#wcAvg');
+  const mn=x=>(x<0?'\u2212':'')+Math.abs(Math.round(x));
+  const par=x=>x<0?`(${mn(x)})`:mn(x);
+  const rv=(i,x)=>`<span class="rv" style="--c:${WAP[i].css}">${mn(x)}</span>`;
+  const pxy=p=>`(${p.X}, ${p.Y})`;
+  function renderCalc(){
+    if(!calcEl)return;
+    const act=step===1||step===2?0:step===3?1:step===4?2:-1;
+    calcEl.querySelectorAll('.cc').forEach((c,k)=>{c.classList.toggle('on',k===act);c.classList.toggle('off',step<1||(k===1&&step<2)||(k===2&&step<3));});
+    const P=step===1?lastSaved:(step>=2?(sel||(last3[0]&&last3[0].p)):null);
+    let a='<p class="fx">R = [AP1, AP2, AP3] in dBm,<br>saved once at every post</p>';
+    if(P)a+=`<div class="vr"><span class="k">Post ${pxy(P)} m</span>${P.fp.map((f,i)=>rv(i,f)).join('')}</div>`;
+    if(step>=2)a+=`<div class="vr"><span class="k">Live L</span>${live.map((f,i)=>rv(i,f)).join('')}</div>`;
+    if(step===1)a+=`<p class="mut">${pins.filter(p=>p.done).length} of ${pins.length} posts saved</p>`;
+    else if(step<1)a+='<p class="mut">Saved in step 2.</p>';
+    else a+=`<p class="mut">${sel?'The post you tapped.':'Best match. Tap any post.'}</p>`;
+    wcRef.innerHTML=a;
+    let b='<p class="fx">d = √[(L₁−R₁)² + (L₂−R₂)² + (L₃−R₃)²]</p>';
+    if(step>=2&&P&&P.sq){b+=[0,1,2].map(i=>`<div class="sq"><b style="--c:${WAP[i].css}">${WAP[i].n}</b><span>(${mn(live[i])} − ${par(P.fp[i])})²</span><em>${P.sq[i]}</em></div>`).join('');
+      const sum=P.sq[0]+P.sq[1]+P.sq[2];b+=`<div class="tot">d = √${sum} = <b>${Math.sqrt(sum).toFixed(1)}</b></div>`;}
+    else b+='<p class="mut">Needs the live reading (step 3).</p>';
+    wcSq.innerHTML=b;
+    let c='<p class="fx">w = 1/d<br>location = Σ w·(x, y) / Σ w</p>';
+    if(step>=3&&last3.length){const ws=last3.map(m=>1/Math.max(m.d,0.5));
+      c+='<table><tr><th>Post</th><th>d</th><th>w</th></tr>'+last3.map((m,k)=>`<tr${m.p===sel?' class="s"':''}><td>${pxy(m.p)}</td><td>${m.d.toFixed(1)}</td><td>${ws[k].toFixed(3)}</td></tr>`).join('')+'</table>';
+      c+=`<p class="res">= <span>${xy(estT)} m</span></p>`;}
+    else c+='<p class="mut">Uses the 3 smallest d (step 4).</p>';
+    wcAvg.innerHTML=c;
   }
   function scan(){
     for(let i=0;i<3;i++){buf[i].push(wRssi(i,R.pos.x,R.pos.z)+wNoise(2.5));if(buf[i].length>5)buf[i].shift();live[i]=Math.round(buf[i].reduce((a,b)=>a+b,0)/buf[i].length);}
     lbars.forEach((b,i)=>{const h=bh(live[i]);b.scale.y=h;b.position.y=h/2;});
     apL.forEach((o,i)=>{o.element.innerHTML=step===2?`<i>${WAP[i].n}</i>${live[i]} dBm`:`<i>${WAP[i].n}</i>`;});
-    if(step>=3){match();
+    if(step>=2)match();
+    if(step>=3){
       if(step===4){const k=trN%TR;trPos[k*3]=estT.x;trPos[k*3+1]=0.05;trPos[k*3+2]=estT.z;trN++;trG.setDrawRange(0,Math.min(trN,TR));trG.attributes.position.needsUpdate=true;}
       at.innerHTML=`<b>Robot in the living room</b>${xy(estT)} m · new fix every 0.5 s`;}
+    renderCalc();
   }
   function walkTo(list,speed,loop){route=list.map(q=>q.clone());ri=0;R.speed=speed;patrol=!!loop;}
   function setStep(i){
-    step=i;stepT=0;
+    step=i;stepT=0;if(i<2)sel=null;if(i===1)lastSaved=null;
     stepsEl.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.w===i?'true':'false'));
     cap.innerHTML=`<b>${i+1}. ${WSTEP[i].t}</b><span>${WSTEP[i].c}</span>`;
     const showPins=i>=1;
@@ -1284,8 +1327,11 @@ function initWifi(){
   function freeSpot(x,z){x=clamp(x,-3.7,3.7);z=clamp(z,-2.7,2.7);const m=0.3;
     for(const [a,b,c,d] of WFURN){if(x>a-m&&x<b+m&&z>c-m&&z<d+m){const opts=[[x-(a-m),'x',a-m],[(b+m)-x,'x',b+m],[z-(c-m),'z',c-m],[(d+m)-z,'z',d+m]].filter(o=>o[1]==='x'?Math.abs(o[2])<=3.7:Math.abs(o[2])<=2.7).sort((p,q)=>p[0]-q[0]);if(opts.length){if(opts[0][1]==='x')x=opts[0][2];else z=opts[0][2];}}}
     return [x,z];}
+  const pickPin=(cx,cy)=>{const r=cvs.getBoundingClientRect(),cam=v.renderCam||v.camera;let best=null,bd=26;for(const p of pins){if(!p.g.visible)continue;_w.set(p.x,0.5,p.z).project(cam);const dd=Math.hypot((_w.x+1)/2*r.width+r.left-cx,(1-_w.y)/2*r.height+r.top-cy);if(dd<bd){bd=dd;best=p;}}return best;};
   cvs.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
-  cvs.addEventListener('pointerup',e=>{if(!down)return;const mv=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(mv>6||step<2)return;const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,v.renderCam||v.camera);
+  cvs.addEventListener('pointerup',e=>{if(!down)return;const mv=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(mv>6||step<2)return;
+    const pp=pickPin(e.clientX,e.clientY);if(pp){sel=pp===sel?null:pp;match();renderCalc();return;}
+    const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,v.renderCam||v.camera);
     if(ray.ray.intersectPlane(fl,hit)&&Math.abs(hit.x)<4.2&&Math.abs(hit.z)<3.2){const [x,z]=freeSpot(hit.x,hit.z);setPlay(false);walkTo([new V3(x,0,z)],1.1,false);}});
   const tgt=new V3(0,0.75,0.35);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.35;v.controls.maxPolarAngle=1.3;v.controls.minAzimuthAngle=-1.1;v.controls.maxAzimuthAngle=1.1;
   v.onResize=()=>{const k=Math.max(1,1.5/v.camera.aspect);v.camera.position.copy(tgt).add(new V3(1.3,5.8,8.7).multiplyScalar(k));v.controls.update();};v.fit();
@@ -1298,7 +1344,7 @@ function initWifi(){
     if(route){const T=route[ri];const dx=T.x-R.pos.x,dz=T.z-R.pos.z,d=Math.hypot(dx,dz);
       if(pause>0)pause-=dt;
       else if(d>0.03){const st=Math.min(d,R.speed*dt);R.pos.x+=dx/d*st;R.pos.z+=dz/d*st;R.ph+=st*7.8;moving=true;R.th=Math.atan2(dx,dz);}
-      else{if(step===1){const p=pins[ri];if(p){p.done=true;p.g.visible=true;p.mat.color.setHex(GREEN);pause=reduce?0:0.12;}}
+      else{if(step===1){const p=pins[ri];if(p){p.done=true;p.g.visible=true;p.mat.color.setHex(GREEN);pause=reduce?0:0.12;lastSaved=p;renderCalc();}}
         ri++;if(ri>=route.length){if(patrol)ri=0;else{route=null;if(step===1){surveyDone=true;pins.forEach(p=>p.mat.color.setHex(0x9fb8ad));}}}}}
     stepT+=dt;
     if(playing){const D=DUR[step];if(step===1?(surveyDone&&stepT>1):(D&&stepT>D)){if(step<4)setStep(step+1);if(step===4)setPlay(false);}}
@@ -1309,6 +1355,7 @@ function initWifi(){
     est.lerp(estT,1-Math.exp(-dt*4));estG.position.set(est.x,0,est.z);{const ax=((est.x+4)*10).toFixed(1),ay=((est.z+3)*10).toFixed(1);aR.setAttribute('cx',ax);aR.setAttribute('cy',ay);aU.setAttribute('cx',ax);aU.setAttribute('cy',ay);}
     if(step>=3)last3.forEach((m,k)=>{_a.set(est.x,0.04,est.z);_b.set(m.p.x,0.04,m.p.z);orient(kl[k],_a,_b);});
     g1.head.getWorldPosition(_w);liveBars.position.set(_w.x,_w.y+0.36,_w.z);_w.y+=0.24;
+    {const sp=step>=2?(sel||(step>=3&&last3[0]?last3[0].p:null)):null;cmpL.visible=!!sp;selRing.visible=!!sel&&step>=2;if(sp){selRing.position.set(sp.x,0.03,sp.z);_b.set(sp.x,0.72,sp.z);_a.copy(liveBars.position);_a.y+=0.3;orient(cmpL,_a,_b);}}
     beams.forEach((m,i)=>{m.visible=step!==1;orient(m,WAP[i].p,_w);const s=clamp((live[i]+85)/45,0,1);m.scale.x=m.scale.z=0.006+0.03*s;});
     const showR=step===0&&!reduce;ripples.forEach(m=>{m.visible=showR;if(!showR)return;const p=(t*0.45+m.userData.o)%1;m.scale.setScalar(0.3+p*7);m.material.opacity=0.55*(1-p);});
     leds.forEach((l,i)=>{l.emissiveIntensity=reduce?1.8:1.2+1.2*Math.max(0,Math.sin(t*10+i*2));});
@@ -1616,6 +1663,191 @@ const EXP=[
  ['CSUDH IT','Linux, networks and role-based access across 150+ classrooms.',['plat','iot']],
  ['Qatar Petroleum','Plant monitoring with PLC and DCS control panels.',['iot']]
 ];
+/* ================= EQUIPMENT STRIP ================= */
+function makeDepthCam(env){
+  const g=grp();
+  const body=new THREE.MeshStandardMaterial({color:0x3a4048,roughness:.45,metalness:.35,envMap:env});
+  const glass=new THREE.MeshStandardMaterial({color:0x07090b,roughness:.08,metalness:.6,envMap:env});
+  const lensM=new THREE.MeshStandardMaterial({color:0x10202c,emissive:0x2a7fb0,emissiveIntensity:.6,roughness:.05,metalness:.3});
+  const irM=new THREE.MeshStandardMaterial({color:0x2a0c0c,emissive:0xff3b30,emissiveIntensity:.6,roughness:.2});
+  box(1.24,0.3,0.27,body,g,0,0,0,0.08);
+  box(1.12,0.2,0.02,glass,g,0,0,0.135,0.05);
+  for(const x of[-0.42,0.42]){const l=cyl(0.055,0.055,0.03,lensM,g,x,0,0.142,28);l.rotation.x=PI/2;}
+  const rgb=cyl(0.045,0.045,0.03,lensM,g,-0.16,0,0.142,28);rgb.rotation.x=PI/2;
+  const pr=cyl(0.034,0.034,0.03,irM,g,0.15,0,0.142,24);pr.rotation.x=PI/2;
+  const cn=cyl(0.05,0.05,0.12,M(0x8a949c,{metalness:.8,roughness:.3}),g,0.32,0,-0.19,20);cn.rotation.x=PI/2;
+  cyl(0.05,0.05,0.05,M(0x22282e,{metalness:.5,roughness:.4}),g,0,-0.17,0,20);
+  return {g,ir:irM};
+}
+function makeCompute(env){
+  const g=grp();
+  const shell=new THREE.MeshStandardMaterial({color:0x24292f,roughness:.4,metalness:.5,envMap:env});
+  const fin=new THREE.MeshStandardMaterial({color:0xa3adb6,roughness:.28,metalness:.85,envMap:env});
+  const port=M(0x0b0d10,{roughness:.6});
+  box(1.1,0.48,1.1,shell,g,0,0.24,0,0.06);
+  for(let i=0;i<13;i++)box(0.034,0.2,0.98,fin,g,-0.48+i*0.08,0.58,0);
+  for(let i=0;i<4;i++)box(0.11,0.05,0.02,port,g,-0.36+i*0.15,0.2,0.556,0.01);
+  box(0.16,0.1,0.02,port,g,0.34,0.32,0.556,0.01);
+  const led=new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:1.5});
+  const btn=cyl(0.035,0.035,0.02,led,g,0.42,0.16,0.556,20);btn.rotation.x=PI/2;
+  const fan=grp(g,0.553,0.26,0);fan.rotation.z=-PI/2;
+  cyl(0.19,0.19,0.01,port,fan,0,0,0,36);
+  const blades=grp(fan,0,0.01,0);for(let k=0;k<7;k++){const a=k/7*2*PI;const b=box(0.15,0.006,0.05,M(0x4a525a,{roughness:.5}),blades,Math.cos(a)*0.085,0,Math.sin(a)*0.085);b.rotation.y=-a+0.5;}
+  return {g,led,blades};
+}
+function initEquip(){
+  const host=$('#eqCv');if(!host)return;
+  const v=makeView(host,{env:true,fov:22});const sc=v.addLayer('main').scene;sc.environment=v.envTex;
+  v.controls.enabled=false;const cvs=v.renderer.domElement;cvs.style.touchAction='pan-x pan-y';
+  const dark=isDark(),env=v.envTex;
+  $('#eqHint').textContent=coarse?'Swipe, tap a part':'Point at a part';
+  sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,1.0));
+  const key=new THREE.DirectionalLight(0xffffff,1.55);key.position.set(2,7,5);key.castShadow=true;key.shadow.mapSize.set(2048,1024);Object.assign(key.shadow.camera,{left:-7,right:7,top:3,bottom:-3,near:1,far:20});sc.add(key);
+  const shp=new THREE.Mesh(new THREE.PlaneGeometry(22,8),new THREE.ShadowMaterial({opacity:dark?0.5:0.14}));shp.rotation.x=-PI/2;shp.receiveShadow=true;sc.add(shp);
+  const SP=2.3,XS=[-1.5,-0.5,0.5,1.5].map(k=>k*SP);
+  const plM=M(dark?0x26323b:0xffffff,{roughness:.45});const ringM=new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:1.1});
+  const INFO=[['UR5e arm','Points the camera'],['Orbbec Gemini 335Lg','Depth + color camera'],['Jetson Orin','Runs the vision model'],['Caregiver phone','Gets the alert']];
+  let selI=-1,pinned=false;
+  const st=INFO.map(([n,r],i)=>{const g=grp(sc,XS[i],0,0);cyl(0.74,0.78,0.08,plM,g,0,0.04,0,56);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(0.78,0.018,8,80),ringM);ring.rotation.x=PI/2;ring.position.y=0.082;ring.visible=false;g.add(ring);
+    const spin=grp(g,0,0.08,0);
+    const lab=tag(`<b>${n}</b><small>${r}</small>`,'lbl eq');lab.element.setAttribute('role','button');lab.element.tabIndex=0;lab.element.setAttribute('aria-label',`${n}: ${r}`);lab.position.set(0,0.0,0.8);g.add(lab);
+    lab.element.addEventListener('click',()=>{pinned=!(pinned&&selI===i);selI=pinned?i:-1;});
+    lab.element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pinned=!(pinned&&selI===i);selI=pinned?i:-1;}});
+    if(!coarse){lab.element.addEventListener('pointerenter',()=>{if(!pinned)selI=i;});lab.element.addEventListener('pointerleave',()=>{if(!pinned)selI=-1;});}
+    return {g,spin,ring,lab,yaw:0,lift:0,ph:i*1.7};});
+  const arm=makeURArm(env);arm.root.scale.setScalar(1.75);st[0].spin.add(arm.root);
+  {const s=st[1].spin,mt=M(0x2a2f35,{metalness:.6,roughness:.35});cyl(0.2,0.22,0.04,mt,s,0,0.02,0,32);cyl(0.025,0.025,0.52,M(0x8a949c,{metalness:.8,roughness:.3}),s,0,0.3,0,16);sph(0.045,mt,s,0,0.57,0);
+   const dc=makeDepthCam(env);dc.g.position.set(0,0.78,0);dc.g.rotation.x=-0.06;s.add(dc.g);st[1].dc=dc;}
+  const cp=makeCompute(env);cp.g.position.y=0.01;st[2].spin.add(cp.g);
+  const ph=makePhone();ph.g.position.set(0,0.86,0.02);ph.g.rotation.x=-0.12;st[3].spin.add(ph.g);box(0.52,0.16,0.34,M(0x2a2f35,{roughness:.4}),st[3].spin,0,0.08,-0.06,0.04);
+  const PH={ok:{time:'9:41',t:'All clear',c:'#2fbf8f',l:['Living room','Standing']},fall:{time:'9:41',t:'Fall detected',c:'#ff6a4d',l:['Living room','On the floor'],b:['Acknowledge']}};
+  let phState='ok';ph.draw(PH.ok);
+  /* data arcs: frames (camera to Jetson), alert (Jetson to phone), move (Jetson to arm) */
+  const lanes=[];
+  const mkLane=(pts,c,css,name,speed,n)=>{const cu=new THREE.CatmullRomCurve3(pts.map(p=>new V3(p[0],p[1],p[2])));
+    const tube=new THREE.Mesh(new THREE.TubeGeometry(cu,90,0.012,8,false),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.35,depthWrite:false}));sc.add(tube);
+    const pm=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:2.2});
+    const dots=Array.from({length:n},()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(0.045,16,10),pm);sc.add(m);return m;});
+    const L=tag(name,'lbl lane');L.element.style.setProperty('--c',css);L.position.copy(cu.getPoint(0.5)).add(new V3(0,0.12,0));sc.add(L);
+    const o={cu,dots,speed};lanes.push(o);return o;};
+  mkLane([[XS[1]+0.3,1.0,0.05],[(XS[1]+XS[2])/2,1.6,0.2],[XS[2]-0.15,0.86,0.05]],GREEN,'#2fbf8f','frames',0.45,3);
+  const alertLane=mkLane([[XS[2]+0.2,0.86,0.05],[(XS[2]+XS[3])/2,1.65,0.2],[XS[3]-0.1,1.52,0.05]],CORAL,'#ff6a4d','alert',0,1);
+  mkLane([[XS[2]-0.05,0.9,-0.15],[XS[2]-0.6,1.85,0.0],[XS[1],2.05,0.05],[XS[0]+0.7,1.95,0.0],[XS[0]+0.35,1.62,0.1]],0x4f8fd0,'#4f8fd0','move',0.32,2);
+  /* framing: the whole row, front-on, a little from above */
+  const tgt=new V3(0,0.92,0);
+  v.onResize=(w,h)=>{const a=w/h,vf=THREE.MathUtils.degToRad(v.camera.fov)/2;const d=Math.max((SP*4+0.3)/2/(Math.tan(vf)*a),3.0/2/Math.tan(vf));v.camera.position.copy(tgt).addScaledVector(new V3(0,0.3,1).normalize(),d);v.camera.lookAt(tgt);};v.fit();
+  /* point or tap a part */
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+  const pick=e=>{const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,v.camera);let best=-1,bd=1e9;st.forEach((s,i)=>{const h=ray.intersectObject(s.g,true)[0];if(h&&h.distance<bd){bd=h.distance;best=i;}});return best;};
+  if(!coarse){cvs.addEventListener('pointermove',e=>{if(pinned)return;const i=pick(e);selI=i;cvs.style.cursor=i>=0?'pointer':'';});cvs.addEventListener('pointerleave',()=>{if(!pinned)selI=-1;});}
+  let dn=null;cvs.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];});
+  cvs.addEventListener('pointerup',e=>{if(!dn)return;const mv=Math.hypot(e.clientX-dn[0],e.clientY-dn[1]);dn=null;if(mv>8)return;const i=pick(e);if(i<0){pinned=false;selI=-1;return;}pinned=!(pinned&&selI===i);selI=pinned?i:-1;});
+  v.update=(dt,t)=>{
+    st.forEach((s,i)=>{const on=i===selI;s.ring.visible=on;s.lab.element.classList.toggle('on',on);
+      s.lift+=((on?0.07:0)-s.lift)*(1-Math.exp(-dt*8));s.spin.position.y=0.08+s.lift;
+      if(on&&!reduce)s.yaw+=dt*1.1;else{const idle=reduce?0:0.3*Math.sin(t*0.45+s.ph);s.yaw=lerpAngle(s.yaw,idle,1-Math.exp(-dt*3));}
+      s.spin.rotation.y=s.yaw;});
+    const k=reduce?0:1;
+    arm.yaw.rotation.y=-PI/2+0.45*Math.sin(t*0.6)*k;arm.sh.rotation.z=-0.22+0.08*Math.sin(t*0.9)*k;arm.el.rotation.z=-1.3;arm.wr.rotation.z=-0.95+0.12*Math.sin(t*0.8+1)*k;
+    cp.led.emissiveIntensity=1.1+0.9*Math.max(0,Math.sin(t*4))*k;cp.blades.rotation.y+=dt*9*k;
+    st[1].dc.ir.emissiveIntensity=0.5+0.5*Math.max(0,Math.sin(t*11))*k;
+    lanes.forEach(L=>{if(!L.speed)return;L.dots.forEach((d,j)=>{const u=reduce?(j+0.5)/L.dots.length:((t*L.speed+j/L.dots.length)%1);d.position.copy(L.cu.getPoint(u));});});
+    /* an alert every 7 s: the coral dot flies to the phone, the phone turns red */
+    const c=reduce?0.5:(t%7)/7,ad=alertLane.dots[0];ad.visible=c<0.22;if(ad.visible)ad.position.copy(alertLane.cu.getPoint(c/0.22));
+    const want=(c>=0.22&&c<0.62)?'fall':'ok';if(want!==phState){phState=want;ph.draw(PH[want]);}
+  };
+}
+
+/* ================= FOLLOW THE PERSON ================= */
+function initFollow(){
+  const host=$('#fwCv');if(!host)return;
+  const v=makeView(host,{env:true,fov:32});const sc=v.addLayer('main').scene;sc.environment=v.envTex;
+  v.controls.enabled=false;const cvs=v.renderer.domElement;cvs.style.touchAction='pan-y';cvs.style.cursor='grab';
+  const dark=isDark();
+  sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,0.95));
+  const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(3,8,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-6,right:6,top:5,bottom:-5});sc.add(key);
+  const floorM=M(dark?0x1b252c:0xece7df,{roughness:.9}),wallM=M(dark?0x222c33:0xf4f1ec,{roughness:.95}),rugM=M(dark?0x2b3a42:0xdcdfd8,{roughness:1}),fab=M(dark?0x34515f:0x8fb3c4,{roughness:.95}),wood=M(dark?0x5a4636:0xb48a62,{roughness:.7}),blk=M(0x15191d,{roughness:.5,metalness:.3});
+  box(7.2,0.1,5.2,floorM,sc,0,-0.05,0);
+  box(7.2,2.5,0.1,wallM,sc,0,1.25,-2.65);box(0.1,2.5,5.2,wallM,sc,-3.65,1.25,0);
+  box(4.4,0.012,3.0,rugM,sc,0.7,0.006,0.45,0.02);
+  box(2.0,0.42,0.7,fab,sc,1.9,0.21,-2.2,0.06);box(2.0,0.45,0.18,fab,sc,1.9,0.6,-2.48,0.06);for(const s of[-1,1])box(0.18,0.6,0.7,fab,sc,1.9+0.95*s,0.3,-2.2,0.06);
+  box(1.3,0.05,0.62,wood,sc,-2.55,0.74,-2.25);for(const[x,z]of[[-3.1,-2.5],[-2.0,-2.5],[-3.1,-2.0],[-2.0,-2.0]])box(0.05,0.72,0.05,wood,sc,x,0.36,z);
+  box(0.95,0.56,0.05,blk,sc,-2.55,1.12,-2.42,0.02);const scr=box(0.88,0.5,0.01,new THREE.MeshStandardMaterial({color:0x0e1a16,emissive:GREEN,emissiveIntensity:.18}),sc,-2.55,1.12,-2.39);
+  box(0.3,0.2,0.3,blk,sc,-2.55,0.86,-2.3,0.02);
+  /* UR5e on a stand, like my setup */
+  const AX=-1.85,AZ=-0.95,AY=0.62,S=1.4;
+  cyl(0.46,0.48,0.04,blk,sc,AX,0.02,AZ,40);cyl(0.08,0.08,0.56,M(0x8a949c,{metalness:.7,roughness:.35}),sc,AX,0.31,AZ,20);cyl(0.17,0.17,0.04,blk,sc,AX,0.6,AZ,24);
+  const arm=makeURArm(v.envTex);arm.root.position.set(AX,AY,AZ);arm.root.scale.setScalar(S);sc.add(arm.root);
+  /* the person, and the skeleton only the robot camera sees (layer 1) */
+  const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0x1d1a18});sc.add(per.root);
+  const sk=new Skel(sc);sk.g.traverse(o=>o.layers.set(1));
+  const fallRing=new THREE.Mesh(new THREE.RingGeometry(0.55,0.66,56),new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,side:THREE.DoubleSide,depthWrite:false}));fallRing.rotation.x=-PI/2;fallRing.position.y=0.02;fallRing.visible=false;sc.add(fallRing);
+  const fallTag=tag('Fall','lbl fall');fallTag.visible=false;sc.add(fallTag);
+  const rc=new THREE.PerspectiveCamera(50,1.6,0.05,30);rc.layers.enable(1);
+  const camEl=$('#fwCam'),boxEl=$('#fwBox'),stEl=$('#fwState'),hintEl=$('#fwHint'),fb=$('#fwFall');
+  hintEl.textContent=coarse?'Tap the floor to walk':'Drag the person';
+  const P={pos:new V3(0.9,0,0.8),tgt:new V3(0.9,0,0.8),head:-2.3,th:-2.3,ph:0,gait:0,fall:0};
+  let fallen=false,dragging=false,auto=true,autoT=0,autoK=0,idleT=0,alertOn=false;
+  const aim=new V3(0.9,1.1,0.8);
+  const clampT=q=>{q.x=clamp(q.x,-3.1,3.1);q.z=clamp(q.z,-1.55,2.25);const dx=q.x-AX,dz=q.z-AZ,d=Math.hypot(dx,dz);if(d<1.3){q.x=AX+dx/(d||1)*1.3;q.z=AZ+dz/(d||1)*1.3;}if(q.x>0.7&&q.z<-1.55)q.z=-1.55;q.y=0;return q;};
+  const setFall=f=>{fallen=f;fb.textContent=f?'Get up':'Fall';fb.setAttribute('aria-pressed',f?'true':'false');P.tgt.copy(P.pos);};
+  fb.addEventListener('click',()=>{auto=false;idleT=0;setFall(!fallen);});
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),fpl=new THREE.Plane(new V3(0,1,0),0),hit=new V3();
+  const floorAt=e=>{const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,v.camera);return ray.ray.intersectPlane(fpl,hit)?hit:null;};
+  cvs.addEventListener('pointerdown',e=>{const h=floorAt(e);if(!h)return;dragging=true;auto=false;idleT=0;hintEl.style.opacity='0';if(fallen)setFall(false);P.tgt.copy(clampT(h.clone()));cvs.style.cursor='grabbing';});
+  cvs.addEventListener('pointermove',e=>{if(!dragging)return;const h=floorAt(e);if(h)P.tgt.copy(clampT(h.clone()));});
+  const end=()=>{dragging=false;cvs.style.cursor='grab';};
+  ['pointerup','pointercancel','pointerleave'].forEach(n=>cvs.addEventListener(n,end));
+  const WAY=[[0.9,0.8],[-1.2,1.6],[2.0,1.5],[0.6,-0.7],[2.3,0.2],[-0.4,0.9]];
+  const tgt=new V3(-0.35,0.75,0.1);
+  v.onResize=(w,h)=>{const a=w/h,k=a<1?Math.max(1,1.2/a):Math.max(1,1.6/a);v.camera.position.copy(tgt).add(new V3(2.1,3.3,5.9).multiplyScalar(k));v.camera.lookAt(tgt);};v.fit();
+  const _t=new V3(),_c=new V3(),_e=new V3();
+  v.update=(dt,t)=>{
+    /* a short demo plays until someone touches it, and again after 14 s idle */
+    if(!auto){idleT+=dt;if(idleT>14&&!dragging){auto=true;autoT=0;}}
+    if(auto&&!reduce){autoT+=dt;if(!fallen){if(autoT>3.4){autoT=0;autoK++;if(autoK%4===3)setFall(true);else{const w=WAY[autoK%WAY.length];P.tgt.set(w[0],0,w[1]);}}}else if(autoT>3.8){autoT=0;autoK++;setFall(false);}}
+    /* walk */
+    let moving=false;
+    P.fall=clamp(P.fall+(fallen?dt/1.0:-dt/1.3),0,1);
+    if(!fallen&&P.fall<0.02){const dx=P.tgt.x-P.pos.x,dz=P.tgt.z-P.pos.z,d=Math.hypot(dx,dz);if(d>0.05){const s=Math.min(d,1.15*dt);P.pos.x+=dx/d*s;P.pos.z+=dz/d*s;P.ph+=s*5.4;P.th=Math.atan2(dx,dz);moving=true;}}
+    P.gait+=((moving?1:0)-P.gait)*(1-Math.exp(-dt*8));P.head=lerpAngle(P.head,P.th,1-Math.exp(-dt*6));
+    let pose=mixPose(PSTAND,personWalk(reduce?0:P.ph),P.gait);
+    if(P.fall>0){const a=clamp(P.fall/0.35,0,1),b=clamp((P.fall-0.35)/0.65,0,1);pose=b>0?mixPose(STUMBLE,SIDE,ease(b)):mixPose(pose,STUMBLE,ease(a));}
+    applyPerson(per,pose);per.root.position.copy(P.pos);per.root.rotation.y=P.head;sk.update(per);
+    /* the arm keeps the torso in the middle of its camera, with a little lag */
+    per.spine.getWorldPosition(_t);_t.y+=0.12*(1-P.fall);
+    aim.lerp(_t,1-Math.exp(-dt*2.6));
+    const rx=aim.x-AX,rz=aim.z-AZ,u=Math.hypot(rx,rz)/S,vv=(aim.y-AY)/S-0.23;
+    const low=clamp((1.05-aim.y)/0.8,0,1),a1=lerp(-0.28,-0.9,low),a2=lerp(-1.15,-0.8,low);
+    const eu=-0.42*Math.sin(a1),ev=0.42*Math.cos(a1),wu=eu-0.38*Math.sin(a1+a2),wv=ev+0.38*Math.cos(a1+a2);
+    arm.yaw.rotation.y=Math.atan2(-rz,rx);arm.sh.rotation.z=a1;arm.el.rotation.z=a2;arm.wr.rotation.z=Math.atan2(-(u-wu),vv-wv)-a1-a2;
+    /* fall state */
+    const isFall=P.fall>0.7;if(isFall!==alertOn){alertOn=isFall;camEl.classList.toggle('alert',isFall);stEl.textContent=isFall?'Fall':'Standing';}
+    fallRing.visible=fallTag.visible=isFall;if(isFall){fallRing.position.x=P.pos.x;fallRing.position.z=P.pos.z;fallRing.material.opacity=0.5+0.4*Math.sin(t*6);fallTag.position.set(P.pos.x,0.75,P.pos.z);}
+    scr.material.emissive.setHex(isFall?0xff3b30:GREEN);
+  };
+  /* robot camera: drawn into the corner of the same canvas, from the wrist */
+  v.post=()=>{const W=host.clientWidth,H=host.clientHeight;if(!camEl.offsetWidth)return;
+    const R=v.renderer,hr=host.getBoundingClientRect(),cr=camEl.getBoundingClientRect();
+    const x=cr.left-hr.left+3,y=hr.bottom-cr.bottom+3,w=cr.width-6,h=cr.height-6;if(w<20||h<20)return;
+    arm.root.updateMatrixWorld(true);arm.wr.localToWorld(_c.set(0,0.15,0));arm.wr.localToWorld(_e.set(0,1.15,0));
+    rc.position.copy(_c);rc.up.set(0,1,0);rc.lookAt(_e);rc.aspect=w/h;rc.updateProjectionMatrix();
+    R.setScissorTest(true);R.setScissor(x,y,w,h);R.setViewport(x,y,w,h);R.setClearColor(dark?0x0b1014:0xdfe7e3,1);R.clear();R.render(sc,rc);
+    R.setScissorTest(false);R.setViewport(0,0,W,H);R.setClearColor(0x000000,0);
+    let x0=9,x1=-9,y0=9,y1=-9;for(const p of sk.p){_c.copy(p).project(rc);x0=Math.min(x0,_c.x);x1=Math.max(x1,_c.x);y0=Math.min(y0,_c.y);y1=Math.max(y1,_c.y);}
+    const vis=x1>-1&&x0<1&&y1>-1&&y0<1;boxEl.style.display=vis?'block':'none';
+    if(vis){const px=0.06,py=0.08;x0=Math.max(-1,x0-px);x1=Math.min(1,x1+px);y0=Math.max(-1,y0-py);y1=Math.min(1,y1+py);
+      boxEl.style.left=((x0+1)/2*100)+'%';boxEl.style.width=((x1-x0)/2*100)+'%';boxEl.style.top=((1-y1)/2*100)+'%';boxEl.style.height=((y1-y0)/2*100)+'%';}
+  };
+}
+function initClips(){
+  document.querySelectorAll('.clips video').forEach(vd=>{
+    if(reduce){vd.controls=true;vd.preload='none';vd.src=vd.dataset.src;return;}
+    new IntersectionObserver(es=>{if(es[0].isIntersecting){if(!vd.src)vd.src=vd.dataset.src;const p=vd.play();if(p&&p.catch)p.catch(()=>{});}else if(vd.src)vd.pause();},{rootMargin:'160px'}).observe(vd);
+  });
+}
+
 function initMap(){
   const host=$('#mapCv');const v=makeView(host,{env:true,fov:32});const sc=v.addLayer('main').scene;sc.environment=v.envTex;
   sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,0.9));const d=new THREE.DirectionalLight(0xffffff,1.6);d.position.set(5,10,6);d.castShadow=true;d.shadow.mapSize.set(2048,2048);Object.assign(d.shadow.camera,{left:-9,right:9,top:9,bottom:-9});sc.add(d);
@@ -1666,5 +1898,5 @@ function initCards(){
   document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('.tilt');document.querySelectorAll('.tilt').forEach(c=>{if(c!==el)c.style.transform='';});if(!el)return;const r=el.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-0.5,y=(e.clientY-r.top)/r.height-0.5;const s=el.classList.contains('wc')?8:3;el.style.transform=`perspective(900px) rotateX(${(-y*s).toFixed(2)}deg) rotateY(${(x*s).toFixed(2)}deg)`;});
 }
 
-for(const f of[initSim,initBuild,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
+for(const f of[initEquip,initSim,initBuild,initFollow,initClips,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
 requestAnimationFrame(loop);
