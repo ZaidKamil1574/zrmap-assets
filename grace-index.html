@@ -258,39 +258,130 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 @media(max-width:900px){.gifs{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){#bdStage .info{display:none}.lbl.st:not(.on) b{display:none}.lbl.st:not(.on){padding:4px}.lbl.st:not(.on) i{margin-right:0}}
 .lbl.st b{font-weight:700}
+/* equipment strip */
+.eqwrap{position:relative;margin:6px 0 18px;border-radius:18px;background:radial-gradient(120% 150% at 50% 0%,light-dark(#f7fbf9,#16222a),var(--stage));overflow:hidden}
+.eqscroll{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.eqscroll::-webkit-scrollbar{display:none}
+.eqstage{position:relative;height:clamp(260px,25vw,350px);min-width:760px}
+.eqhint{position:absolute;right:12px;top:10px;margin:0;font-size:12px;font-weight:700;color:var(--mute);pointer-events:none}
+.lbl.eq{text-align:center;padding:5px 11px;cursor:pointer;pointer-events:auto;transition:background .2s,color .2s}
+.lbl.eq b{display:block;font-size:13px;font-weight:800}
+.lbl.eq small{display:block;font-weight:600;font-size:11px;color:var(--mute)}
+.lbl.eq.on{background:#101418;color:#fff;border-color:#101418}
+.lbl.eq.on small{color:#b9c6cf}
+.lbl.eq:focus-visible{outline:3px solid #2fbf8f;outline-offset:2px}
+.lbl.lane{font-size:10px;font-weight:800;padding:1px 6px;border-color:var(--c);color:var(--c);text-transform:uppercase;letter-spacing:.05em}
+/* follow the person */
+.clips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 14px}
+.clips figure{margin:0;background:var(--panel);border-radius:16px;overflow:hidden}
+.vbox{position:relative}
+.clips video{display:block;width:100%;height:auto;aspect-ratio:1;background:#0b1014;object-fit:cover}
+.vtag{position:absolute;right:2%;top:34.5%;font:600 11px 'JetBrains Mono',ui-monospace,monospace;color:#fff;background:rgba(16,20,24,.72);border-radius:6px;padding:2px 6px;pointer-events:none}
+.clips figcaption{padding:10px 14px 14px;font-weight:800;font-size:16px;display:flex;gap:8px;align-items:center;line-height:1.25}
+.clips figcaption i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff;font-size:12px;flex:none}
+.clips figure.f figcaption i{background:var(--coral)}
+.fwstage{height:clamp(460px,66vh,640px)}
+.fwcam{top:12px;right:12px;width:min(36%,420px);aspect-ratio:16/10;border:3px solid #2fbf8f;border-radius:12px;overflow:hidden;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.2);transition:border-color .3s}
+.fwcam.alert{border-color:#ff3b30}
+.fwcam .fwt{position:absolute;left:8px;top:6px;font:600 11px 'JetBrains Mono',ui-monospace,monospace;color:#fff;background:rgba(16,20,24,.72);border-radius:6px;padding:2px 6px}
+.fwcam b{position:absolute;left:8px;bottom:6px;font:800 11px Manrope,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#101418;background:#3ddc84;border-radius:6px;padding:2px 7px}
+.fwcam.alert b{background:#ff3b30;color:#fff}
+.fwbox{position:absolute;border:2px solid #3ddc84;border-radius:3px;display:none}
+.fwcam.alert .fwbox{border-color:#ff3b30}
+.fwhint{left:12px;top:12px;margin:0;background:var(--lbl);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-weight:800;font-size:13px;pointer-events:none;transition:opacity .4s}
+.fwstage .play[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+.lbl.fall{background:#ff3b30;color:#fff;border-color:#ff3b30;font-weight:800}
+/* WiFi math */
+.wfcalc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.wfcalc .cc{background:var(--panel);border-radius:14px;padding:12px 14px;border:2px solid transparent;transition:opacity .3s,border-color .3s;font-variant-numeric:tabular-nums}
+.wfcalc .cc.on{border-color:var(--green)}
+.wfcalc .cc.off{opacity:.45}
+.wfcalc .ch{margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:7px}
+.wfcalc .ch i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-size:11px}
+.wfcalc .fx{margin:0 0 8px;font:500 12px/1.45 'JetBrains Mono',ui-monospace,monospace;color:var(--mute)}
+.wfcalc .vr{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:5px 0;font-weight:800;font-size:13px}
+.wfcalc .vr .k{min-width:96px}
+.rv{display:inline-block;font:600 12px 'JetBrains Mono',ui-monospace,monospace;color:#101418;background:var(--c);border-radius:6px;padding:1px 6px}
+.wfcalc .sq{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:baseline;font:500 12px/1.75 'JetBrains Mono',ui-monospace,monospace}
+.wfcalc .sq b{color:var(--c);font:800 12px Manrope,system-ui,sans-serif}
+.wfcalc .sq em{font-style:normal;font-weight:700;color:var(--ink)}
+.wfcalc .tot{margin-top:6px;border-top:1px solid var(--line);padding-top:6px;font:600 13px 'JetBrains Mono',ui-monospace,monospace}
+.wfcalc .tot b{background:#ffd84a;color:#101418;border-radius:5px;padding:0 5px}
+.wfcalc table{width:100%;border-collapse:collapse;font:500 12px 'JetBrains Mono',ui-monospace,monospace}
+.wfcalc td,.wfcalc th{padding:3px 4px;text-align:right;border-top:1px solid var(--line)}
+.wfcalc td:first-child,.wfcalc th:first-child{text-align:left}
+.wfcalc th{font:800 11px Manrope,system-ui,sans-serif;color:var(--mute);letter-spacing:.03em;border-top:0}
+.wfcalc tr.s td{font-weight:800;color:var(--ink)}
+.wfcalc .res{margin:8px 0 0;font:800 14px Manrope,system-ui,sans-serif}
+.wfcalc .res span{background:#ffd84a;color:#101418;border-radius:6px;padding:1px 7px;font:600 13px 'JetBrains Mono',ui-monospace,monospace}
+.wfcalc .mut{margin:6px 0 0;font-size:12px;color:var(--mute)}
+@media(max-width:900px){.wfcalc{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:86%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.wfcalc .cc{scroll-snap-align:start}}
+@media(max-width:760px){.clips{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:80%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.clips figure{scroll-snap-align:start}.fwcam{width:50%}.fwstage{height:500px}.eqstage{height:280px}}
 </style>
 </head><body>
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#falls">Fall monitor</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#arch">Architectures</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
+  <div><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
 <section class="band pad" id="falls" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
   <p class="kick">Built on a real UR5e · Dec 5, 2026</p>
-  <h1 class="sec">Vision model integrated with a camera to detect falls</h1>
-  <p class="sub">My fall monitor on a Jetson Orin, with an Orbbec Gemini 335Lg depth camera on a UR5e arm. Every frame gets a label, and a fall turns the box red. These are staged falls in a living room, recorded from the dashboard.</p>
+  <h1 class="sec">Vision Model to Camera</h1>
+  <div class="eqwrap"><div class="eqscroll"><div class="eqstage" id="eqStage"><div class="cv" id="eqCv"></div></div></div><p class="eqhint" id="eqHint">Tap a part</p></div>
   <div class="lgd" aria-label="Label colors"><span style="--c:#3ddc84">Standing</span><span style="--c:#39b7ff">Sitting</span><span style="--c:#ffd23f">Bending</span><span style="--c:#d65bff">Sleeping</span><span style="--c:#ff3b30">Fall</span></div>
   <div class="gifs">
     <figure><img src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@682c305b3d841a40ec6df4161f521c13fb1492ec/grace-media/fall-chair.gif" width="560" height="317" loading="lazy" decoding="async" alt="Live dashboard view: a person sitting in an office chair slides off it onto the floor; the box changes from sitting to bending to a red fall box.">
-      <figcaption><b>1. From the chair to the floor</b><span class="seq"><i style="--c:#39b7ff">Sitting</i>→<i style="--c:#ffd23f">Bending</i>→<i style="--c:#ff3b30">Fall</i></span><p>I slide off the chair. The label reads sitting, then bending, then fall once the hips are on the floor.</p></figcaption></figure>
+      <figcaption><b>1. From the chair to the floor</b><span class="seq"><i style="--c:#39b7ff">Sitting</i>→<i style="--c:#ffd23f">Bending</i>→<i style="--c:#ff3b30">Fall</i></span></figcaption></figure>
     <figure><img src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@682c305b3d841a40ec6df4161f521c13fb1492ec/grace-media/fall-couch-lying.gif" width="560" height="317" loading="lazy" decoding="async" alt="Live dashboard view: a person lying on the couch rolls off onto the floor; the magenta sleeping box turns into a red fall box.">
-      <figcaption><b>2. From lying on the couch to the floor</b><span class="seq"><i style="--c:#d65bff">Sleeping</i>→<i style="--c:#ff3b30">Fall</i></span><p>Lying on the couch is sleeping, not a fall. Rolling off onto the floor turns it red.</p></figcaption></figure>
+      <figcaption><b>2. From lying on the couch to the floor</b><span class="seq"><i style="--c:#d65bff">Sleeping</i>→<i style="--c:#ff3b30">Fall</i></span></figcaption></figure>
     <figure><img src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@682c305b3d841a40ec6df4161f521c13fb1492ec/grace-media/fall-couch-sitting.gif" width="560" height="317" loading="lazy" decoding="async" alt="Live dashboard view: a person sitting on the couch slumps sideways and slides down to the floor; the box goes from sitting to sleeping to a red fall box.">
-      <figcaption><b>3. From sitting on the couch to the floor</b><span class="seq"><i style="--c:#39b7ff">Sitting</i>→<i style="--c:#d65bff">Sleeping</i>→<i style="--c:#ff3b30">Fall</i></span><p>I slump over and slide down. For a moment it reads sleeping, then fall once the body is on the floor.</p></figcaption></figure>
+      <figcaption><b>3. From sitting on the couch to the floor</b><span class="seq"><i style="--c:#39b7ff">Sitting</i>→<i style="--c:#d65bff">Sleeping</i>→<i style="--c:#ff3b30">Fall</i></span></figcaption></figure>
   </div>
-  <p class="note">The robot was in dry-run during these clips, so it planned its response without moving. Each confirmed fall opens an event with its own recorded clip and an Acknowledge button.</p>
+  <p class="note">Staged falls, recorded from the dashboard. The arm was in dry-run here.</p>
+</div></section>
+
+<section class="band pad" id="build" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Architecture</h2>
+  <p class="sub">Tap a station, or play the tour.</p>
+  <div class="grid2">
+    <div class="stage" id="bdStage"><div class="cv" id="bdCv"></div>
+      <div class="ov info" id="bdInfo" aria-live="polite"></div>
+      <button class="ov play" id="bdPlay" type="button" aria-pressed="false">Play the build</button>
+    </div>
+    <article class="card3d" id="bdCard" aria-live="polite"></article>
+  </div>
+</div></section>
+
+<section class="band pad" id="follow" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Robot follows the person</h2>
+  <p class="sub">Only the moments the arm moves. Top right of each clip: the robot's own camera.</p>
+  <div class="clips">
+    <figure><div class="vbox"><video data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-step-in.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-step-in.jpg" muted loop playsinline preload="none" aria-label="The UR5e arm turns to center me as I step into its view; its camera view in the corner shows my skeleton."></video><span class="vtag">Robot camera</span></div><figcaption><i>1</i>I step in, it turns to me</figcaption></figure>
+    <figure><div class="vbox"><video data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-walk.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-walk.jpg" muted loop playsinline preload="none" aria-label="I move around the room and the arm pans to keep me in the middle of its camera view."></video><span class="vtag">Robot camera</span></div><figcaption><i>2</i>I move, it follows</figcaption></figure>
+    <figure class="f"><div class="vbox"><video data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-fall.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@340f91d4134179fa400f2c64f12f0371c4b90dda/grace-media/follow-fall.jpg" muted loop playsinline preload="none" aria-label="I am lying on the floor; the arm swings down until its camera looks at me on the floor."></video><span class="vtag">Robot camera</span></div><figcaption><i>3</i>I fall, it looks down at me</figcaption></figure>
+  </div>
+  <div class="stage fwstage" id="fwStage"><div class="cv" id="fwCv"></div>
+    <div class="ov fwcam" id="fwCam" aria-hidden="true"><span class="fwt">Robot camera</span><i class="fwbox" id="fwBox"></i><b id="fwState">Standing</b></div>
+    <p class="ov fwhint" id="fwHint">Drag the person</p>
+    <button class="ov play" id="fwFall" type="button" aria-pressed="false">Fall</button>
+  </div>
 </div></section>
 
 <section class="band pad" id="wifi" style="padding-top:0"><div class="wrap">
   <h2 class="sec">Locating the humanoid with WiFi</h2>
-  <p class="sub">A 3D simulation in five steps. Press Play, or tap a step.</p>
+  <p class="sub">Five steps in 3D. The math updates live below.</p>
   <div class="stage" id="wfStage">
     <div class="cv" id="wfCv"></div>
     <div class="ov wfsteps" id="wfSteps" role="tablist" aria-label="Steps"></div>
     <div class="ov info" id="wfCap" aria-live="polite"></div>
     <button class="ov play" id="wfPlay" type="button" aria-pressed="false">Play</button>
     <div class="ov wfapp" aria-label="Caregiver app preview"><div class="wfapp-top"><b>Grace app</b><span><i></i>Live</span></div><svg id="wfAppMap" viewBox="-2 -2 84 64" role="img" aria-label="Room map with the robot's position"></svg><p id="wfAppTxt"></p></div>
+  </div>
+  <div class="wfcalc" id="wfCalc" aria-live="polite">
+    <div class="cc" data-c="0"><p class="ch"><i>A</i>Reference point</p><div class="cb" id="wcRef"></div></div>
+    <div class="cc" data-c="1"><p class="ch"><i>B</i>Square difference</p><div class="cb" id="wcSq"></div></div>
+    <div class="cc" data-c="2"><p class="ch"><i>C</i>Closest 3 to location</p><div class="cb" id="wcAvg"></div></div>
   </div>
   <details class="more"><summary>How I would build it on a Unitree G1</summary>
     <ol class="pipe">
@@ -320,17 +411,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   <article class="hcard" id="card" aria-live="polite"></article>
 </section></div>
 
-<section class="band pad" id="build" style="padding-top:0"><div class="wrap">
-  <h2 class="sec">How I built it, in 3D</h2>
-  <p class="sub">From importing UR Fall to labels, retraining with reference objects (bed, chair, floor), the dashboard and the alerts. Tap a station, or play the tour.</p>
-  <div class="grid2">
-    <div class="stage" id="bdStage"><div class="cv" id="bdCv"></div>
-      <div class="ov info" id="bdInfo" aria-live="polite"></div>
-      <button class="ov play" id="bdPlay" type="button" aria-pressed="false">Play the build</button>
-    </div>
-    <article class="card3d" id="bdCard" aria-live="polite"></article>
-  </div>
-</div></section>
+
 
 <section class="band pad" id="camera"><div class="wrap">
   <h2 class="sec">The vision camera, part by part</h2>
@@ -431,7 +512,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@7ec5dba10cd444240aeb12ab7c0f340cb5afa10f/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@6d3959b7c0379d6cf608fa60a45918a63dd95811/grace-app.js"></script>
 
 
 </body></html>
