@@ -137,7 +137,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .simwrap{position:relative}
 .stage.simhero{height:min(88vh,880px);min-height:580px;border-radius:20px}
 .herohead{left:18px;top:14px;max-width:min(520px,55%)}
-.herohead h1{font-size:clamp(26px,3vw,40px);line-height:1.02;letter-spacing:-.03em;margin:4px 0 4px}
+.herohead h1,.herohead h2{font-size:clamp(26px,3vw,40px);line-height:1.02;letter-spacing:-.03em;margin:4px 0 4px}
 .vtabs{left:18px;top:168px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .vtabs .tab:not([aria-selected=true]){background:var(--lbl)}
 .hcard{position:absolute;right:calc(max(4vw,16px) + 14px);top:66px;width:320px;max-height:calc(min(88vh,880px) - 150px);overflow:auto;background:var(--lbl);border:1px solid var(--line);border-radius:14px;padding:12px;z-index:4}
@@ -258,22 +258,9 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   <div><a href="#falls">Fall monitor</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#wifi">WiFi</a><a href="#arch">Architectures</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
-<div class="band"><section class="wrap simwrap" id="sim" aria-label="Care scenarios in 3D">
-  <div class="stage simhero" id="simStage">
-    <div class="cv" id="simCv"></div>
-    <div class="ov herohead"><p class="kick">Prepared for Grace · Zaid Kamil</p><h1>Five care scenarios, live in 3D</h1><p class="hint">Tap the robot to play. Drag to orbit.</p></div>
-    <div class="ov views" role="group" aria-label="View"><button type="button" data-v="sim" aria-pressed="true">Simulate</button><button type="button" data-v="arch" aria-pressed="false">Architecture</button><button type="button" data-v="time" aria-pressed="false">Timeline</button></div>
-    <div class="ov vtabs" role="tablist" id="tabs" aria-label="Scenarios"></div>
-    <div class="ov cap" id="cap" aria-live="polite"></div>
-    <button class="ov play" id="play" type="button">Play</button>
-    <span class="ov ttl" id="simTtl" hidden>Simulation</span>
-  </div>
-  <article class="hcard" id="card" aria-live="polite"></article>
-</section></div>
-
-<section class="band pad" id="falls"><div class="wrap">
+<section class="band pad" id="falls" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
   <p class="kick">Built on a real UR5e · Dec 5, 2026</p>
-  <h2 class="sec">Three falls, caught live</h2>
+  <h1 class="sec">Vision model integrated with a camera to detect falls</h1>
   <p class="sub">My fall monitor on a Jetson Orin, with an Orbbec Gemini 335Lg depth camera on a UR5e arm. Every frame gets a label, and a fall turns the box red. These are staged falls in a living room, recorded from the dashboard.</p>
   <div class="lgd" aria-label="Label colors"><span style="--c:#3ddc84">Standing</span><span style="--c:#39b7ff">Sitting</span><span style="--c:#ffd23f">Bending</span><span style="--c:#d65bff">Sleeping</span><span style="--c:#ff3b30">Fall</span></div>
   <div class="gifs">
@@ -286,6 +273,19 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   </div>
   <p class="note">The robot was in dry-run during these clips, so it planned its response without moving. Each confirmed fall opens an event with its own recorded clip and an Acknowledge button.</p>
 </div></section>
+
+<div class="band"><section class="wrap simwrap" id="sim" aria-label="Care scenarios in 3D">
+  <div class="stage simhero" id="simStage">
+    <div class="cv" id="simCv"></div>
+    <div class="ov herohead"><p class="kick">Prepared for Grace · Zaid Kamil</p><h2>Five care scenarios, live in 3D</h2><p class="hint">Tap the robot to play. Drag to orbit.</p></div>
+    <div class="ov views" role="group" aria-label="View"><button type="button" data-v="sim" aria-pressed="true">Simulate</button><button type="button" data-v="arch" aria-pressed="false">Architecture</button><button type="button" data-v="time" aria-pressed="false">Timeline</button></div>
+    <div class="ov vtabs" role="tablist" id="tabs" aria-label="Scenarios"></div>
+    <div class="ov cap" id="cap" aria-live="polite"></div>
+    <button class="ov play" id="play" type="button">Play</button>
+    <span class="ov ttl" id="simTtl" hidden>Simulation</span>
+  </div>
+  <article class="hcard" id="card" aria-live="polite"></article>
+</section></div>
 
 <section class="band pad" id="build" style="padding-top:0"><div class="wrap">
   <h2 class="sec">How I built it, in 3D</h2>
