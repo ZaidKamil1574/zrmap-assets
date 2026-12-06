@@ -225,12 +225,37 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
  .views button{padding:6px 8px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.wc,.card3d,.stage{transition:none}}
+/* fall monitor: GIFs and the 3D build */
+.gifs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.gifs figure{margin:0;background:var(--panel);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.gifs img{display:block;width:100%;height:auto;aspect-ratio:560/317;background:#0b1014}
+.gifs figcaption{padding:12px 14px 16px;display:grid;gap:8px}
+.gifs figcaption b{font-size:17px;line-height:1.25}
+.gifs figcaption p{margin:0;font-size:14px;color:var(--mute)}
+.seq{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px;font-weight:800;color:var(--mute)}
+.seq i{font-style:normal;color:#101418;background:var(--c);border-radius:6px;padding:2px 7px;text-transform:uppercase;letter-spacing:.04em}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;font-weight:700;margin:0 0 14px}
+.lgd span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.lbl.st{pointer-events:auto;cursor:pointer;font-size:13px;padding:5px 9px 5px 5px}
+.lbl.st i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#2fbf8f;color:#fff;font-size:11px;margin-right:6px}
+.lbl.st.on{background:#101418;color:#fff;border-color:#101418}
+.lbl.st:focus-visible{outline:3px solid #2fbf8f;outline-offset:2px}
+.bsteps button{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.bsteps button:hover{text-decoration:underline;text-underline-offset:3px}
+.bsteps li.now button{color:var(--ink)}
+#bdStage .info{max-width:min(470px,calc(100% - 200px))}
+#bdStage .l2d{z-index:1}
+#bdCard .dots{margin:0 0 16px}
+@media(max-width:900px){.gifs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){#bdStage .info{display:none}.lbl.st:not(.on) b{display:none}.lbl.st:not(.on){padding:4px}.lbl.st:not(.on) i{margin-right:0}}
+.lbl.st b{font-weight:700}
 </style>
 </head><body>
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#wifi">WiFi</a><a href="#arch">Architectures</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
+  <div><a href="#falls">Fall monitor</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#wifi">WiFi</a><a href="#arch">Architectures</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
 <div class="band"><section class="wrap simwrap" id="sim" aria-label="Care scenarios in 3D">
@@ -245,6 +270,34 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   </div>
   <article class="hcard" id="card" aria-live="polite"></article>
 </section></div>
+
+<section class="band pad" id="falls"><div class="wrap">
+  <p class="kick">Built on a real UR5e · Dec 5, 2026</p>
+  <h2 class="sec">Three falls, caught live</h2>
+  <p class="sub">My fall monitor on a Jetson Orin, with an Orbbec Gemini 335Lg depth camera on a UR5e arm. Every frame gets a label, and a fall turns the box red. These are staged falls in a living room, recorded from the dashboard.</p>
+  <div class="lgd" aria-label="Label colors"><span style="--c:#3ddc84">Standing</span><span style="--c:#39b7ff">Sitting</span><span style="--c:#ffd23f">Bending</span><span style="--c:#d65bff">Sleeping</span><span style="--c:#ff3b30">Fall</span></div>
+  <div class="gifs">
+    <figure><img src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@682c305b3d841a40ec6df4161f521c13fb1492ec/grace-media/fall-chair.gif" width="560" height="317" loading="lazy" decoding="async" alt="Live dashboard view: a person sitting in an office chair slides off it onto the floor; the box changes from sitting to bending to a red fall box.">
+      <figcaption><b>1. From the chair to the floor</b><span class="seq"><i style="--c:#39b7ff">Sitting</i>→<i style="--c:#ffd23f">Bending</i>→<i style="--c:#ff3b30">Fall</i></span><p>I slide off the chair. The label reads sitting, then bending, then fall once the hips are on the floor.</p></figcaption></figure>
+    <figure><img src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@682c305b3d841a40ec6df4161f521c13fb1492ec/grace-media/fall-couch-lying.gif" width="560" height="317" loading="lazy" decoding="async" alt="Live dashboard view: a person lying on the couch rolls off onto the floor; the magenta sleeping box turns into a red fall box.">
+      <figcaption><b>2. From lying on the couch to the floor</b><span class="seq"><i style="--c:#d65bff">Sleeping</i>→<i style="--c:#ff3b30">Fall</i></span><p>Lying on the couch is sleeping, not a fall. Rolling off onto the floor turns it red.</p></figcaption></figure>
+    <figure><img src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@682c305b3d841a40ec6df4161f521c13fb1492ec/grace-media/fall-couch-sitting.gif" width="560" height="317" loading="lazy" decoding="async" alt="Live dashboard view: a person sitting on the couch slumps sideways and slides down to the floor; the box goes from sitting to sleeping to a red fall box.">
+      <figcaption><b>3. From sitting on the couch to the floor</b><span class="seq"><i style="--c:#39b7ff">Sitting</i>→<i style="--c:#d65bff">Sleeping</i>→<i style="--c:#ff3b30">Fall</i></span><p>I slump over and slide down. For a moment it reads sleeping, then fall once the body is on the floor.</p></figcaption></figure>
+  </div>
+  <p class="note">The robot was in dry-run during these clips, so it planned its response without moving. Each confirmed fall opens an event with its own recorded clip and an Acknowledge button.</p>
+</div></section>
+
+<section class="band pad" id="build" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">How I built it, in 3D</h2>
+  <p class="sub">From importing UR Fall to labels, retraining with reference objects (bed, chair, floor), the dashboard and the alerts. Tap a station, or play the tour.</p>
+  <div class="grid2">
+    <div class="stage" id="bdStage"><div class="cv" id="bdCv"></div>
+      <div class="ov info" id="bdInfo" aria-live="polite"></div>
+      <button class="ov play" id="bdPlay" type="button" aria-pressed="false">Play the build</button>
+    </div>
+    <article class="card3d" id="bdCard" aria-live="polite"></article>
+  </div>
+</div></section>
 
 <section class="band pad" id="camera"><div class="wrap">
   <h2 class="sec">The vision camera, part by part</h2>
@@ -378,7 +431,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@59fe68edea68541fb7e0a81e82d0845762924722/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@164547743b80b722feda2088ea0f6f11f9e88812/grace-app.js"></script>
 
 
 </body></html>
