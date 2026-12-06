@@ -1340,6 +1340,259 @@ function initArchViewer(){
   v.update=(dt,t)=>{G.children.forEach(c=>{if(c.userData.spin&&!reduce)c.rotation.y+=dt*0.8;});PK.forEach(p=>p.p.position.copy(p.cv.getPoint(reduce?p.o:(t*0.3+p.o)%1)));};
 }
 
+/* ================= HOW I BUILT THE FALL MONITOR ================= */
+const LBLC={standing:0x3ddc84,sitting:0x39b7ff,bending:0xffd23f,sleeping:0xd65bff,fall:0xff3b30};
+const BSTEPS=[
+ {sn:'Import UR Fall',n:'Import UR Fall',s:'70 labelled clips onto the Jetson',a:'I downloaded all 70 UR Fall Detection clips, 30 falls and 40 everyday activities, with the dataset\'s label for every frame. They became the test set for every step after this one.',d:['Frame labels: -1 not lying, 0 falling or getting down, 1 lying','Everyday clips include lying on a bed or sofa, which must not count as a fall','UP-Fall and Le2i come next']},
+ {sn:'Body points',n:'Body points',s:'YOLO pose on the Orin GPU',a:'Every frame, YOLO pose finds each person and returns 17 body points, each with x, y and a confidence, running through TensorRT on the Jetson Orin. A tracker keeps one ID per person.',d:['Detection threshold lowered from 40% to 25%: people lying down often score 40 to 60%','About 9 to 15 frames a second in the live dashboard']},
+ {sn:'Depth to 3D',n:'Depth to 3D',s:'Orbbec Gemini 335Lg on the UR5e',a:'The depth camera on the arm gives every body point a distance. With the hand-eye calibration, the points land in the robot base frame with z pointing up, so the body has a real height and a real angle.',d:['The live overlay prints the torso angle in degrees and the hip height in meters','When depth is missing it falls back to 2D, marked 2D on the dashboard']},
+ {sn:'Labels',n:'Labels',s:'Five labels from plain rules',a:'activity.py turns the 3D points into standing, sitting, bending, sleeping or fall, then smooths each person\'s label over time so it does not flicker. Every label has its own box color.',d:['Fall confirmed: the torso dropped fast and is still down after 1.5 s, or the person has been lying on the floor for 8 s','Plain rules, so every threshold can be read and tested']},
+ {sn:'Test',n:'Test on UR Fall',s:'eval_urfd.py scores every labelled frame',a:'The first run caught only 2 of 10 falls. Two causes: the pose model missed people lying flat in the small 320 × 240 clips, and in 2D a person lying along the camera\'s line of sight looked like bending.',d:['A lying frame in a fall clip must read fall; on a bed or sofa, sleeping','A frame where nobody is lying must never read fall']},
+ {sn:'Retrain + objects',n:'Retrain with reference objects',s:'Bed, chair and floor give the context',a:'I recorded the body features for every labelled frame of all 70 clips and retrained the thresholds, holding clips back for testing. Then I added reference objects: the detector finds the bed and the chair and remembers them when a person blocks them, and the label checks what the person rests on and how high the hips are. Lying on the bed is sleeping; the same pose on the floor is a fall.',d:['On a chair: sitting','On a bed or couch: sleeping','On the floor: fall','Furniture stays remembered while a person hides it']},
+ {sn:'Dashboard',n:'Dashboard',s:'Fall monitor in the browser',a:'A web dashboard on the Jetson shows the live view with colored boxes and a legend, everyone in view with their label, confidence, what they are on and 2D or 3D, a robot panel with Stop robot and Send home, and the list of fall events.',d:['Runs on the Jetson next to the robot, so the video stays local','Each fall event keeps its own recorded clip']},
+ {sn:'Alerts + robot',n:'Alerts and robot',s:'Banner, clip, acknowledge, respond',a:'A confirmed fall turns the dashboard red with the person\'s ID and the time, records a clip, and waits for someone to press Acknowledge. The UR5e is asked to respond; in these runs it was in dry-run, so it planned the move without making it.',d:['1.5 to 5 m away: turn toward the person and reach out','Farther, or no good 3D position: go to a fixed safe pose','Closer than 1.5 m: hold still','Next: the same event on the caregiver\'s phone']}
+];
+function kpOf(pose){const r=makePerson();applyPerson(r,pose);r.root.updateMatrixWorld(true);return r.kp.map(o=>o.getWorldPosition(new V3()));}
+function clipCardTex(kind){
+  const c=document.createElement('canvas');c.width=256;c.height=184;const x=c.getContext('2d');
+  x.fillStyle='#10161b';x.fillRect(0,0,256,184);x.fillStyle='#1d2730';x.fillRect(10,10,236,132);
+  x.strokeStyle='#3a4852';x.lineWidth=2;x.beginPath();x.moveTo(10,124);x.lineTo(246,124);x.stroke();
+  const col={'-1':'#3ddc84','0':'#ffd23f','1':'#ff3b30'}[kind];
+  x.strokeStyle=col;x.lineWidth=5;x.lineCap='round';
+  const L=(a,b,c2,d)=>{x.beginPath();x.moveTo(a,b);x.lineTo(c2,d);x.stroke();};
+  if(kind==='-1'){x.beginPath();x.arc(128,40,9,0,7);x.stroke();L(128,50,128,88);L(128,58,112,78);L(128,58,144,78);L(128,88,116,122);L(128,88,140,122);}
+  else if(kind==='0'){x.beginPath();x.arc(158,60,9,0,7);x.stroke();L(150,68,124,96);L(140,78,162,94);L(140,78,116,72);L(124,96,104,122);L(124,96,134,122);}
+  else{x.beginPath();x.arc(70,110,9,0,7);x.stroke();L(80,113,140,116);L(104,114,98,100);L(140,116,186,111);L(140,116,184,121);}
+  x.fillStyle=col;x.font='800 26px Manrope, system-ui, sans-serif';x.fillText(kind,18,172);
+  x.fillStyle='#b8c6cc';x.font='600 18px Manrope, system-ui, sans-serif';x.fillText({'-1':'not lying','0':'falling','1':'lying'}[kind],62,170);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+function dashboardTex(){
+  const c=document.createElement('canvas');c.width=1024;c.height=640;const x=c.getContext('2d');
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  const rr=(X,Y,W,H,R)=>{x.beginPath();if(x.roundRect)x.roundRect(X,Y,W,H,R);else x.rect(X,Y,W,H);};
+  const F=(w,s)=>`${w} ${s}px Manrope, system-ui, sans-serif`;
+  const draw=()=>{
+    x.textAlign='left';x.fillStyle='#11161b';x.fillRect(0,0,1024,640);
+    x.fillStyle='#eef2f4';x.font=F(800,22);x.fillText('Fall monitor',24,36);x.fillStyle='#8a99a3';x.font=F(600,16);x.fillText('live',968,36);
+    x.fillStyle='#e5484d';rr(20,54,984,58,12);x.fill();
+    x.fillStyle='#fff';x.font=F(800,22);x.fillText('FALL DETECTED: person #134 at 19:00:18',40,91);
+    rr(846,65,142,36,8);x.fill();x.fillStyle='#11161b';x.font=F(800,17);x.fillText('Acknowledge',864,89);
+    x.fillStyle='#1a2128';rr(20,126,620,496,12);x.fill();x.fillStyle='#8a99a3';x.font=F(800,13);x.fillText('LIVE',36,150);
+    x.fillStyle='#d9d2c6';x.fillRect(36,162,588,262);
+    x.fillStyle='#9a8f84';x.fillRect(36,424,588,182);
+    x.fillStyle='#b9b2a8';rr(110,300,330,44,12);x.fill();x.fillStyle='#c9c4bb';rr(110,336,330,92,12);x.fill();
+    x.fillStyle='#2a2f35';rr(508,292,74,150,8);x.fill();
+    x.lineCap='round';x.strokeStyle='#2c4a6e';x.lineWidth=18;x.beginPath();x.moveTo(226,520);x.lineTo(352,538);x.stroke();
+    x.strokeStyle='#8a7a5a';x.beginPath();x.moveTo(352,538);x.lineTo(462,560);x.stroke();
+    x.fillStyle='#3a2a20';x.beginPath();x.arc(210,512,15,0,7);x.fill();
+    x.fillStyle='#fff';for(const [a,b] of [[210,512],[246,522],[300,530],[352,538],[408,550],[462,560]]){x.beginPath();x.arc(a,b,4.5,0,7);x.fill();}
+    x.strokeStyle='#ff3b30';x.lineWidth=4;x.strokeRect(186,488,302,98);x.fillStyle='#ff3b30';x.fillRect(186,462,172,28);x.fillStyle='#fff';x.font=F(800,16);x.fillText('#134 FALL 100%',196,482);
+    x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=2;x.setLineDash([7,6]);x.strokeRect(500,284,90,166);x.setLineDash([]);x.fillStyle='rgba(20,24,28,.85)';x.font=F(600,13);x.fillText('chair (remembered)',470,278);
+    x.fillStyle='#ffe14a';x.font='600 15px ui-monospace, Menlo, monospace';x.fillText('10.6 FPS 3D | robot: dry-run (look_at)',46,184);
+    [['fall','#ff3b30'],['sleeping','#d65bff'],['bending','#ffd23f'],['sitting','#39b7ff'],['standing','#3ddc84']].forEach(([t,cc],i)=>{x.fillStyle=cc;x.font=F(800,14);x.fillText(t,46,520+i*18);});
+    const card=(Y,H,ti)=>{x.fillStyle='#1a2128';rr(656,Y,348,H,12);x.fill();x.fillStyle='#8a99a3';x.font=F(800,13);x.fillText(ti,672,Y+26);};
+    card(126,96,'PEOPLE IN VIEW');x.fillStyle='#ff3b30';rr(672,164,58,26,13);x.fill();x.fillStyle='#fff';x.font=F(800,14);x.fillText('FALL',684,182);x.fillStyle='#dfe6ea';x.font=F(600,16);x.fillText('#134  100% · on floor · 3D',742,183);
+    card(234,120,'ROBOT');x.fillStyle='#dfe6ea';x.font=F(600,15);x.fillText('dry-run (look_at): plans only',672,282);
+    x.fillStyle='#e5484d';rr(672,300,118,36,8);x.fill();x.fillStyle='#fff';x.font=F(700,15);x.fillText('Stop robot',690,324);
+    x.fillStyle='#eef2f4';rr(802,300,118,36,8);x.fill();x.fillStyle='#11161b';x.fillText('Send home',820,324);
+    card(366,256,'FALL EVENTS');
+    for(const [Y,tm] of [[400,'19:00:18'],[508,'18:57:51']]){x.strokeStyle='#e5484d';x.lineWidth=2;rr(672,Y,316,98,10);x.stroke();x.fillStyle='#dfe6ea';x.font=F(700,15);x.fillText('Dec 5  '+tm,686,Y+26);x.fillStyle='#e5484d';rr(816,Y+10,52,22,11);x.fill();x.fillStyle='#fff';x.font=F(800,12);x.fillText('FALL',828,Y+26);x.fillStyle='#3a444c';rr(686,Y+40,180,48,6);x.fill();x.fillStyle='#ff3b30';x.fillRect(740,Y+56,60,22);x.fillStyle='#eef2f4';rr(878,Y+50,98,30,6);x.fill();x.fillStyle='#11161b';x.font=F(700,12);x.fillText('Acknowledge',888,Y+70);}
+    tex.needsUpdate=true;};
+  draw();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+  return tex;
+}
+function makeURArm(env){
+  const lk=new THREE.MeshStandardMaterial({color:0xd5dadf,roughness:.35,metalness:.2,envMap:env});
+  const jc=new THREE.MeshStandardMaterial({color:0x3b7fc4,roughness:.4,metalness:.3,envMap:env});
+  const dk=new THREE.MeshStandardMaterial({color:0x22282e,roughness:.4,metalness:.5,envMap:env});
+  const r={root:grp()};
+  cyl(0.11,0.12,0.06,dk,r.root,0,0.03,0,32);
+  r.yaw=grp(r.root,0,0.06,0);cyl(0.08,0.08,0.12,lk,r.yaw,0,0.06,0,28);cyl(0.082,0.082,0.03,jc,r.yaw,0,0.125,0,28);
+  r.sh=grp(r.yaw,0,0.17,0);const sj=cyl(0.07,0.07,0.15,lk,r.sh,0,0,0,28);sj.rotation.x=PI/2;const sc2=cyl(0.072,0.072,0.03,jc,r.sh,0,0,0.075,28);sc2.rotation.x=PI/2;
+  cyl(0.045,0.045,0.42,lk,r.sh,0,0.21,0,20);
+  r.el=grp(r.sh,0,0.42,0);const ej=cyl(0.055,0.055,0.12,lk,r.el,0,0,0,24);ej.rotation.x=PI/2;const ec=cyl(0.057,0.057,0.025,jc,r.el,0,0,0.06,24);ec.rotation.x=PI/2;
+  cyl(0.036,0.036,0.38,lk,r.el,0,0.19,0,18);
+  r.wr=grp(r.el,0,0.38,0);const wj=cyl(0.042,0.042,0.1,lk,r.wr,0,0,0,20);wj.rotation.x=PI/2;cyl(0.04,0.04,0.08,jc,r.wr,0,0.05,0,20);
+  const cam=grp(r.wr,0,0.11,0);box(0.17,0.04,0.05,dk,cam,0,0,0,0.012);
+  const lensM=new THREE.MeshStandardMaterial({color:0x163447,emissive:0x2a7fb0,emissiveIntensity:.8,roughness:.1});
+  for(const lx of[-0.05,0,0.05]){const l=cyl(0.011,0.011,0.01,lensM,cam,lx,0.022,0,16);}
+  return r;
+}
+function initBuild(){
+  const host=$('#bdCv');if(!host)return;
+  const v=makeView(host,{env:true,fov:32});const sc=v.addLayer('main').scene;sc.environment=v.envTex;
+  const dark=isDark();
+  sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,1.0));
+  const key=new THREE.DirectionalLight(0xffffff,1.7);key.position.set(5,10,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-9,right:9,top:9,bottom:-9});sc.add(key);
+  const baseM=M(dark?0x1a2329:0xe4ebe8,{roughness:.9});
+  let base=null,dims={W:10,D:8};
+  const plinthM=M(dark?0x26323b:0xffffff,{roughness:.5});
+  const ringM=new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:1.1});
+  const env=v.envTex;const LY=[1.5,1.64,1.52,1.32,0.98,0.98,1.86,1.28];
+  const stations=BSTEPS.map((S,i)=>{
+    const g=grp(sc);cyl(1.0,1.05,0.14,plinthM,g,0,0.07,0,48);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.06,0.03,8,72),ringM);ring.rotation.x=PI/2;ring.position.y=0.145;ring.visible=false;g.add(ring);
+    const m=grp(g,0,0.14,0);
+    const lab=tag(`<i>${i+1}</i><b>${S.sn}</b>`,'lbl st');lab.element.setAttribute('aria-label',`Step ${i+1}: ${S.n}`);lab.element.dataset.st=i;lab.element.tabIndex=0;lab.element.setAttribute('role','button');lab.position.set(0,LY[i],0);g.add(lab);
+    return {g,m,ring,lab,ex:[],pos:new V3()};
+  });
+  const extra=(st,html,cls,x,y,z)=>{const o=tag(html,cls||'lbl sm');o.position.set(x,y,z);st.m.add(o);o.visible=false;st.ex.push(o);return o;};
+  const boxes=[];const boxFor=(obj,color,live)=>{const bh=new THREE.Box3Helper(new THREE.Box3(),color);bh.material.depthTest=false;bh.renderOrder=30;sc.add(bh);const b={bh,obj,live};boxes.push(b);return b;};
+  const refreshBoxes=all=>{if(all)sc.updateMatrixWorld(true);for(const b of boxes)if(all||b.live){if(!all)b.obj.updateMatrixWorld(true);b.bh.box.setFromObject(b.obj);}};
+
+  /* 1 import UR Fall: a crate and three clip cards */
+  {const st=stations[0],m=st.m;const wood=M(dark?0x6b5340:0xb48a62,{roughness:.7});
+    box(0.84,0.46,0.56,wood,m,0,0.23,0.05,0.04);box(0.88,0.06,0.6,M(dark?0x4f3d2f:0x8d6a48,{roughness:.7}),m,0,0.47,0.05,0.02);
+    for(const s of[-1,1])box(0.05,0.4,0.58,M(dark?0x4f3d2f:0x8d6a48,{roughness:.7}),m,0.3*s,0.23,0.05,0.01);
+    st.cards=['-1','0','1'].map((k,j)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.36),new THREE.MeshBasicMaterial({map:clipCardTex(k),toneMapped:false,side:THREE.DoubleSide}));p.position.set((j-1)*0.54,0.92+(j===1?0.1:0),0.05-Math.abs(j-1)*0.05);p.rotation.y=(1-j)*0.18;p.userData.y=p.position.y;p.userData.o=j;m.add(p);return p;});
+    extra(st,'70 clips: 30 falls, 40 daily','lbl sm',0,0.12,0.62);}
+  /* 2 body points: Orin board and a 2D skeleton in a frame */
+  {const st=stations[1],m=st.m;const dk=M(0x22282e,{metalness:.6,roughness:.35});
+    box(0.66,0.1,0.44,dk,m,0,0.05,0.25,0.02);for(let k=0;k<7;k++)box(0.012,0.06,0.36,M(0x8a949c,{metalness:.8,roughness:.3}),m,-0.27+k*0.09,0.13,0.25);
+    box(0.08,0.01,0.012,ringM,m,0.24,0.105,0.47);
+    const fr=grp(m,0,0.3,-0.25);const fm=M(dark?0x3a4650:0x101418,{roughness:.5});
+    box(0.82,0.03,0.03,fm,fr,0,0,0);box(0.82,0.03,0.03,fm,fr,0,1.0,0);box(0.03,1.0,0.03,fm,fr,-0.4,0.5,0);box(0.03,1.0,0.03,fm,fr,0.4,0.5,0);
+    const pane=new THREE.Mesh(new THREE.PlaneGeometry(0.78,0.98),new THREE.MeshBasicMaterial({color:dark?0x0d1418:0x1d2730}));pane.position.set(0,0.5,-0.01);fr.add(pane);
+    const pts=kpOf(P({lsx:-0.2,rsx:0.35,rsz:-0.25,lex:-0.3,rex:-0.6})).map(p=>new V3(p.x,p.y,0));
+    const sk=staticSkel(pts,GREEN,fr);sk.scale.setScalar(0.5);sk.position.set(0,0.06,0.02);
+    extra(st,'17 points: x, y, confidence','lbl sm',0,0.12,0.72);}
+  /* 3 depth to 3D: camera, view cone, skeleton in the robot frame */
+  {const st=stations[2],m=st.m;const dk=M(0x22282e,{metalness:.5,roughness:.4});
+    const cp=new V3(-0.55,1.12,-0.3),tg=new V3(0.2,0.2,0.1);
+    cyl(0.03,0.03,cp.y,M(dark?0x55626b:0x8a949c,{metalness:.6,roughness:.4}),m,cp.x,cp.y/2,cp.z,12);
+    const cam=grp(m,cp.x,cp.y,cp.z);box(0.44,0.08,0.1,dk,cam,0,0,0,0.02);
+    const lensM=new THREE.MeshStandardMaterial({color:0x163447,emissive:0x2a7fb0,emissiveIntensity:.9,roughness:.1});
+    st.camG=cam;st.camLocal={cp,tg};
+    for(const lx of[-0.13,0,0.13]){const l=cyl(0.02,0.02,0.012,lensM,cam,lx,0,0.055,16);l.rotation.x=PI/2;}
+    const L=cp.distanceTo(tg);const cone=new THREE.Mesh(new THREE.ConeGeometry(0.5,L,4,1,true),new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:.13,depthWrite:false,side:THREE.DoubleSide}));
+    cone.position.copy(cp).add(tg).multiplyScalar(0.5);cone.quaternion.setFromUnitVectors(UP,cp.clone().sub(tg).normalize());m.add(cone);
+    const pts=kpOf(PRONE);const sk=staticSkel(pts,GREEN,m);sk.scale.setScalar(0.42);sk.position.set(0.25,0.02,-0.32);
+    const ax=grp(m,0.62,0.02,0.5);
+    ax.add(new THREE.ArrowHelper(new V3(1,0,0),new V3(),0.36,0xff5a4f,0.09,0.06));ax.add(new THREE.ArrowHelper(new V3(0,0,-1),new V3(),0.36,0x4f8dff,0.09,0.06));ax.add(new THREE.ArrowHelper(new V3(0,1,0),new V3(),0.46,GREEN,0.1,0.07));
+    extra(st,'z up: robot base frame','lbl sm',0.62,0.62,0.5);extra(st,'torso 83°, hips 0.16 m','lbl sm',0.25,0.55,0.05);}
+  /* 4 labels: one person cycles standing, bending, fall */
+  {const st=stations[3],m=st.m;
+    const r=makePerson({shirt:0x2f5d8a,pants:0x8a7a5a,hair:0x2a211c});r.root.scale.setScalar(0.5);r.root.position.set(0,0,-0.42);m.add(r.root);st.person=r;
+    st.box=boxFor(r.root,LBLC.standing,true);
+    st.read=extra(st,'','lbl sm',0,1.06,0.1);st.read.visible=false;st.ex.pop();
+    const lg=extra(st,['standing','sitting','bending','sleeping','fall'].map(k=>`<span style="color:#${LBLC[k].toString(16).padStart(6,'0')}">●</span> ${k}`).join('  '),'lbl sm',0,-0.05,0.95);lg.element.style.whiteSpace='nowrap';}
+  /* 5 test: ten fall clips, two caught on the first run */
+  {const st=stations[4],m=st.m;
+    const stand=grp(m,0,0.12,0);stand.rotation.x=0.6;
+    box(1.34,0.05,0.82,M(dark?0x2a353e:0x101418,{roughness:.5}),stand,0,0.3,0,0.03);
+    cyl(0.04,0.05,0.3,M(0x8a949c,{metalness:.6,roughness:.4}),m,0,0.15,0.12,12);
+    const hit=new THREE.MeshStandardMaterial({color:0xff3b30,emissive:0xff3b30,emissiveIntensity:.9}),miss=M(dark?0x55626b:0xb9c3ca,{roughness:.6});
+    for(let k=0;k<10;k++){const cx=-0.48+(k%5)*0.24,cz=-0.15+Math.floor(k/5)*0.3;box(0.18,0.04,0.2,k<2?hit:miss,stand,cx,0.345,cz,0.02);}
+    extra(st,'First run: 2 of 10 falls caught','lbl sm',0,0.12,0.72);}
+  /* 6 reference objects: chair, bed, floor */
+  {const st=stations[5],m=st.m;const S=0.3;
+    box(1.7,0.012,1.2,M(dark?0x3b4650:0xd9cfc2,{roughness:.95}),m,0,0.006,0.05);
+    const gp=grp(m,0,0.012,0);gp.scale.setScalar(S);
+    const wood=M(dark?0x3a3f45:0x2a2f35,{roughness:.5}),fab=M(dark?0x5a7f99:0x8fb3c4,{roughness:.95}),sheet=M(dark?0xb9c4cc:0xf4f6f7,{roughness:.95});
+    const ch=grp(gp,-1.5,0,-0.4);box(0.52,0.06,0.5,wood,ch,0,0.4,-0.32,0.02);box(0.5,0.62,0.06,wood,ch,0,0.76,-0.6,0.02);
+    for(const [lx,lz] of[[-0.22,-0.1],[0.22,-0.1],[-0.22,-0.54],[0.22,-0.54]])box(0.04,0.4,0.04,wood,ch,lx,0.2,lz);
+    const rs=makePerson({shirt:0x2f5d8a,pants:0x8a7a5a,hair:0x2a211c});applyPerson(rs,SIT_CHAIR);ch.add(rs.root);
+    const bd=grp(gp,1.95,0,-0.55);box(2.0,0.42,0.95,fab,bd,-0.9,0.21,0,0.06);box(1.96,0.12,0.92,sheet,bd,-0.9,0.48,0,0.05);box(0.36,0.1,0.6,sheet,bd,-1.68,0.58,0,0.05);
+    const rb=makePerson({shirt:0x2f5d8a,pants:0x8a7a5a,hair:0x2a211c});applyPerson(rb,LIE_BED);bd.add(rb.root);
+    const rf=makePerson({shirt:0x2f5d8a,pants:0x8a7a5a,hair:0x2a211c});applyPerson(rf,PRONE);rf.root.position.set(-0.55,0,0.15);gp.add(rf.root);
+    boxFor(rs.root,LBLC.sitting);boxFor(rb.root,LBLC.sleeping);boxFor(rf.root,LBLC.fall);
+    const ghost=new THREE.Group();ch.add(ghost);ghost.position.set(0,0.5,-0.33);const gb=new THREE.Mesh(new THREE.BoxGeometry(0.62,1.0,0.66),new THREE.MeshBasicMaterial({visible:false}));ghost.add(gb);
+    const gh=boxFor(gb,dark?0x9eabb5:0x56616b);gh.bh.material.transparent=true;gh.bh.material.opacity=.7;
+    extra(st,'on chair: sitting','lbl sm',-0.45,0.62,-0.1);extra(st,'on bed: sleeping','lbl sm',0.35,0.48,-0.17);extra(st,'on floor: fall','lbl sm',-0.17,0.3,0.6);}
+  /* 7 dashboard: a monitor showing the fall monitor */
+  {const st=stations[6],m=st.m;const dk=M(0x22282e,{metalness:.5,roughness:.4});
+    cyl(0.26,0.3,0.04,dk,m,0,0.02,0.1,32);cyl(0.035,0.035,0.42,dk,m,0,0.25,0.05,12);
+    const scr=grp(m,0,0.95,0.02);scr.rotation.x=-0.08;box(1.6,1.04,0.05,dk,scr,0,0,0,0.03);
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.9375),new THREE.MeshBasicMaterial({map:dashboardTex(),toneMapped:false}));pl.position.z=0.027;scr.add(pl);
+    extra(st,'localhost:8080 on the Jetson','lbl sm',0,0.12,0.62);}
+  /* 8 alerts and robot: UR arm in dry-run, a person on the floor, a beacon */
+  {const st=stations[7],m=st.m;
+    const arm=makeURArm(env);arm.root.position.set(-0.5,0,0.05);m.add(arm.root);st.arm=arm;
+    const rp=makePerson({shirt:0x2f5d8a,pants:0x8a7a5a,hair:0x2a211c});applyPerson(rp,PRONE);rp.root.scale.setScalar(0.32);rp.root.position.set(0.4,0,-0.45);m.add(rp.root);
+    boxFor(rp.root,LBLC.fall);
+    const bM=new THREE.MeshStandardMaterial({color:0xff3b30,emissive:0xff3b30,emissiveIntensity:1.2,transparent:true,opacity:.92});
+    cyl(0.08,0.09,0.06,M(0x22282e,{metalness:.5}),m,0.68,0.03,0.5,20);const dome=mesh(new THREE.SphereGeometry(0.075,20,12,0,PI*2,0,PI/2),bM,m,0.68,0.06,0.5);st.beacon=bM;
+    extra(st,'FALL DETECTED · Acknowledge','lbl c',0.42,0.62,-0.12);extra(st,'dry-run: plans, does not move','lbl sm',-0.5,0.98,0.1);}
+  refreshBoxes(true);
+
+  /* layout: 4 x 2 on wide screens, 2 x 4 on phones, snaking in order */
+  let cols=null;const segs=grp(sc);const packets=[];
+  const tubeM=new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:.5}),pkM=new THREE.MeshBasicMaterial({color:GREEN}),pkW=new THREE.MeshBasicMaterial({color:0xffffff}),arM=new THREE.MeshBasicMaterial({color:GREEN});
+  const colsFor=a=>a>1.6?4:(a>0.85?3:2);
+  function layout(n){
+    if(n===cols)return;cols=n;const rows=Math.ceil(8/n),dx=n===2?2.7:3.15,dz=n===2?2.95:3.2;
+    stations.forEach((st,i)=>{const r=Math.floor(i/n),c=r%2?n-1-i%n:i%n;const x=(c-(n-1)/2)*dx,z=(r-(rows-1)/2)*dz;st.g.position.set(x,0,z);st.pos.set(x,0,z);});
+    dims={W:(n-1)*dx+2.1,D:(rows-1)*dz+2.1};
+    if(base){sc.remove(base);base.geometry.dispose();}base=box(dims.W+1.2,0.16,dims.D+1.4,baseM,sc,0,-0.08,0,0.14);base.castShadow=false;
+    clearGroup(segs);packets.length=0;
+    for(let i=0;i<7;i++){const A=stations[i].pos,B=stations[i+1].pos;const d=B.clone().sub(A).normalize();
+      const a=A.clone().addScaledVector(d,1.1).setY(0.05),b=B.clone().addScaledVector(d,-1.1).setY(0.05);
+      const cv=new THREE.LineCurve3(a,b);segs.add(new THREE.Mesh(new THREE.TubeGeometry(cv,8,0.035,8,false),tubeM));
+      const ar=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.22,16),arM);ar.position.copy(a).lerp(b,0.5).setY(0.08);ar.quaternion.setFromUnitVectors(UP,d);segs.add(ar);
+      for(let j=0;j<2;j++){const p=new THREE.Mesh(new THREE.SphereGeometry(0.07,12,8),j?pkW:pkM);segs.add(p);packets.push({cv,p,o:(i*0.13+j*0.5)%1});}}
+    stations.forEach(st=>{if(st.camG){const {tg}=st.camLocal;st.g.updateMatrixWorld(true);st.camG.lookAt(new V3(tg.x,tg.y+0.14,tg.z).add(st.pos));}});
+    refreshBoxes(true);overview(true);
+  }
+
+  /* camera */
+  const camGoal=new V3(),tgtGoal=new V3();let fly=false,cur=-1,playing=false,tourT=0;
+  function overview(jump){const pitch=cols===2?0.92:0.74,th=Math.tan(v.camera.fov*PI/360),a=v.camera.aspect;
+    const hh=Math.max((dims.W/2+0.5)/a,(dims.D/2)*Math.sin(pitch)+1.0*Math.cos(pitch)+0.75);const dist=hh/th;
+    tgtGoal.set(0,0.55,cols===2?0.5:0.7);camGoal.copy(tgtGoal).add(new V3(0,Math.sin(pitch),Math.cos(pitch)).multiplyScalar(dist));
+    if(jump){v.camera.position.copy(camGoal);v.controls.target.copy(tgtGoal);v.controls.update();fly=false;}else fly=true;}
+  function focus(i){const p=stations[i].pos;const k=Math.max(1,1.15/v.camera.aspect);tgtGoal.set(p.x,LY[i]*0.42,p.z+0.15);camGoal.copy(tgtGoal).add(new V3(0.45,2.7,4.7).multiplyScalar(k));fly=true;}
+  v.controls.minPolarAngle=0.3;v.controls.maxPolarAngle=1.3;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
+  v.controls.addEventListener('start',()=>{fly=false;});
+
+  /* card + info */
+  const card=$('#bdCard'),info=$('#bdInfo'),play=$('#bdPlay');
+  function renderCard(){
+    const list=`<ol class="steps bsteps">${BSTEPS.map((S,i)=>`<li class="${i===cur?'now':(cur>=0&&i<cur?'done':'')}"><i>${i+1}</i><button type="button" data-bs="${i}">${S.n}</button></li>`).join('')}</ol>`;
+    if(cur<0){card.innerHTML=`<p class="q">Built Dec 4 to 5, 2026</p><p class="qt">How I built the fall monitor</p><p class="a">Public fall data in, a robot that responds out: eight stations, in the order I built them. Tap a station or a step, or play the tour.</p>${list}<p class="note">Stations are stylized. The numbers come from my test runs and the live dashboard.</p>`;
+      info.innerHTML='<b>Tap a station, or play the build</b><span>The green line is the data path, from public clips to the robot.</span>';}
+    else{const S=BSTEPS[cur];card.innerHTML=`<p class="q">Step ${cur+1} of 8</p><p class="qt">${S.n}</p><p class="a">${S.a}</p><ul class="dots">${S.d.map(d=>`<li>${d}</li>`).join('')}</ul>${list}`;
+      info.innerHTML=`<b>${cur+1}. ${S.n}</b><span>${S.s}</span>`;}
+  }
+  function select(i){cur=i;stations.forEach((st,k)=>{const on=k===i;st.ring.visible=on;st.lab.element.classList.toggle('on',on);st.ex.forEach(o=>o.visible=on);});
+    if(stations[3].read)stations[3].read.visible=i===3;
+    if(i<0)overview(false);else focus(i);renderCard();}
+  function setPlay(p){playing=p;tourT=0;play.textContent=p?'Pause':'Play the build';play.setAttribute('aria-pressed',p?'true':'false');}
+  play.addEventListener('click',()=>{if(playing){setPlay(false);return;}setPlay(true);select(cur>=0&&cur<7?cur+1:0);});
+  const pick=e=>{const b=e.target.closest('[data-st],[data-bs]');if(!b)return;const i=+(b.dataset.st??b.dataset.bs);setPlay(false);select(cur===i&&b.dataset.st!==undefined?-1:i);};
+  host.addEventListener('click',pick);card.addEventListener('click',e=>{pick(e);if(e.target.closest('[data-bs]')&&innerWidth<=980)$('#bdStage').scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});});
+  host.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.st!==undefined){e.preventDefault();pick(e);}});
+  v.onResize=(w,h)=>{const n=colsFor(w/h);if(n!==cols){layout(n);if(cur>=0)focus(cur);}else if(cur<0)overview(true);else focus(cur);};
+  layout(colsFor(host.clientWidth/Math.max(1,host.clientHeight)));renderCard();
+  v.onVisible=vis=>{if(!vis&&playing)setPlay(false);};
+
+  /* animation */
+  const _n=new V3(),_p=new V3();let p4=0;
+  const SEQ=[[0,'standing',PSTAND],[2.2,'bending',BEND],[4.2,'fall',PRONE],[7.4,'standing',PSTAND]];
+  v.update=(dt,t)=>{
+    if(fly){const a=1-Math.exp(-dt*3.2);v.camera.position.lerp(camGoal,a);v.controls.target.lerp(tgtGoal,a);if(v.camera.position.distanceTo(camGoal)<0.02)fly=false;}
+    if(playing){tourT+=dt;if(tourT>(reduce?6:5.2)){tourT=0;if(cur<7)select(cur+1);else{setPlay(false);select(-1);}}}
+    packets.forEach(p=>p.p.position.copy(p.cv.getPoint(reduce?p.o:(t*0.35+p.o)%1)).setY(0.12));
+    const s1=stations[0];s1.cards.forEach(c=>{c.position.y=c.userData.y+(reduce?0:0.04*Math.sin(t*1.6+c.userData.o*1.7));});
+    /* station 4: pose cycle with a live label */
+    const st4=stations[3];p4=(p4+dt)%9;let pose,label='standing';
+    if(p4<2.2)pose=PSTAND;
+    else if(p4<3.0){pose=mixPose(PSTAND,BEND,ease((p4-2.2)/0.8));label='bending';}
+    else if(p4<4.2){pose=BEND;label='bending';}
+    else if(p4<5.0){pose=mixPose(BEND,PRONE,easeIn((p4-4.2)/0.8));label=p4<4.6?'bending':'fall';}
+    else if(p4<7.4){pose=PRONE;label='fall';}
+    else{pose=mixPose(PRONE,PSTAND,ease((p4-7.4)/1.6));label=p4<8.4?'fall':'standing';}
+    if(reduce){pose=PRONE;label='fall';}
+    applyPerson(st4.person,pose);st4.box.bh.material.color.setHex(LBLC[label]);
+    if(st4.read.visible||cur===3){st4.person.root.updateMatrixWorld(true);st4.person.pelvis.getWorldPosition(_p);st4.person.neck.getWorldPosition(_n);
+      const ang=Math.round(Math.acos(clamp(_n.clone().sub(_p).normalize().dot(UP),-1,1))*180/PI);const hips=Math.max(0,(_p.y-0.14)/0.5);
+      st4.read.element.innerHTML=`<b style="color:#${LBLC[label].toString(16).padStart(6,'0')}">${label}</b> · torso ${ang}° · hips ${hips.toFixed(2)} m`;}
+    refreshBoxes(false);
+    const arm=stations[7].arm;const sw=reduce?0:Math.sin(t*0.8);arm.yaw.rotation.y=0.24+0.1*sw;arm.sh.rotation.z=-0.55;arm.el.rotation.z=-1.25;arm.wr.rotation.z=-0.75;
+    stations[7].beacon.emissiveIntensity=reduce?1.2:0.6+1.2*Math.max(0,Math.sin(t*6));
+  };
+}
+
 /* ================= EXPERIENCE MAP ================= */
 const ROLE=[['rob','Robotics + teleop'],['vis','Cameras + perception'],['llm','Speech + LLM'],['iot','IoT + edge'],['wear','Wearables'],['plat','Platform + security']];
 const EXP=[
@@ -1405,5 +1658,5 @@ function initCards(){
   document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('.tilt');document.querySelectorAll('.tilt').forEach(c=>{if(c!==el)c.style.transform='';});if(!el)return;const r=el.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-0.5,y=(e.clientY-r.top)/r.height-0.5;const s=el.classList.contains('wc')?8:3;el.style.transform=`perspective(900px) rotateX(${(-y*s).toFixed(2)}deg) rotateY(${(x*s).toFixed(2)}deg)`;});
 }
 
-for(const f of[initSim,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
+for(const f of[initSim,initBuild,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
 requestAnimationFrame(loop);
