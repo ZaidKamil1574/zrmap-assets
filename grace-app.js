@@ -1841,7 +1841,129 @@ function initFollow(){
       boxEl.style.left=((x0+1)/2*100)+'%';boxEl.style.width=((x1-x0)/2*100)+'%';boxEl.style.top=((1-y1)/2*100)+'%';boxEl.style.height=((y1-y0)/2*100)+'%';}
   };
 }
+/* ================= HOW FOLLOWING WORKS: the loop ================= */
+function initLoop(){
+  const host=$('#flCv');if(!host)return;
+  const v=makeView(host,{env:true,fov:30});const sc=v.addLayer('main').scene;sc.environment=v.envTex;
+  const dark=isDark(),env=v.envTex;
+  sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,1.0));
+  const key=new THREE.DirectionalLight(0xffffff,1.55);key.position.set(4,9,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7});sc.add(key);
+  cyl(6.2,6.3,0.08,M(dark?0x1a2329:0xe4ebe8,{roughness:.9}),sc,0,-0.04,0,120);
+  const R=2.7,DEG=PI/180;
+  const ringM=new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:.45});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(R,0.022,8,160),ringM);ring.rotation.x=PI/2;ring.position.y=0.03;sc.add(ring);
+  const plM=M(dark?0x26323b:0xffffff,{roughness:.45}),actM=new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:1.2});
+  const LOOP=[
+   {n:'Camera frame',d:'The wrist camera sends color and depth, about 10 frames a second.'},
+   {n:'Pose model',d:'Finds the person and 17 body points. A fall label also sends the alert.'},
+   {n:'Person in 3D',d:'Depth turns the torso point into a position in meters.'},
+   {n:'Off center?',d:'How far the torso is from the middle of the picture, left-right and up-down.'},
+   {n:'Steer',d:'Turn toward the person a little every frame, with a speed limit so it stays smooth.'},
+   {n:'Arm moves',d:'The UR5e moves its joints to point the camera. The next frame starts the loop again.'},
+   {n:'Caregiver phone',d:'On a fall: the alert goes out, and the arm aims down at the person.'}];
+  const TH=[-150,-90,-30,30,90,150].map(a=>a*DEG);
+  const info=$('#flInfo');let pin=-1,pinT=0,shown=-2;
+  const showInfo=i=>{if(i===shown)return;shown=i;const S=LOOP[i];info.innerHTML=`<b>${i<6?(i+1)+'. ':''}${S.n}</b><span>${S.d}</span>`;};
+  const st=TH.map((a,i)=>{const g=grp(sc,R*Math.sin(a),0,R*Math.cos(a));cyl(0.46,0.5,0.1,plM,g,0,0.05,0,40);
+    const hl=new THREE.Mesh(new THREE.TorusGeometry(0.5,0.02,8,60),actM);hl.rotation.x=PI/2;hl.position.y=0.1;hl.visible=false;g.add(hl);
+    const lab=tag(`<i>${i+1}</i><b>${LOOP[i].n}</b>`,'lbl st');lab.element.tabIndex=0;lab.element.setAttribute('role','button');lab.element.setAttribute('aria-label',`Step ${i+1}: ${LOOP[i].n}`);lab.position.set(0,1.12,0);g.add(lab);
+    const go=()=>{pin=i;pinT=7;};lab.element.addEventListener('click',go);lab.element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+    return {g,hl,lab,a};});
+  /* 1 camera */
+  {const g=st[0].g;cyl(0.02,0.02,0.45,M(0x8a949c,{metalness:.8,roughness:.3}),g,0,0.32,0,12);const dc=makeDepthCam(env);dc.g.scale.setScalar(0.5);dc.g.position.set(0,0.62,0);g.add(dc.g);st[0].ir=dc.ir;}
+  /* 2 pose model: a small network */
+  const nodeM=new THREE.MeshStandardMaterial({color:0x9fb8ad,emissive:GREEN,emissiveIntensity:0.15,roughness:.4});
+  {const g=st[1].g,cols=[[3,-0.26],[4,0],[3,0.26]],pts=[],lines=[];
+   cols.forEach(([n,x],c)=>{pts[c]=[];for(let k=0;k<n;k++){const y=0.6+(k-(n-1)/2)*0.16;sph(0.045,nodeM,g,x,y,0);pts[c].push(new V3(x,y,0));}});
+   for(let c=0;c<2;c++)for(const p of pts[c])for(const q of pts[c+1])lines.push(p.x,p.y,p.z,q.x,q.y,q.z);
+   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));g.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:dark?0x6f8a80:0x9fb8ad,transparent:true,opacity:.7})));}
+  /* 3 person in 3D, with x y z axes */
+  {const g=st[2].g;const mini=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0x1d1a18});mini.root.scale.setScalar(0.36);mini.root.position.y=0.1;applyPerson(mini,PSTAND);g.add(mini.root);
+   [[0xe0483a,'x'],[0x2fbf8f,'y'],[0x4f8fd0,'z']].forEach(([c,ax])=>{const m=cyl(0.012,0.012,0.32,new THREE.MeshBasicMaterial({color:c}),g,0,0,0,8);if(ax==='x'){m.rotation.z=PI/2;m.position.set(0.18,0.12,0.18);}else if(ax==='y'){m.position.set(0.02,0.28,0.18);}else{m.rotation.x=PI/2;m.position.set(0.02,0.12,0.34);}});}
+  /* 4 off center: the picture, its middle, and where the torso is */
+  let dot,arrow;
+  {const g=st[3].g,fm=M(0x22282e,{roughness:.5});cyl(0.02,0.02,0.3,M(0x8a949c,{metalness:.8,roughness:.3}),g,0,0.25,0,12);
+   const f=grp(g,0,0.66,0);box(0.74,0.5,0.02,new THREE.MeshStandardMaterial({color:dark?0x0e161b:0xf4f7f6,roughness:.6}),f,0,0,-0.012);
+   for(const [w,h,x,y] of [[0.78,0.03,0,0.25],[0.78,0.03,0,-0.25],[0.03,0.5,-0.375,0],[0.03,0.5,0.375,0]])box(w,h,0.03,fm,f,x,y,0);
+   box(0.12,0.008,0.01,fm,f,0,0,0.012);box(0.008,0.12,0.01,fm,f,0,0,0.012);
+   dot=sph(0.035,new THREE.MeshBasicMaterial({color:0xff6a4d}),f,0,0,0.02);
+   arrow=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,1,6),new THREE.MeshBasicMaterial({color:0xff6a4d}));f.add(arrow);st[3].f=f;}
+  /* 5 steer: a dial with a speed-limit band and a needle */
+  let needle;
+  {const g=st[4].g;cyl(0.02,0.02,0.3,M(0x8a949c,{metalness:.8,roughness:.3}),g,0,0.25,0,12);
+   const d=grp(g,0,0.68,0);const disk=cyl(0.3,0.3,0.03,M(dark?0x1a2228:0xffffff,{roughness:.4}),d,0,0,0,40);disk.rotation.x=PI/2;
+   const band=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.018,6,40,PI*0.66),new THREE.MeshBasicMaterial({color:GREEN}));band.rotation.z=PI/2-PI*0.33;band.position.z=0.02;d.add(band);
+   needle=grp(d,0,0,0.03);box(0.02,0.22,0.01,M(0x22282e),needle,0,0.1,0);sph(0.03,M(0x22282e),d,0,0,0.03);}
+  /* 6 arm moves: one joint turning */
+  let jt;
+  {const g=st[5].g,lk=M(0xd5dadf,{roughness:.35,metalness:.2}),jc=M(0x3b7fc4,{roughness:.4});cyl(0.13,0.14,0.16,lk,g,0,0.18,0,28);cyl(0.135,0.135,0.03,jc,g,0,0.27,0,28);
+   jt=grp(g,0,0.3,0);const j2=cyl(0.1,0.1,0.18,lk,jt,0,0.1,0,24);j2.rotation.x=PI/2;cyl(0.05,0.05,0.4,lk,jt,0,0.34,0,16);const c2=cyl(0.102,0.102,0.03,jc,jt,0,0.1,0.09,24);c2.rotation.x=PI/2;}
+  /* the phone, off the loop, wired to the pose model */
+  const pa=-112*DEG,PR=4.35;const phG=grp(sc,PR*Math.sin(pa),0,PR*Math.cos(pa));cyl(0.42,0.45,0.08,plM,phG,0,0.04,0,36);
+  const ph=makePhone();ph.g.scale.setScalar(0.62);ph.g.position.set(0,0.62,0);ph.g.rotation.y=0.35;phG.add(ph.g);
+  const phLab=tag('<b>Caregiver phone</b>','lbl st');phLab.element.tabIndex=0;phLab.element.setAttribute('role','button');phLab.position.set(0,1.2,0);phG.add(phLab);phLab.element.addEventListener('click',()=>{pin=6;pinT=7;});
+  const PHS={ok:{time:'9:41',t:'All clear',c:'#2fbf8f',l:['Living room','Followed by the arm']},fall:{time:'9:41',t:'Fall detected',c:'#ff6a4d',l:['Living room','On the floor'],b:['Acknowledge']}};let phS='ok';ph.draw(PHS.ok);
+  const brCurve=new THREE.CatmullRomCurve3([st[1].g.position.clone().add(new V3(-0.3,0.5,-0.2)),new V3((st[1].g.position.x+phG.position.x)/2,1.5,(st[1].g.position.z+phG.position.z)/2),phG.position.clone().add(new V3(0.15,1.0,0.1))]);
+  sc.add(new THREE.Mesh(new THREE.TubeGeometry(brCurve,60,0.014,8,false),new THREE.MeshBasicMaterial({color:CORAL,transparent:true,opacity:.4,depthWrite:false})));
+  const brDot=sph(0.06,new THREE.MeshStandardMaterial({color:CORAL,emissive:CORAL,emissiveIntensity:2.2}),sc,0,0,0);brDot.visible=false;
+  /* the packet that runs the loop */
+  const pk=sph(0.075,new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:2.4}),sc,0,0,0);
+  /* the robot in the middle, and the person it keeps in view */
+  const blk=M(0x15191d,{roughness:.5,metalness:.3});cyl(0.42,0.44,0.04,blk,sc,0,0.02,0,40);cyl(0.07,0.07,0.5,M(0x8a949c,{metalness:.7,roughness:.35}),sc,0,0.27,0,20);cyl(0.15,0.15,0.04,blk,sc,0,0.54,0,24);
+  const AY=0.56,S=1.45;const arm=makeURArm(env);arm.root.position.y=AY;arm.root.scale.setScalar(S);sc.add(arm.root);
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(1,1,24,1,true),new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:dark?.12:.1,depthWrite:false,side:THREE.DoubleSide}));sc.add(cone);
+  const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0x1d1a18});sc.add(per.root);
+  const PR2=4.0;const P={a:70*DEG,dir:1,ph:0,fall:0,fallen:false,t:0,gait:1};
+  const tgt=new V3(0.2,0.55,0.1);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.5;v.controls.maxPolarAngle=1.25;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
+  v.onResize=(w,h)=>{const a=w/h,k=a<1?Math.max(1,1.3/a):Math.max(1,1.9/a);v.camera.position.copy(tgt).add(new V3(0,5.3,9.4).multiplyScalar(k));v.controls.update();};v.fit();
+  let yaw=0,aimY=1.1,errX=0,errY=0,cmd=0,phase=0;const _t=new V3(),_c=new V3(),_e=new V3(),_q=new V3();
+  showInfo(0);
+  v.update=(dt,t)=>{
+    const k=reduce?0:1;
+    /* person: walks an arc in front, falls now and then, gets up */
+    P.t+=dt;
+    if(!P.fallen&&P.t>11&&k){P.fallen=true;P.t=0;}
+    if(P.fallen&&P.t>4){P.fallen=false;P.t=0;}
+    P.fall=clamp(P.fall+(P.fallen?dt/0.9:-dt/1.2),0,1);
+    if(!P.fallen&&P.fall<0.02&&k){P.a+=P.dir*dt*0.3;if(P.a>122*DEG)P.dir=-1;if(P.a<48*DEG)P.dir=1;P.ph+=dt*0.3*PR2*5.4;}
+    const px=PR2*Math.sin(P.a),pz=PR2*Math.cos(P.a);per.root.position.set(px,0,pz);per.root.rotation.y=lerpAngle(P.a+P.dir*PI/2,P.a,clamp(P.fall*3,0,1));
+    let pose=mixPose(PSTAND,personWalk(P.ph),(P.fall<0.02&&k)?1:0);
+    if(P.fall>0){const a=clamp(P.fall/0.35,0,1),b=clamp((P.fall-0.35)/0.65,0,1);pose=b>0?mixPose(STUMBLE,PRONE,ease(b)):mixPose(pose,STUMBLE,ease(a));}
+    applyPerson(per,pose);
+    /* the loop: off-center error, then a capped turn */
+    per.spine.getWorldPosition(_t);
+    const want=Math.atan2(-_t.z,_t.x);errX=((want-yaw+PI)%(2*PI)+2*PI)%(2*PI)-PI;
+    cmd=clamp(errX*2.2,-0.9,0.9);if(Math.abs(errX)<0.02)cmd=0;yaw+=cmd*dt;arm.yaw.rotation.y=yaw;
+    const ty=_t.y+0.1*(1-P.fall);errY=ty-aimY;aimY+=clamp(errY*2.2,-0.8,0.8)*dt;
+    const u=Math.hypot(_t.x,_t.z)/S,vv=(aimY-AY)/S-0.23,low=clamp((1.05-aimY)/0.8,0,1),a1=lerp(-0.22,-0.75,low),a2=lerp(-1.2,-0.9,low);
+    const eu=-0.42*Math.sin(a1),ev=0.42*Math.cos(a1),wu=eu-0.38*Math.sin(a1+a2),wv=ev+0.38*Math.cos(a1+a2);
+    arm.sh.rotation.z=a1;arm.el.rotation.z=a2;arm.wr.rotation.z=Math.atan2(-(u-wu),vv-wv)-a1-a2;
+    /* view cone from the wrist camera to the person */
+    arm.root.updateMatrixWorld(true);arm.wr.localToWorld(_c.set(0,0.14,0));arm.wr.localToWorld(_e.set(0,1.14,0));_e.sub(_c).normalize();
+    const L=_c.distanceTo(_t)*1.02;cone.scale.set(0.2*L,L,0.2*L);cone.position.copy(_c).addScaledVector(_e,L/2);cone.quaternion.setFromUnitVectors(UP,_q.copy(_e).negate());
+    /* station 4 and 5 show the live numbers */
+    const ex=clamp(errX*0.9,-0.32,0.32),ey=clamp(errY*0.4,-0.2,0.2);dot.position.set(ex,ey,0.02);
+    if(Math.hypot(ex,ey)>0.02){arrow.visible=true;orient(arrow,new V3(ex,ey,0.02),new V3(0,0,0.02));}else arrow.visible=false;
+    needle.rotation.z=-cmd/0.9*PI*0.33;jt.rotation.y+=cmd*dt*3;
+    /* the packet goes round; the station it passes lights up */
+    phase=(phase+dt*k/4.2)%1;const pa2=TH[0]+phase*2*PI;pk.position.set(R*Math.sin(pa2),0.08+0.04*Math.sin(t*8),R*Math.cos(pa2));
+    let on=-1;st.forEach((s,i)=>{const d=Math.abs(((pa2-s.a+PI)%(2*PI)+2*PI)%(2*PI)-PI);const a=d<16*DEG;s.hl.visible=a;s.lab.element.classList.toggle('on',a||pin===i);if(a)on=i;});
+    nodeM.emissiveIntensity=on===1?1.4:0.15;if(st[0].ir)st[0].ir.emissiveIntensity=on===0?1.6:0.5;
+    nodeM.color.setHex(P.fall>0.6?0xff6a4d:0x9fb8ad);nodeM.emissive.setHex(P.fall>0.6?CORAL:GREEN);
+    /* fall: coral dot to the phone */
+    const fp=P.fallen?clamp(P.t/1.2,0,1):0;brDot.visible=P.fallen&&fp<1;if(brDot.visible)brDot.position.copy(brCurve.getPoint(fp));
+    const want2=P.fallen&&fp>=1?'fall':'ok';if(want2!==phS){phS=want2;ph.draw(PHS[want2]);}
+    phLab.element.classList.toggle('on',pin===6||phS==='fall');
+    if(pin>=0){pinT-=dt;if(pinT<=0)pin=-1;}
+    showInfo(pin>=0?pin:(phS==='fall'?6:(on>=0?on:Math.max(0,shown))));
+  };
+}
 function initClips(){
+  const row=$('#clips');
+  if(row){const step=()=>row.querySelector('figure').getBoundingClientRect().width+14;
+    const upd=()=>{const pv=document.querySelector('.cnav.prev'),nx=document.querySelector('.cnav.next');if(!pv)return;pv.disabled=row.scrollLeft<8;nx.disabled=row.scrollLeft+row.clientWidth>=row.scrollWidth-8;};
+    document.querySelectorAll('.cnav').forEach(b=>b.addEventListener('click',()=>row.scrollBy({left:+b.dataset.d*step(),behavior:reduce?'auto':'smooth'})));
+    row.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();}
   document.querySelectorAll('.clips video').forEach(vd=>{
     if(reduce){vd.controls=true;vd.preload='none';vd.src=vd.dataset.src;return;}
     new IntersectionObserver(es=>{if(es[0].isIntersecting){if(!vd.src)vd.src=vd.dataset.src;const p=vd.play();if(p&&p.catch)p.catch(()=>{});}else if(vd.src)vd.pause();},{rootMargin:'160px'}).observe(vd);
@@ -1898,5 +2020,5 @@ function initCards(){
   document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('.tilt');document.querySelectorAll('.tilt').forEach(c=>{if(c!==el)c.style.transform='';});if(!el)return;const r=el.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-0.5,y=(e.clientY-r.top)/r.height-0.5;const s=el.classList.contains('wc')?8:3;el.style.transform=`perspective(900px) rotateX(${(-y*s).toFixed(2)}deg) rotateY(${(x*s).toFixed(2)}deg)`;});
 }
 
-for(const f of[initEquip,initSim,initBuild,initFollow,initClips,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
+for(const f of[initEquip,initSim,initBuild,initLoop,initFollow,initClips,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
 requestAnimationFrame(loop);
