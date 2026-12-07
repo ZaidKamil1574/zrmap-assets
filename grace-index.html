@@ -267,6 +267,21 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 @media(max-width:900px){.gifs{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){#bdStage .info{display:none}.lbl.st:not(.on) b{display:none}.lbl.st:not(.on){padding:4px}.lbl.st:not(.on) i{margin-right:0}}
 .lbl.st b{font-weight:700}
+/* G1 follow (plan) */
+.g1alert{right:12px;top:66px;margin:0;background:#ff3b30;color:#fff;font-weight:800;font-size:13px;border-radius:10px;padding:7px 11px;opacity:0;transform:translateY(-6px);transition:opacity .3s,transform .3s;pointer-events:none}
+.g1alert.on{opacity:1;transform:none}
+.g1read{max-width:min(380px,calc(100% - 150px));pointer-events:none}
+.g1read b{display:block;font-size:14px}
+.g1read code{display:block;font:600 12px/1.4 'JetBrains Mono',ui-monospace,monospace;margin-top:3px;white-space:normal;color:var(--ink)}
+.g1read code.stop{color:#e5484d}
+.g1plan{font:700 11px Manrope,system-ui,sans-serif;color:#ffd23f;background:rgba(255,210,63,.12);border-radius:6px;padding:3px 8px;white-space:nowrap}
+.g1diff{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.g1diff div{background:var(--panel);border-radius:14px;padding:12px 14px;display:grid;gap:4px;align-content:start}
+.g1diff b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.g1diff span{font-size:14px;line-height:1.35}
+.g1diff code{font:600 12px 'JetBrains Mono',ui-monospace,monospace;overflow-wrap:anywhere}
+@media(max-width:900px){.g1diff{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.g1read{max-width:calc(100% - 24px);bottom:70px}.g1alert{top:60px}#g1Steps .tab:not([aria-selected=true]) span{display:none}}
 /* equipment strip */
 .eqwrap{position:relative;margin:6px 0 18px;border-radius:18px;background:radial-gradient(120% 150% at 50% 0%,light-dark(#f7fbf9,#16222a),var(--stage));overflow:hidden}
 .eqscroll{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -401,7 +416,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
+  <div><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
 <section class="band pad" id="falls" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
@@ -461,6 +476,31 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
     <p class="ov fwhint" id="fwHint">Drag the person</p>
     <button class="ov play" id="fwFall" type="button" aria-pressed="false">Fall</button>
   </div>
+</div></section>
+
+<section class="band pad" id="g1" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Next: follow on a Unitree G1</h2>
+  <p class="sub">The same vision, with legs instead of an arm. Pick a step, then drag the person or press Fall.</p>
+  <div class="archgrid">
+    <div class="stage flstage" id="g1Stage"><div class="cv" id="g1Cv"></div>
+      <div class="ov wfsteps" id="g1Steps" role="tablist" aria-label="Build steps on the G1"></div>
+      <p class="ov g1alert" id="g1Alert" aria-live="polite">Alert sent to caregiver</p>
+      <div class="ov info g1read" id="g1Read"></div>
+      <button class="ov play" id="g1Fall" type="button" aria-pressed="false">Fall</button>
+    </div>
+    <div class="code" id="g1Code" aria-live="polite">
+      <div class="chead"><span class="cfile">g1_follow.py</span><span class="g1plan">Plan, not built yet</span></div>
+      <h4 id="g1T"></h4><p id="g1X"></p><div class="cchips" id="g1Chips"></div>
+      <pre><code id="g1C"></code></pre>
+    </div>
+  </div>
+  <div class="g1diff">
+    <div><b>Same</b><span>YOLO pose, torso in 3D, fall logic, the 1.5 m rule</span></div>
+    <div><b>Camera</b><span>Wrist Gemini 335Lg &rarr; head RealSense D435i</span></div>
+    <div><b>Camera position</b><span>Hand-eye + arm joints &rarr; fixed head mount + IMU</span></div>
+    <div><b>Motion</b><span>servoJ at 500 Hz &rarr; <code>LocoClient.Move(vx, vy, vyaw)</code></span></div>
+  </div>
+  <p class="note">This first version stops at furniture; going around it needs a path planner on the LiDAR map. First walks print the commands without sending them, then run with a spotter and the remote in hand. The robot model is stylized.</p>
 </div></section>
 
 <section class="band pad" id="wifi" style="padding-top:0"><div class="wrap">
@@ -607,7 +647,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@b0e89e1469323226953b09512cae00c8b37792e8/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@f5b7c3bd5743b34b33aba80f7cd0769e173942bd/grace-app.js"></script>
 
 
 </body></html>
