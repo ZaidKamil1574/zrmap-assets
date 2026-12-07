@@ -295,6 +295,38 @@ function makePhone(){
   return {g,draw};
 }
 
+function makeLaptop(env){
+  const g=new THREE.Group();
+  const al=new THREE.MeshStandardMaterial({color:0xb9c1c8,roughness:.35,metalness:.7,envMap:env});
+  box(1.0,0.035,0.66,al,g,0,0.0175,0,0.02);
+  box(0.86,0.004,0.34,M(0x1b2127,{roughness:.6}),g,0,0.037,-0.07,0.01);
+  box(0.3,0.003,0.15,M(0x9aa3ab,{roughness:.4,metalness:.5}),g,0,0.037,0.2,0.01);
+  const lid=grp(g,0,0.035,-0.32);lid.rotation.x=-0.26;
+  box(1.0,0.64,0.02,al,lid,0,0.32,-0.012,0.02);
+  const c=document.createElement('canvas');c.width=1024;c.height=640;
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.94,0.588),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));scr.position.set(0,0.32,0.0005);lid.add(scr);
+  const rr=(x,X,Y,W,H,R)=>{x.beginPath();if(x.roundRect)x.roundRect(X,Y,W,H,R);else x.rect(X,Y,W,H);};
+  let st={fall:false,url:'localhost'};
+  const draw=s=>{Object.assign(st,s||{});const x=c.getContext('2d'),W=c.width,H=c.height,F='Manrope, system-ui, sans-serif';
+    x.fillStyle='#f3f6f5';x.fillRect(0,0,W,H);
+    x.fillStyle='#dfe5e8';x.fillRect(0,0,W,64);
+    ['#ff6a4d','#f2b544','#2fbf8f'].forEach((col,i)=>{x.fillStyle=col;x.beginPath();x.arc(30+i*28,32,9,0,7);x.fill();});
+    x.fillStyle='#ffffff';rr(x,130,14,W-160,36,18);x.fill();
+    x.fillStyle='#46545c';x.font='600 22px '+F;x.textAlign='left';x.fillText(st.url,152,40);
+    x.fillStyle='#101418';x.font='800 40px '+F;x.fillText('Fall alerts',40,124);
+    x.fillStyle='#6a7880';x.font='500 22px '+F;x.fillText('Living room · UR5e camera',40,158);
+    x.fillStyle=st.fall?'#ff3b30':'#e3f6ee';rr(x,40,186,W-80,216,24);x.fill();
+    x.fillStyle=st.fall?'#ffffff':'#1f9e74';x.font='800 64px '+F;x.fillText(st.fall?'FALL DETECTED':'All clear',72,270);
+    x.font='600 26px '+F;x.fillStyle=st.fall?'#ffe3de':'#3c6f5e';x.fillText(st.fall?'Track #52 · rapid descent, down 1.6 s':'Following person #52',72,316);
+    if(st.fall){x.fillStyle='#ffffff';rr(x,72,336,220,48,24);x.fill();x.fillStyle='#ff3b30';x.font='800 24px '+F;x.fillText('Acknowledge',104,368);}
+    x.fillStyle='#6a7880';x.font='600 20px '+F;x.fillText('RECENT',40,446);
+    const rows=[['16:30:44','FALL #52','rapid descent'],['16:31:00','RECOVERED #52','upright again']];
+    rows.forEach((r,i)=>{const y=482+i*46;x.fillStyle='#ffffff';rr(x,40,y-30,W-80,40,10);x.fill();x.fillStyle='#46545c';x.font='600 20px '+F;x.fillText(r[0],56,y-3);x.fillStyle=r[1].startsWith('FALL')?'#ff3b30':'#1f9e74';x.font='800 20px '+F;x.fillText(r[1],170,y-3);x.fillStyle='#6a7880';x.font='500 20px '+F;x.fillText(r[2],360,y-3);});
+    tex.needsUpdate=true;};
+  return {g,draw};
+}
+
 /* ================= HERO ================= */
 const TOOLS=[
  {k:'lidar',n:'3D LiDAR',tag:'Stock on G1',d:'Maps the home and keeps the costmap fresh, so the robot plans around boxes and furniture.',bot:'g1',off:[-0.62,0.2]},
@@ -1706,7 +1738,7 @@ function initEquip(){
   const shp=new THREE.Mesh(new THREE.PlaneGeometry(22,8),new THREE.ShadowMaterial({opacity:dark?0.5:0.14}));shp.rotation.x=-PI/2;shp.receiveShadow=true;sc.add(shp);
   const SP=2.3,XS=[-1.5,-0.5,0.5,1.5].map(k=>k*SP);
   const plM=M(dark?0x26323b:0xffffff,{roughness:.45});const ringM=new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:1.1});
-  const INFO=[['UR5e arm','Points the camera'],['Orbbec Gemini 335Lg','Depth + color camera'],['Jetson Orin','Runs the vision model'],['Caregiver phone','Gets the alert']];
+  const INFO=[['UR5e arm','Points the camera'],['Orbbec Gemini 335Lg','Depth + color camera'],['Jetson Orin','Runs the vision model'],['Alert website','localhost GUI']];
   let selI=-1,pinned=false;
   const st=INFO.map(([n,r],i)=>{const g=grp(sc,XS[i],0,0);cyl(0.74,0.78,0.08,plM,g,0,0.04,0,56);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(0.78,0.018,8,80),ringM);ring.rotation.x=PI/2;ring.position.y=0.082;ring.visible=false;g.add(ring);
@@ -1720,9 +1752,12 @@ function initEquip(){
   {const s=st[1].spin,mt=M(0x2a2f35,{metalness:.6,roughness:.35});cyl(0.2,0.22,0.04,mt,s,0,0.02,0,32);cyl(0.025,0.025,0.52,M(0x8a949c,{metalness:.8,roughness:.3}),s,0,0.3,0,16);sph(0.045,mt,s,0,0.57,0);
    const dc=makeDepthCam(env);dc.g.position.set(0,0.78,0);dc.g.rotation.x=-0.06;s.add(dc.g);st[1].dc=dc;}
   const cp=makeCompute(env);cp.g.position.y=0.01;st[2].spin.add(cp.g);
-  const ph=makePhone();ph.g.position.set(0,0.86,0.02);ph.g.rotation.x=-0.12;st[3].spin.add(ph.g);box(0.52,0.16,0.34,M(0x2a2f35,{roughness:.4}),st[3].spin,0,0.08,-0.06,0.04);
-  const PH={ok:{time:'9:41',t:'All clear',c:'#2fbf8f',l:['Living room','Standing']},fall:{time:'9:41',t:'Fall detected',c:'#ff6a4d',l:['Living room','On the floor'],b:['Acknowledge']}};
-  let phState='ok';ph.draw(PH.ok);
+  const lap=makeLaptop(env);lap.g.scale.setScalar(1.12);lap.g.position.set(0,0,0.05);st[3].spin.add(lap.g);
+  let phState='ok',alertMode='local';const URL={local:'localhost',netlify:'*.netlify.app'};lap.draw({fall:false,url:URL.local});
+  /* Netlify: a cloud between the Jetson and the alert website */
+  const cloud=grp(sc,(XS[2]+XS[3])/2+0.25,2.08,-0.2);const cm=M(dark?0xdfe7ec:0xffffff,{roughness:.8});
+  [[0,0,0,0.26],[0.26,-0.05,0,0.2],[-0.26,-0.06,0,0.19],[0.1,0.12,-0.02,0.2],[-0.12,0.08,0.03,0.17]].forEach(([x,y,z,r])=>{const m=sph(r,cm,cloud,x,y,z);m.castShadow=true;});
+  const cTag=tag('Netlify','lbl lane');cTag.element.style.setProperty('--c','#2fbf8f');cTag.position.set(0,0.42,0);cloud.add(cTag);cloud.visible=false;
   /* data arcs: frames (camera to Jetson), alert (Jetson to phone), move (Jetson to arm) */
   const lanes=[];
   const mkLane=(pts,c,css,name,speed,n)=>{const cu=new THREE.CatmullRomCurve3(pts.map(p=>new V3(p[0],p[1],p[2])));
@@ -1730,9 +1765,15 @@ function initEquip(){
     const pm=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:2.2});
     const dots=Array.from({length:n},()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(0.045,16,10),pm);sc.add(m);return m;});
     const L=tag(name,'lbl lane');L.element.style.setProperty('--c',css);L.position.copy(cu.getPoint(0.5)).add(new V3(0,0.12,0));sc.add(L);
-    const o={cu,dots,speed};lanes.push(o);return o;};
+    const o={cu,dots,speed,tube,L};lanes.push(o);return o;};
   mkLane([[XS[1]+0.3,1.0,0.05],[(XS[1]+XS[2])/2,1.6,0.2],[XS[2]-0.15,0.86,0.05]],GREEN,'#2fbf8f','frames',0.45,3);
-  const alertLane=mkLane([[XS[2]+0.2,0.86,0.05],[(XS[2]+XS[3])/2,1.65,0.2],[XS[3]-0.1,1.52,0.05]],CORAL,'#ff6a4d','alert',0,1);
+  const alertLane=mkLane([[XS[2]+0.2,0.86,0.05],[(XS[2]+XS[3])/2,1.5,0.2],[XS[3]-0.05,0.78,-0.05]],CORAL,'#ff6a4d','alert',0,1);
+  const netLane=mkLane([[XS[2]+0.2,0.86,0.05],[XS[2]+0.55,1.75,0.0],[cloud.position.x-0.3,2.0,-0.15],[cloud.position.x+0.3,2.0,-0.15],[XS[3]-0.2,1.45,0.0],[XS[3]-0.05,0.78,-0.05]],CORAL,'#ff6a4d','alert',0,1);
+  netLane.tube.visible=netLane.L.visible=netLane.dots[0].visible=false;netLane.L.element.style.display='none';
+  const setMode=m=>{alertMode=m;const net=m==='netlify';cloud.visible=net;netLane.tube.visible=net;netLane.L.visible=false;alertLane.tube.visible=alertLane.L.visible=!net;alertLane.dots[0].visible=netLane.dots[0].visible=false;
+    lap.draw({url:URL[m]});st[3].lab.element.querySelector('small').textContent=net?'Netlify site':'localhost GUI';
+    document.querySelectorAll('.eqalert button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===m?'true':'false'));};
+  document.querySelectorAll('.eqalert button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.a)));
   mkLane([[XS[2]-0.05,0.9,-0.15],[XS[2]-0.6,1.85,0.0],[XS[1],2.05,0.05],[XS[0]+0.7,1.95,0.0],[XS[0]+0.35,1.62,0.1]],0x4f8fd0,'#4f8fd0','move',0.32,2);
   /* framing: the whole row, front-on, a little from above */
   const tgt=new V3(0,0.92,0);
@@ -1754,8 +1795,9 @@ function initEquip(){
     st[1].dc.ir.emissiveIntensity=0.5+0.5*Math.max(0,Math.sin(t*11))*k;
     lanes.forEach(L=>{if(!L.speed)return;L.dots.forEach((d,j)=>{const u=reduce?(j+0.5)/L.dots.length:((t*L.speed+j/L.dots.length)%1);d.position.copy(L.cu.getPoint(u));});});
     /* an alert every 7 s: the coral dot flies to the phone, the phone turns red */
-    const c=reduce?0.5:(t%7)/7,ad=alertLane.dots[0];ad.visible=c<0.22;if(ad.visible)ad.position.copy(alertLane.cu.getPoint(c/0.22));
-    const want=(c>=0.22&&c<0.62)?'fall':'ok';if(want!==phState){phState=want;ph.draw(PH[want]);}
+    const AL=alertMode==='netlify'?netLane:alertLane,T=alertMode==='netlify'?0.3:0.22;
+    const c=reduce?0.5:(t%7)/7,ad=AL.dots[0];ad.visible=c<T;if(ad.visible)ad.position.copy(AL.cu.getPoint(c/T));
+    const want=(c>=T&&c<0.62)?'fall':'ok';if(want!==phState){phState=want;lap.draw({fall:want==='fall'});}
   };
 }
 
@@ -1841,8 +1883,21 @@ function initFollow(){
       boxEl.style.left=((x0+1)/2*100)+'%';boxEl.style.width=((x1-x0)/2*100)+'%';boxEl.style.top=((1-y1)/2*100)+'%';boxEl.style.height=((y1-y0)/2*100)+'%';}
   };
 }
-/* ================= HOW FOLLOWING WORKS: the loop ================= */
-function initLoop(){
+/* ================= HOW IT WORKS: built from the fall_response code ================= */
+const SNIPS=[{"key": "main", "file": "main.py", "title": "The main loop", "text": "One frame through the whole pipeline: camera pose, pose model, fall logic, follow target, events.", "chips": ["camera rate", "q quit · r reset · x stop · f simulate fall"], "code": "bgr, depth_m, t = pkt\npose = camera_pose.at(t)\n...\nevents, tracks = detector.update(bgr, depth_m, source.intrinsics, t,\n                                 T_base_cam=pose.T_base_cam, use_T=True, paused=paused)\n\nif follower is not None:\n    st = follower.update(t, tracks, camera_pose.history.latest(), responder.active_track,\n                         frozen=pose.moving)\n    responder.follow(st.q_target, st.q_rate, st.t_target)\n\nfor ev in events:\n    ...\n    record_event(ev, bgr, events_dir)\n    responder.submit(ev)"}, {"key": "cam", "file": "camera.py", "title": "Camera frame", "text": "The Orbbec Gemini 335Lg sends color and depth. Depth is aligned to the color image and turned into meters.", "chips": ["1280x720 color", "30 fps", "depth 0.25 to 8 m"], "code": "self.pipeline.start(config)\n# Software depth-to-color alignment: depth pixels line up with color pixels, so the\n# color camera intrinsics are the ones to use for deprojection.\nself.align = ob.AlignFilter(align_to_stream=ob.OBStreamType.COLOR_STREAM)\n...\nframes = self.pipeline.wait_for_frames(timeout_ms)\n...\naligned = self.align.process(frames)\n...\nraw = np.frombuffer(depth.get_data(), dtype=np.uint16).reshape(dh, dw)\ndepth_m = raw.astype(np.float32) * (depth.get_depth_scale() / 1000.0)  # scale is mm per unit\ndepth_m[(depth_m < self.depth_min_m) | (depth_m > self.depth_max_m)] = 0.0"}, {"key": "pose", "file": "pose_detector.py", "title": "Pose model and tracking", "text": "YOLO11n-pose runs as a TensorRT engine with ByteTrack, so each person keeps an id. Each id gets its own fall state machine.", "chips": ["YOLO11n-pose", "TensorRT FP16", "ByteTrack", "17 keypoints"], "code": "res = self.model.track(bgr, **self.track_kwargs)[0]\n...\nfor i in range(len(xyxy)):\n    tid = int(ids[i])\n    kc = None if kconf is None else kconf[i]\n    obs = compute_observation(t, xyxy[i], kxy[i], kc, depth_m, intr, T, self.cfg)\n    trk = self.tracks.get(tid)\n    if trk is None:\n        trk = self.tracks[tid] = TrackFallLogic(tid, self.cfg)\n    trk.keypoints = (kxy[i], kc)\n    if paused:\n        trk.hold(obs)\n    else:\n        events.extend(trk.update(obs))"}, {"key": "torso", "file": "fall_logic.py · camera_pose.py", "title": "Torso in 3D", "text": "Shoulders and hips get their depth and move into the robot base frame. The camera pose comes from the live joint angles.", "chips": ["base frame", "torso height", "torso angle"], "code": "# camera_pose.py: the camera rides on the arm\nhit = self.history.lookup(t - self.latency_s)\n...\nq, speed = hit\nmoving = self.pause_speed > 0 and speed > self.pause_speed\nreturn PoseAtFrame(self.fk(q, self.model) @ self.cal.T, moving)\n\n# fall_logic.py: compute_observation()\nfor i in TORSO:\n    if ok(i):\n        u, v = float(kp_xy[i][0]), float(kp_xy[i][1])\n        z = sample_depth(depth_m, u, v)\n        if z > 0:\n            pts[i] = deproject(intr, u, v, z)\n...\nbase = {i: transform_point(T_base_cam, p) for i, p in pts.items()}\ncenter = np.mean(list(base.values()), axis=0)\nobs.position_base = center\nobs.torso_height_m = float(center[2] - cfg.floor_z_in_base_m)"}, {"key": "fall", "file": "fall_logic.py", "title": "Fall state machine", "text": "A fast drop and then staying down is a fall. Getting straight back up is a stumble. Upright for 2 s is a recovery.", "chips": ["drop 0.40 m in 1 s", "down: < 0.55 m or > 60°", "confirm 1.5 s", "lying 8 s", "recover 2 s"], "code": "if self.state == State.UPRIGHT:\n    if down and t - self._last_descent_t <= c.descent_grace_s:\n        self.state = State.FALLING\n        self._falling_since = t\n    elif down and c.prolonged_down_s > 0 and t - self._down_since >= c.prolonged_down_s:\n        events.append(self._declare_fall(o, f\"down for {c.prolonged_down_s:.0f}s (descent not seen)\"))\n\nelif self.state == State.FALLING:\n    if down and t - self._falling_since >= c.confirm_down_s:\n        events.append(self._declare_fall(o, f\"rapid descent, down {t - self._falling_since:.1f}s\"))\n    elif not down and t - self._not_down_since >= c.cancel_falling_s:\n        self.state = State.UPRIGHT  # got straight back up: stumble, not a fall"}, {"key": "follow", "file": "follower.py · robot_interface.py", "title": "Follow controller", "text": "Smooth the person, skip moves under 3 cm, place the camera on their bearing aimed at the torso, and solve IK near the current joints.", "chips": ["smoothing 0.4 s", "deadband 3 cm", "camera 0.45 m out, 0.60 m up", "hold if closer than 1.5 m"], "code": "p = np.asarray(trk.last_obs.position_base, dtype=float)\n...\n    a = 1.0 - math.exp(-dt / max(self.cfg.smoothing_s, 1e-3))\n    self._pos += a * (p - self._pos)\n\nif self._aim is not None and np.linalg.norm(self._pos - self._aim) < self.cfg.deadband_m:\n    ...\n    return self._status(\"on target\")\n\naction = self.policy.decide(self._pos)\n...\nq = ik_near(pose_to_matrix(action.pose), q_now, self.model)   # seed with the real arm: same configuration\n\n# robot_interface.py: look_at_pose()\ncam = np.array([self.cam_radius * math.cos(az), self.cam_radius * math.sin(az), self.cam_height])\nT_base_cam = np.eye(4)\nT_base_cam[:3, :3] = look_at_rotation(cam, person_base)\nT_base_cam[:3, 3] = cam\nreturn T_base_cam @ np.linalg.inv(self.T_flange_cam), cam"}, {"key": "servo", "file": "follower.py · robot_interface.py", "title": "Servo at 500 Hz", "text": "Robot control runs in its own process. Every 2 ms it steps toward the target with capped speed and acceleration, then sends servoJ.", "chips": ["servoJ 500 Hz", "speed ≤ 0.2 rad/s", "accel ≤ 0.4 rad/s²", "feed-forward"], "code": "# JointServo.step(): speed- and acceleration-limited\nerr = np.asarray(target, dtype=float) - self.q\nff = np.zeros(6) if target_rate is None else np.asarray(target_rate, dtype=float)\nv_des = np.clip(ff + self.gain * err, -self.vmax, self.vmax)\n...\ndv = np.clip(v_des - self.v, -self.amax * dt, self.amax * dt)\nself.v = self.v + dv\nself.q = self.q + self.v * dt\n\n# _follow_loop(): one servoJ per control period\nt0 = self.rc.initPeriod()\n...\nq = servo.step(q_t + rate * ahead, min(elapsed, dt), rate)\n...\nif not self.rc.servoJ(list(map(float, q)), 0.0, 0.0, dt, c.servo_lookahead_s, c.servo_gain):\n    log.error(\"servoJ refused; stopping follow\")\n    break\nself.rc.waitPeriod(t0)"}, {"key": "arm", "file": "camera_pose.py", "title": "UR5e and joint feedback", "text": "The arm moves, so the camera moves. Joint angles come back over RTDE at 125 Hz, and fall checks pause while the arm turns fast.", "chips": ["RTDE 125 Hz", "latency 30 ms", "pause above 0.3 rad/s"], "code": "q, qd = self._rr.getActualQ(), self._rr.getActualQd()\nt = time.monotonic()\nif len(q) == 6:\n    self.history.add(t, q, qd)\n    self.connected = True"}, {"key": "resp", "file": "robot_interface.py · main.py", "title": "Fall response and alerts", "text": "On a fall, the follower locks onto the fallen person. Each FALL and RECOVERED is saved as a snapshot and a line in events.csv, ready for the alert website.", "chips": ["RESPONDING: following fallen person", "events.csv", "snapshot .jpg"], "code": "action = self.policy.decide(ev.position_base)\nlog.warning(\"FALL track %s -> %s (%s)\", ev.track_id, action.kind.upper(), action.reason)\nif self.follow_enabled and action.kind == \"look_at\":\n    # The follower already aims the camera; lock it onto the fallen person instead of a moveJ.\n    self._last_action = action\n    self._active_track = ev.track_id\n    self._last_response_t = now\n    self._active.set()\n    self.status = f\"RESPONDING: following fallen person #{ev.track_id} - {action.reason}\"\n    return\n\n# main.py: record_event()\nimg_path = events_dir / f\"{stamp}_{ev.kind.lower()}_id{ev.track_id}.jpg\"\ncv2.imwrite(str(img_path), img)\n...\nwr.writerow([stamp, ev.kind, ev.track_id, ev.reason, pos, img_path.name])"}];
+const PYKW=new Set('def class return if elif else for in while not and or is None True False import from as with try except finally break continue pass lambda raise yield'.split(' '));
+function hlPy(code){
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const re=/(#[^\n]*)|([fFrRbB]?"(?:[^"\\\n]|\\.)*"|[fFrRbB]?'(?:[^'\\\n]|\\.)*')|(\b\d+(?:\.\d+)?(?:e-?\d+)?\b)|(\b[A-Za-z_]\w*\b)(?=\s*\()|(\b[A-Za-z_]\w*\b)|(^\s*\.\.\.$)/gm;
+  let out='',last=0,m;
+  while((m=re.exec(code))){out+=esc(code.slice(last,m.index));const t=esc(m[0]);
+    if(m[1])out+=`<span class="tk-c">${t}</span>`;else if(m[2])out+=`<span class="tk-s">${t}</span>`;else if(m[3])out+=`<span class="tk-n">${t}</span>`;
+    else if(m[4])out+=PYKW.has(m[0])?`<span class="tk-k">${t}</span>`:`<span class="tk-f">${t}</span>`;
+    else if(m[5])out+=PYKW.has(m[0])?`<span class="tk-k">${t}</span>`:t;else if(m[6])out+=`<span class="tk-e">${t}</span>`;
+    last=re.lastIndex;}
+  return out+esc(code.slice(last));
+}
+function initArch(){
   const host=$('#flCv');if(!host)return;
   const v=makeView(host,{env:true,fov:30});const sc=v.addLayer('main').scene;sc.environment=v.envTex;
   const dark=isDark(),env=v.envTex;
@@ -1850,124 +1905,154 @@ function initLoop(){
   const key=new THREE.DirectionalLight(0xffffff,1.55);key.position.set(4,9,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7});sc.add(key);
   cyl(6.2,6.3,0.08,M(dark?0x1a2329:0xe4ebe8,{roughness:.9}),sc,0,-0.04,0,120);
   const R=2.7,DEG=PI/180;
-  const ringM=new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:.45});
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(R,0.022,8,160),ringM);ring.rotation.x=PI/2;ring.position.y=0.03;sc.add(ring);
+  /* process arcs: vision (green), command + servo (blue), arm + joint feedback (gray) */
+  const arc=(a,b,col,op)=>{const g=grp(sc,0,0.03,0);g.rotation.y=(b-90)*DEG;const m=new THREE.Mesh(new THREE.TorusGeometry(R,0.026,8,120,(b-a)*DEG),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op}));m.rotation.x=PI/2;g.add(m);};
+  arc(165,360,GREEN,.55);arc(0,72,0x4f8fd0,.6);arc(72,165,0x9aa5a0,.5);
   const plM=M(dark?0x26323b:0xffffff,{roughness:.45}),actM=new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:1.2});
-  const LOOP=[
-   {n:'Camera frame',d:'The wrist camera sends color and depth, about 10 frames a second.'},
-   {n:'Pose model',d:'Finds the person and 17 body points. A fall label also sends the alert.'},
-   {n:'Person in 3D',d:'Depth turns the torso point into a position in meters.'},
-   {n:'Off center?',d:'How far the torso is from the middle of the picture, left-right and up-down.'},
-   {n:'Steer',d:'Turn toward the person a little every frame, with a speed limit so it stays smooth.'},
-   {n:'Arm moves',d:'The UR5e moves its joints to point the camera. The next frame starts the loop again.'},
-   {n:'Caregiver phone',d:'On a fall: the alert goes out, and the arm aims down at the person.'}];
-  const TH=[-150,-90,-30,30,90,150].map(a=>a*DEG);
-  const info=$('#flInfo');let pin=-1,pinT=0,shown=-2;
-  const showInfo=i=>{if(i===shown)return;shown=i;const S=LOOP[i];info.innerHTML=`<b>${i<6?(i+1)+'. ':''}${S.n}</b><span>${S.d}</span>`;};
+  const KEYS=['cam','pose','torso','fall','follow','servo','arm'],NAMES=['Camera frame','Pose + tracking','Torso in 3D','Fall check','Follow','Servo 500 Hz','UR5e + feedback'];
+  const TH=[165,210,260,310,360,50,110].map(a=>a*DEG);
+  let sel='main';
   const st=TH.map((a,i)=>{const g=grp(sc,R*Math.sin(a),0,R*Math.cos(a));cyl(0.46,0.5,0.1,plM,g,0,0.05,0,40);
     const hl=new THREE.Mesh(new THREE.TorusGeometry(0.5,0.02,8,60),actM);hl.rotation.x=PI/2;hl.position.y=0.1;hl.visible=false;g.add(hl);
-    const lab=tag(`<i>${i+1}</i><b>${LOOP[i].n}</b>`,'lbl st');lab.element.tabIndex=0;lab.element.setAttribute('role','button');lab.element.setAttribute('aria-label',`Step ${i+1}: ${LOOP[i].n}`);lab.position.set(0,1.12,0);g.add(lab);
-    const go=()=>{pin=i;pinT=7;};lab.element.addEventListener('click',go);lab.element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
-    return {g,hl,lab,a};});
+    const lab=tag(`<i>${i+1}</i><b>${NAMES[i]}</b>`,'lbl st');lab.element.tabIndex=0;lab.element.setAttribute('role','button');lab.element.setAttribute('aria-label',`Show the code for ${NAMES[i]}`);lab.position.set(0,1.12,0);g.add(lab);
+    const go=()=>show(KEYS[i]);lab.element.addEventListener('click',go);lab.element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+    return {g,hl,lab,a,key:KEYS[i]};});
   /* 1 camera */
   {const g=st[0].g;cyl(0.02,0.02,0.45,M(0x8a949c,{metalness:.8,roughness:.3}),g,0,0.32,0,12);const dc=makeDepthCam(env);dc.g.scale.setScalar(0.5);dc.g.position.set(0,0.62,0);g.add(dc.g);st[0].ir=dc.ir;}
-  /* 2 pose model: a small network */
+  /* 2 pose model */
   const nodeM=new THREE.MeshStandardMaterial({color:0x9fb8ad,emissive:GREEN,emissiveIntensity:0.15,roughness:.4});
   {const g=st[1].g,cols=[[3,-0.26],[4,0],[3,0.26]],pts=[],lines=[];
    cols.forEach(([n,x],c)=>{pts[c]=[];for(let k=0;k<n;k++){const y=0.6+(k-(n-1)/2)*0.16;sph(0.045,nodeM,g,x,y,0);pts[c].push(new V3(x,y,0));}});
    for(let c=0;c<2;c++)for(const p of pts[c])for(const q of pts[c+1])lines.push(p.x,p.y,p.z,q.x,q.y,q.z);
    const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));g.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:dark?0x6f8a80:0x9fb8ad,transparent:true,opacity:.7})));}
-  /* 3 person in 3D, with x y z axes */
+  /* 3 torso in 3D */
   {const g=st[2].g;const mini=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0x1d1a18});mini.root.scale.setScalar(0.36);mini.root.position.y=0.1;applyPerson(mini,PSTAND);g.add(mini.root);
    [[0xe0483a,'x'],[0x2fbf8f,'y'],[0x4f8fd0,'z']].forEach(([c,ax])=>{const m=cyl(0.012,0.012,0.32,new THREE.MeshBasicMaterial({color:c}),g,0,0,0,8);if(ax==='x'){m.rotation.z=PI/2;m.position.set(0.18,0.12,0.18);}else if(ax==='y'){m.position.set(0.02,0.28,0.18);}else{m.rotation.x=PI/2;m.position.set(0.02,0.12,0.34);}});}
-  /* 4 off center: the picture, its middle, and where the torso is */
+  /* 4 fall state machine: three states, the live one lit */
+  const SM=[[0x2fbf8f,'UPRIGHT'],[0xf2a93b,'FALLING'],[0xff3b30,'FALLEN']].map(([c],k)=>{const m=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.1,roughness:.4,transparent:true,opacity:.45});box(0.56,0.13,0.08,m,st[3].g,0,0.82-k*0.18,0,0.04);return m;});
+  cyl(0.02,0.02,0.4,M(0x8a949c,{metalness:.8,roughness:.3}),st[3].g,0,0.3,0,12);
+  /* 5 follow: where the torso is vs the middle of the picture */
   let dot,arrow;
-  {const g=st[3].g,fm=M(0x22282e,{roughness:.5});cyl(0.02,0.02,0.3,M(0x8a949c,{metalness:.8,roughness:.3}),g,0,0.25,0,12);
+  {const g=st[4].g,fm=M(dark?0x9aa5a0:0x22282e,{roughness:.5});cyl(0.02,0.02,0.3,M(0x8a949c,{metalness:.8,roughness:.3}),g,0,0.25,0,12);
    const f=grp(g,0,0.66,0);box(0.74,0.5,0.02,new THREE.MeshStandardMaterial({color:dark?0x0e161b:0xf4f7f6,roughness:.6}),f,0,0,-0.012);
    for(const [w,h,x,y] of [[0.78,0.03,0,0.25],[0.78,0.03,0,-0.25],[0.03,0.5,-0.375,0],[0.03,0.5,0.375,0]])box(w,h,0.03,fm,f,x,y,0);
    box(0.12,0.008,0.01,fm,f,0,0,0.012);box(0.008,0.12,0.01,fm,f,0,0,0.012);
    dot=sph(0.035,new THREE.MeshBasicMaterial({color:0xff6a4d}),f,0,0,0.02);
-   arrow=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,1,6),new THREE.MeshBasicMaterial({color:0xff6a4d}));f.add(arrow);st[3].f=f;}
-  /* 5 steer: a dial with a speed-limit band and a needle */
+   arrow=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,1,6),new THREE.MeshBasicMaterial({color:0xff6a4d}));f.add(arrow);}
+  /* 6 servo: speed dial with the 0.2 rad/s cap as the green band */
   let needle;
-  {const g=st[4].g;cyl(0.02,0.02,0.3,M(0x8a949c,{metalness:.8,roughness:.3}),g,0,0.25,0,12);
+  {const g=st[5].g;cyl(0.02,0.02,0.3,M(0x8a949c,{metalness:.8,roughness:.3}),g,0,0.25,0,12);
    const d=grp(g,0,0.68,0);const disk=cyl(0.3,0.3,0.03,M(dark?0x1a2228:0xffffff,{roughness:.4}),d,0,0,0,40);disk.rotation.x=PI/2;
-   const band=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.018,6,40,PI*0.66),new THREE.MeshBasicMaterial({color:GREEN}));band.rotation.z=PI/2-PI*0.33;band.position.z=0.02;d.add(band);
+   const band=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.018,6,40,PI*0.66),new THREE.MeshBasicMaterial({color:0x4f8fd0}));band.rotation.z=PI/2-PI*0.33;band.position.z=0.02;d.add(band);
    needle=grp(d,0,0,0.03);box(0.02,0.22,0.01,M(0x22282e),needle,0,0.1,0);sph(0.03,M(0x22282e),d,0,0,0.03);}
-  /* 6 arm moves: one joint turning */
+  /* 7 arm joint + feedback */
   let jt;
-  {const g=st[5].g,lk=M(0xd5dadf,{roughness:.35,metalness:.2}),jc=M(0x3b7fc4,{roughness:.4});cyl(0.13,0.14,0.16,lk,g,0,0.18,0,28);cyl(0.135,0.135,0.03,jc,g,0,0.27,0,28);
+  {const g=st[6].g,lk=M(0xd5dadf,{roughness:.35,metalness:.2}),jc=M(0x3b7fc4,{roughness:.4});cyl(0.13,0.14,0.16,lk,g,0,0.18,0,28);cyl(0.135,0.135,0.03,jc,g,0,0.27,0,28);
    jt=grp(g,0,0.3,0);const j2=cyl(0.1,0.1,0.18,lk,jt,0,0.1,0,24);j2.rotation.x=PI/2;cyl(0.05,0.05,0.4,lk,jt,0,0.34,0,16);const c2=cyl(0.102,0.102,0.03,jc,jt,0,0.1,0.09,24);c2.rotation.x=PI/2;}
-  /* the phone, off the loop, wired to the pose model */
-  const pa=-112*DEG,PR=4.35;const phG=grp(sc,PR*Math.sin(pa),0,PR*Math.cos(pa));cyl(0.42,0.45,0.08,plM,phG,0,0.04,0,36);
-  const ph=makePhone();ph.g.scale.setScalar(0.62);ph.g.position.set(0,0.62,0);ph.g.rotation.y=0.35;phG.add(ph.g);
-  const phLab=tag('<b>Caregiver phone</b>','lbl st');phLab.element.tabIndex=0;phLab.element.setAttribute('role','button');phLab.position.set(0,1.2,0);phG.add(phLab);phLab.element.addEventListener('click',()=>{pin=6;pinT=7;});
-  const PHS={ok:{time:'9:41',t:'All clear',c:'#2fbf8f',l:['Living room','Followed by the arm']},fall:{time:'9:41',t:'Fall detected',c:'#ff6a4d',l:['Living room','On the floor'],b:['Acknowledge']}};let phS='ok';ph.draw(PHS.ok);
-  const brCurve=new THREE.CatmullRomCurve3([st[1].g.position.clone().add(new V3(-0.3,0.5,-0.2)),new V3((st[1].g.position.x+phG.position.x)/2,1.5,(st[1].g.position.z+phG.position.z)/2),phG.position.clone().add(new V3(0.15,1.0,0.1))]);
+  /* 8 fall response + alert website, off the ring, fed by the fall check */
+  const pa=-27*DEG,PRr=4.05;const rG=grp(sc,PRr*Math.sin(pa),0,PRr*Math.cos(pa));cyl(0.5,0.53,0.08,plM,rG,0,0.04,0,36);
+  const lap=makeLaptop(env);lap.g.scale.setScalar(0.85);lap.g.position.set(0,0.08,0);lap.g.rotation.y=0.45;rG.add(lap.g);lap.draw({fall:false,url:'localhost'});
+  const rLab=tag('<i>8</i><b>Response + alert</b>','lbl st');rLab.element.tabIndex=0;rLab.element.setAttribute('role','button');rLab.position.set(0,1.0,0);rG.add(rLab);
+  rLab.element.addEventListener('click',()=>show('resp'));rLab.element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show('resp');}});
+  const brCurve=new THREE.CatmullRomCurve3([st[3].g.position.clone().add(new V3(-0.1,0.95,0.1)),new V3((st[3].g.position.x+rG.position.x)/2,1.45,(st[3].g.position.z+rG.position.z)/2),rG.position.clone().add(new V3(0.05,0.62,-0.05))]);
   sc.add(new THREE.Mesh(new THREE.TubeGeometry(brCurve,60,0.014,8,false),new THREE.MeshBasicMaterial({color:CORAL,transparent:true,opacity:.4,depthWrite:false})));
   const brDot=sph(0.06,new THREE.MeshStandardMaterial({color:CORAL,emissive:CORAL,emissiveIntensity:2.2}),sc,0,0,0);brDot.visible=false;
-  /* the packet that runs the loop */
   const pk=sph(0.075,new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:2.4}),sc,0,0,0);
-  /* the robot in the middle, and the person it keeps in view */
+  /* the robot in the middle, the person it follows */
   const blk=M(0x15191d,{roughness:.5,metalness:.3});cyl(0.42,0.44,0.04,blk,sc,0,0.02,0,40);cyl(0.07,0.07,0.5,M(0x8a949c,{metalness:.7,roughness:.35}),sc,0,0.27,0,20);cyl(0.15,0.15,0.04,blk,sc,0,0.54,0,24);
   const AY=0.56,S=1.45;const arm=makeURArm(env);arm.root.position.y=AY;arm.root.scale.setScalar(S);sc.add(arm.root);
   const cone=new THREE.Mesh(new THREE.ConeGeometry(1,1,24,1,true),new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:dark?.12:.1,depthWrite:false,side:THREE.DoubleSide}));sc.add(cone);
   const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0x1d1a18});sc.add(per.root);
-  const PR2=4.0;const P={a:70*DEG,dir:1,ph:0,fall:0,fallen:false,t:0,gait:1};
-  const tgt=new V3(0.2,0.55,0.1);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.5;v.controls.maxPolarAngle=1.25;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
-  v.onResize=(w,h)=>{const a=w/h,k=a<1?Math.max(1,1.3/a):Math.max(1,1.9/a);v.camera.position.copy(tgt).add(new V3(0,5.3,9.4).multiplyScalar(k));v.controls.update();};v.fit();
-  let yaw=0,aimY=1.1,errX=0,errY=0,cmd=0,phase=0;const _t=new V3(),_c=new V3(),_e=new V3(),_q=new V3();
-  showInfo(0);
+  const PR2=3.85;const P={a:75*DEG,dir:1,ph:0,fall:0,fallen:false,t:0};
+  const tgt=new V3(0.45,0.35,0.75);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.45;v.controls.maxPolarAngle=1.25;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
+  v.onResize=(w,h)=>{const a=w/h,k=Math.max(0.9,1.55/a);v.camera.position.copy(tgt).add(new V3(0,6.3,8.0).multiplyScalar(k));v.controls.update();};v.fit();
+  /* code panel */
+  const ORDER=SNIPS.map(s=>s.key),cF=$('#cFile'),cT=$('#cTitle'),cX=$('#cText'),cC=$('#cChips'),cCode=$('#cCode');
+  function show(k){sel=k;const s=SNIPS.find(z=>z.key===k);if(!s)return;
+    cF.textContent=s.file;cT.textContent=s.title;cX.textContent=s.text;cC.innerHTML=s.chips.map(c=>`<span>${c}</span>`).join('');cCode.innerHTML=hlPy(s.code);cCode.parentElement.scrollTop=0;
+    st.forEach(z=>z.lab.element.classList.toggle('sel',z.key===k));rLab.element.classList.toggle('sel',k==='resp');}
+  $('#cPrev').addEventListener('click',()=>show(ORDER[(ORDER.indexOf(sel)-1+ORDER.length)%ORDER.length]));
+  $('#cNext').addEventListener('click',()=>show(ORDER[(ORDER.indexOf(sel)+1)%ORDER.length]));
+  /* tap a block in 3D */
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),cvs=v.renderer.domElement;let dn=null;
+  cvs.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];});
+  cvs.addEventListener('pointerup',e=>{if(!dn)return;const mv=Math.hypot(e.clientX-dn[0],e.clientY-dn[1]);dn=null;if(mv>6)return;
+    const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,v.renderCam||v.camera);
+    let best=null,bd=1e9;[...st.map(z=>[z.g,z.key]),[rG,'resp']].forEach(([g,k])=>{const h=ray.intersectObject(g,true)[0];if(h&&h.distance<bd){bd=h.distance;best=k;}});if(best)show(best);});
+  show('main');
+  let yaw=0,aimY=1.1,errX=0,errY=0,cmd=0,phase=0,lapS=false;const _t=new V3(),_c=new V3(),_e=new V3(),_q=new V3();
   v.update=(dt,t)=>{
     const k=reduce?0:1;
-    /* person: walks an arc in front, falls now and then, gets up */
     P.t+=dt;
     if(!P.fallen&&P.t>11&&k){P.fallen=true;P.t=0;}
-    if(P.fallen&&P.t>4){P.fallen=false;P.t=0;}
+    if(P.fallen&&P.t>4.5){P.fallen=false;P.t=0;}
     P.fall=clamp(P.fall+(P.fallen?dt/0.9:-dt/1.2),0,1);
-    if(!P.fallen&&P.fall<0.02&&k){P.a+=P.dir*dt*0.3;if(P.a>122*DEG)P.dir=-1;if(P.a<48*DEG)P.dir=1;P.ph+=dt*0.3*PR2*5.4;}
-    const px=PR2*Math.sin(P.a),pz=PR2*Math.cos(P.a);per.root.position.set(px,0,pz);per.root.rotation.y=lerpAngle(P.a+P.dir*PI/2,P.a,clamp(P.fall*3,0,1));
+    if(!P.fallen&&P.fall<0.02&&k){P.a+=P.dir*dt*0.3;if(P.a>118*DEG)P.dir=-1;if(P.a<58*DEG)P.dir=1;P.ph+=dt*0.3*PR2*5.4;}
+    per.root.position.set(PR2*Math.sin(P.a),0,PR2*Math.cos(P.a));per.root.rotation.y=P.a+P.dir*PI/2;
     let pose=mixPose(PSTAND,personWalk(P.ph),(P.fall<0.02&&k)?1:0);
     if(P.fall>0){const a=clamp(P.fall/0.35,0,1),b=clamp((P.fall-0.35)/0.65,0,1);pose=b>0?mixPose(STUMBLE,PRONE,ease(b)):mixPose(pose,STUMBLE,ease(a));}
     applyPerson(per,pose);
-    /* the loop: off-center error, then a capped turn */
+    /* follow: capped turn toward the torso */
     per.spine.getWorldPosition(_t);
     const want=Math.atan2(-_t.z,_t.x);errX=((want-yaw+PI)%(2*PI)+2*PI)%(2*PI)-PI;
-    cmd=clamp(errX*2.2,-0.9,0.9);if(Math.abs(errX)<0.02)cmd=0;yaw+=cmd*dt;arm.yaw.rotation.y=yaw;
-    const ty=_t.y+0.1*(1-P.fall);errY=ty-aimY;aimY+=clamp(errY*2.2,-0.8,0.8)*dt;
+    cmd=clamp(errX*2.0,-0.6,0.6);if(Math.abs(errX)<0.02)cmd=0;yaw+=cmd*dt;arm.yaw.rotation.y=yaw;
+    const ty=_t.y+0.1*(1-P.fall);errY=ty-aimY;aimY+=clamp(errY*2.0,-0.6,0.6)*dt;
     const u=Math.hypot(_t.x,_t.z)/S,vv=(aimY-AY)/S-0.23,low=clamp((1.05-aimY)/0.8,0,1),a1=lerp(-0.22,-0.75,low),a2=lerp(-1.2,-0.9,low);
     const eu=-0.42*Math.sin(a1),ev=0.42*Math.cos(a1),wu=eu-0.38*Math.sin(a1+a2),wv=ev+0.38*Math.cos(a1+a2);
     arm.sh.rotation.z=a1;arm.el.rotation.z=a2;arm.wr.rotation.z=Math.atan2(-(u-wu),vv-wv)-a1-a2;
-    /* view cone from the wrist camera to the person */
     arm.root.updateMatrixWorld(true);arm.wr.localToWorld(_c.set(0,0.14,0));arm.wr.localToWorld(_e.set(0,1.14,0));_e.sub(_c).normalize();
     const L=_c.distanceTo(_t)*1.02;cone.scale.set(0.2*L,L,0.2*L);cone.position.copy(_c).addScaledVector(_e,L/2);cone.quaternion.setFromUnitVectors(UP,_q.copy(_e).negate());
-    /* station 4 and 5 show the live numbers */
     const ex=clamp(errX*0.9,-0.32,0.32),ey=clamp(errY*0.4,-0.2,0.2);dot.position.set(ex,ey,0.02);
     if(Math.hypot(ex,ey)>0.02){arrow.visible=true;orient(arrow,new V3(ex,ey,0.02),new V3(0,0,0.02));}else arrow.visible=false;
-    needle.rotation.z=-cmd/0.9*PI*0.33;jt.rotation.y+=cmd*dt*3;
-    /* the packet goes round; the station it passes lights up */
-    phase=(phase+dt*k/4.2)%1;const pa2=TH[0]+phase*2*PI;pk.position.set(R*Math.sin(pa2),0.08+0.04*Math.sin(t*8),R*Math.cos(pa2));
-    let on=-1;st.forEach((s,i)=>{const d=Math.abs(((pa2-s.a+PI)%(2*PI)+2*PI)%(2*PI)-PI);const a=d<16*DEG;s.hl.visible=a;s.lab.element.classList.toggle('on',a||pin===i);if(a)on=i;});
+    needle.rotation.z=-cmd/0.6*PI*0.33;jt.rotation.y+=cmd*dt*3;
+    /* state machine lights */
+    const sIdx=P.fall>0.6?2:(P.fall>0.03&&P.fallen?1:0);SM.forEach((m,i)=>{m.emissiveIntensity=i===sIdx?1.3:0.08;m.opacity=i===sIdx?1:0.4;});
+    /* packet around the ring */
+    phase=(phase+dt*k/4.6)%1;const pa2=TH[0]+phase*2*PI;pk.position.set(R*Math.sin(pa2),0.08+0.04*Math.sin(t*8),R*Math.cos(pa2));
+    let on=-1;st.forEach((s,i)=>{const d=Math.abs(((pa2-s.a+PI)%(2*PI)+2*PI)%(2*PI)-PI);const a=d<14*DEG;s.hl.visible=a||s.key===sel;s.lab.element.classList.toggle('on',a);if(a)on=i;});
     nodeM.emissiveIntensity=on===1?1.4:0.15;if(st[0].ir)st[0].ir.emissiveIntensity=on===0?1.6:0.5;
     nodeM.color.setHex(P.fall>0.6?0xff6a4d:0x9fb8ad);nodeM.emissive.setHex(P.fall>0.6?CORAL:GREEN);
-    /* fall: coral dot to the phone */
-    const fp=P.fallen?clamp(P.t/1.2,0,1):0;brDot.visible=P.fallen&&fp<1;if(brDot.visible)brDot.position.copy(brCurve.getPoint(fp));
-    const want2=P.fallen&&fp>=1?'fall':'ok';if(want2!==phS){phS=want2;ph.draw(PHS[want2]);}
-    phLab.element.classList.toggle('on',pin===6||phS==='fall');
-    if(pin>=0){pinT-=dt;if(pinT<=0)pin=-1;}
-    showInfo(pin>=0?pin:(phS==='fall'?6:(on>=0?on:Math.max(0,shown))));
+    /* fall: coral dot to the alert website */
+    const fp=P.fallen?clamp((P.t-0.6)/1.2,0,1):0;brDot.visible=P.fallen&&P.t>0.6&&fp<1;if(brDot.visible)brDot.position.copy(brCurve.getPoint(fp));
+    const lw=P.fallen&&fp>=1;if(lw!==lapS){lapS=lw;lap.draw({fall:lw});}
+    rLab.element.classList.toggle('on',lw);
   };
 }
-function initClips(){
-  const row=$('#clips');
-  if(row){const step=()=>row.querySelector('figure').getBoundingClientRect().width+14;
-    const upd=()=>{const pv=document.querySelector('.cnav.prev'),nx=document.querySelector('.cnav.next');if(!pv)return;pv.disabled=row.scrollLeft<8;nx.disabled=row.scrollLeft+row.clientWidth>=row.scrollWidth-8;};
-    document.querySelectorAll('.cnav').forEach(b=>b.addEventListener('click',()=>row.scrollBy({left:+b.dataset.d*step(),behavior:reduce?'auto':'smooth'})));
-    row.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();}
-  document.querySelectorAll('.clips video').forEach(vd=>{
-    if(reduce){vd.controls=true;vd.preload='none';vd.src=vd.dataset.src;return;}
-    new IntersectionObserver(es=>{if(es[0].isIntersecting){if(!vd.src)vd.src=vd.dataset.src;const p=vd.play();if(p&&p.catch)p.catch(()=>{});}else if(vd.src)vd.pause();},{rootMargin:'160px'}).observe(vd);
-  });
+/* ================= SYNCED ROOM + ROBOT VIEW ================= */
+function initSync(){
+  const root=$('#sync');if(!root)return;
+  const B='https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@6f87b558f005c1d0abadb3f3ccbfa0e97a1d524d/grace-media/';
+  const CH=[
+   {n:'I walk',room:'rv-walk'},
+   {n:'I fall',room:'rv-fall',f:1,ev:{t:1.9,html:'<b>FALL</b>events.csv · 16:30:44 · track #52 · rapid descent, down 1.6s'}},
+   {n:'I get up',room:'rv-getup',ev:{t:5.7,html:'<b class="ok">RECOVERED</b>events.csv · 16:31:00 · track #52 · upright again'}},
+   {n:'I sit down',solo:'rv-sit'},
+   {n:'I walk up close',solo:'rv-close'}];
+  const vR=$('#svRoom'),vB=$('#svRobot'),bar=$('#svBar'),evl=$('#evLine'),chaps=$('#chaps');
+  chaps.innerHTML=CH.map((c,i)=>`<button class="chap${c.f?' f':''}" role="tab" type="button" data-k="${i}" aria-selected="false"><i>${i+1}</i>${c.n}</button>`).join('');
+  let k=0,vis=false,shown=false,ready=0,need=1,gen=0,loaded=false;
+  const play=()=>{if(reduce||ready<need)return;const p=[vB.play()];if(CH[k].room)p.push(vR.play());p.forEach(x=>x&&x.catch&&x.catch(()=>{}));};
+  /* both clips wait until they can play, then start together; drift is fixed by nudging speed, not by seeking */
+  function load(i){k=i;shown=false;evl.innerHTML='';loaded=true;const my=++gen;
+    chaps.querySelectorAll('.chap').forEach(b=>b.setAttribute('aria-selected',+b.dataset.k===i?'true':'false'));
+    const c=CH[i],rb=c.room||c.solo;root.classList.toggle('solo',!c.room);
+    vB.pause();vR.pause();ready=0;need=c.room?2:1;vR.playbackRate=1;
+    const ok=()=>{if(my!==gen)return;if(++ready===need){vB.currentTime=0;if(c.room)vR.currentTime=0;if(vis)play();}};
+    vB.preload='auto';vB.poster=B+rb+'-robot.jpg';vB.src=B+rb+'-robot.mp4';vB.addEventListener('canplay',ok,{once:true});
+    if(c.room){vR.preload='auto';vR.poster=B+c.room+'-room.jpg';vR.src=B+c.room+'-room.mp4';vR.addEventListener('canplay',ok,{once:true});}
+    else{vR.removeAttribute('src');vR.removeAttribute('poster');vR.load();}
+    bar.style.width='0';}
+  vB.addEventListener('timeupdate',()=>{const c=CH[k];
+    if(c.room&&vR.readyState>=2&&!vR.paused){const d=vB.currentTime-vR.currentTime;if(Math.abs(d)>0.6&&!vR.seeking)vR.currentTime=vB.currentTime;else vR.playbackRate=clamp(1+d*0.8,0.8,1.25);}
+    bar.style.width=(vB.currentTime/(vB.duration||1)*100)+'%';
+    if(c.ev&&!shown&&vB.currentTime>=c.ev.t){shown=true;evl.innerHTML=c.ev.html;}});
+  vB.addEventListener('waiting',()=>{if(CH[k].room)vR.pause();});
+  vB.addEventListener('playing',()=>{if(CH[k].room&&vis){const p=vR.play();if(p&&p.catch)p.catch(()=>{});}});
+  vB.addEventListener('ended',()=>load((k+1)%CH.length));
+  chaps.addEventListener('click',e=>{const b=e.target.closest('.chap');if(b)load(+b.dataset.k);});
+  if(reduce){vB.controls=true;}
+  new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis){if(!loaded)load(0);else play();}else{vB.pause();vR.pause();}},{threshold:.2}).observe(root);
+  chaps.querySelector('.chap').setAttribute('aria-selected','true');vB.poster=B+'rv-walk-robot.jpg';vR.poster=B+'rv-walk-room.jpg';
 }
 
 function initMap(){
@@ -2020,5 +2105,5 @@ function initCards(){
   document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('.tilt');document.querySelectorAll('.tilt').forEach(c=>{if(c!==el)c.style.transform='';});if(!el)return;const r=el.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-0.5,y=(e.clientY-r.top)/r.height-0.5;const s=el.classList.contains('wc')?8:3;el.style.transform=`perspective(900px) rotateX(${(-y*s).toFixed(2)}deg) rotateY(${(x*s).toFixed(2)}deg)`;});
 }
 
-for(const f of[initEquip,initSim,initBuild,initLoop,initFollow,initClips,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
+for(const f of[initEquip,initSim,initBuild,initArch,initFollow,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
 requestAnimationFrame(loop);
