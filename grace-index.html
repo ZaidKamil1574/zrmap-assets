@@ -226,7 +226,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 }
 @media(prefers-reduced-motion:reduce){.wc,.card3d,.stage{transition:none}}
 /* fall monitor: GIFs and the 3D build */
-.gifs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.gifs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .gifs figure{margin:0;background:var(--panel);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .gifs img{display:block;width:100%;height:auto;aspect-ratio:560/317;background:#0b1014}
 .gifs video{display:block;width:100%;height:auto;aspect-ratio:560/317;background:#11161b;object-fit:cover}
@@ -432,8 +432,6 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
       <figcaption><b>2. From lying on the couch to the floor</b><span class="seq"><i style="--c:#d65bff">Sleeping</i>→<i style="--c:#ff3b30">Fall</i></span></figcaption></figure>
     <figure><video class="gv" data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@996df7f48ee60c21d85a28e1520a93cab69ed847/grace-media/gui-saved.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@996df7f48ee60c21d85a28e1520a93cab69ed847/grace-media/gui-saved.jpg" width="1120" height="632" muted loop playsinline preload="none" aria-label="Local dashboard: a person slides from the chair to the floor, the red FALL DETECTED banner updates, and a new fall event appears in the list with its snapshot and recording clip."></video>
       <figcaption><b>3. Local GUI: the fall saves itself</b><span class="seq"><i style="--c:#ff3b30">Fall</i>→<i style="--c:#ffd23f">New event</i>→<i style="--c:#39b7ff">Recording clip</i></span></figcaption></figure>
-    <figure><video class="gv" data-src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@996df7f48ee60c21d85a28e1520a93cab69ed847/grace-media/gui-ack.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@996df7f48ee60c21d85a28e1520a93cab69ed847/grace-media/gui-ack.jpg" width="1120" height="632" muted loop playsinline preload="none" aria-label="Local dashboard: the saved 10 second clip of the fall plays back in its event card, then Acknowledge is pressed and the card shows acknowledged 2026-12-05 19:18:13."></video>
-      <figcaption><b>4. Local GUI: replay, then Acknowledge</b><span class="seq"><i style="--c:#39b7ff">Replay</i>→<i style="--c:#3ddc84">Acknowledged</i></span></figcaption></figure>
   </div>
   <p class="note">Staged falls, recorded from the local dashboard at 127.0.0.1:8080. The arm was in dry-run here.</p>
 </div></section>
@@ -650,7 +648,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@3b365dc531684ea748c9a85119542082915cc191/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@aa30249f02a37dd44791a2d4b75ee45ef8bb93c3/grace-app.js"></script>
 
 
 </body></html>
