@@ -2021,13 +2021,13 @@ function initArch(){
 /* ================= SYNCED ROOM + ROBOT VIEW ================= */
 function initSync(){
   const root=$('#sync');if(!root)return;
-  const B='https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@6f87b558f005c1d0abadb3f3ccbfa0e97a1d524d/grace-media/';
+  const B='https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@5d6e11ff6f3da5984a91b24652841c91850dca8a/grace-media/';
   const CH=[
    {n:'I walk',room:'rv-walk'},
    {n:'I fall',room:'rv-fall',f:1,ev:{t:1.9,html:'<b>FALL</b>events.csv · 16:30:44 · track #52 · rapid descent, down 1.6s'}},
    {n:'I get up',room:'rv-getup',ev:{t:5.7,html:'<b class="ok">RECOVERED</b>events.csv · 16:31:00 · track #52 · upright again'}},
-   {n:'I sit down',solo:'rv-sit'},
-   {n:'I walk up close',solo:'rv-close'}];
+   {n:'I sit, then lie down',room:'rv-sit2',ev:{t:10.2,html:'<b>FALL</b>events.csv · 16:31:50 · track #62 · down for 8s (descent not seen)'}},
+   {n:'I walk up close',room:'rv-close2',ev:{t:1.2,html:'<b class="ok">RECOVERED</b>events.csv · 16:31:56 · track #62 · upright again'}}];
   const vR=$('#svRoom'),vB=$('#svRobot'),bar=$('#svBar'),evl=$('#evLine'),chaps=$('#chaps');
   chaps.innerHTML=CH.map((c,i)=>`<button class="chap${c.f?' f':''}" role="tab" type="button" data-k="${i}" aria-selected="false"><i>${i+1}</i>${c.n}</button>`).join('');
   let k=0,vis=false,shown=false,ready=0,need=1,gen=0,loaded=false;
