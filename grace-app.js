@@ -1886,6 +1886,130 @@ function initFollow(){
       boxEl.style.left=((x0+1)/2*100)+'%';boxEl.style.width=((x1-x0)/2*100)+'%';boxEl.style.top=((1-y1)/2*100)+'%';boxEl.style.height=((y1-y0)/2*100)+'%';}
   };
 }
+/* ================= NEXT: FOLLOW ON A UNITREE G1 (plan) ================= */
+const G1K={KEEP:1.5,DB:0.15,STOP:0.5,VX:0.5,VYAW:0.8,KX:0.8,KYAW:1.5,FACE:20*PI/180};
+const G1STEPS=[{"n": "Watch", "t": "Watch only", "x": "The head camera runs the same labels as the UR5e. The robot does not move yet.", "chips": ["no motion", "check heights with a tape"], "code": "# Same pose model and fall rules as the UR5e.\n# What changes is where the camera is: fixed in the head,\n# tilted with the body, so the IMU replaces hand-eye + arm joints.\nT_base_cam = body_tilt(imu_rpy) @ T_BODY_CAM      # head mount from the G1 model\ntorso = transform_point(T_base_cam, torso_cam)    # metres, z up\nprint(f\"torso {torso[2] - FLOOR_Z:.2f} m above the floor\")   # check with a tape"}, {"n": "Alert", "t": "Alert and speak", "x": "On a fall, the alert goes out first. Then the G1 speaks and its light turns red. Still no walking.", "chips": ["alert first", "TtsMaker", "LedControl"], "code": "from unitree_sdk2py.g1.audio.g1_audio_client import AudioClient\n\naudio = AudioClient()\naudio.SetTimeout(10.0)\naudio.Init()\n\ndef on_fall(ev):\n    notifier.on_event(ev)                  # alert first, before any step\n    audio.LedControl(255, 0, 0)\n    audio.TtsMaker(\"I see you fell. Help is on the way.\", 0)"}, {"n": "Turn", "t": "Turn toward them", "x": "The G1 turns in place to keep the person in the middle of its camera.", "chips": ["turning only", "max 0.8 rad/s"], "code": "x, y = torso                               # x forward, y left, metres\nbearing = math.atan2(y, x)                 # + means the person is to the left\nvyaw = max(-VYAW_MAX, min(VYAW_MAX, K_YAW * bearing))\nloco.Move(0.0, 0.0, vyaw)                  # turn in place, no steps"}, {"n": "Walk", "t": "Walk to 1.5 m", "x": "It walks only when facing the person and stops 1.5 m away. Anything closer than 0.5 m ahead means no forward step.", "chips": ["max 0.5 m/s", "keep 1.5 m", "LiDAR 0.5 m", "each Move lasts 1 s"], "code": "import math, sys, time\nfrom unitree_sdk2py.core.channel import ChannelFactoryInitialize\nfrom unitree_sdk2py.g1.loco.g1_loco_client import LocoClient\n\nKEEP_M, DEADBAND_M, STOP_M = 1.5, 0.15, 0.5\nVX_MAX, VYAW_MAX = 0.5, 0.8                # m/s, rad/s: a slow walk indoors\nK_X, K_YAW = 0.8, 1.5\nFACE = math.radians(20)\n\nChannelFactoryInitialize(0, sys.argv[1])\nloco = LocoClient()\nloco.SetTimeout(10.0)\nloco.Init()\n\ndef step(torso, ahead_m):\n    if torso is None:\n        loco.StopMove()                    # lost the person: stand still\n        return\n    x, y = torso\n    bearing = math.atan2(y, x)\n    dist = math.hypot(x, y)\n    vyaw = max(-VYAW_MAX, min(VYAW_MAX, K_YAW * bearing))\n    vx = 0.0\n    if abs(bearing) < FACE and dist > KEEP_M + DEADBAND_M and ahead_m > STOP_M:\n        vx = min(VX_MAX, K_X * (dist - KEEP_M))   # walk only when facing them\n    loco.Move(vx, 0.0, vyaw)               # lasts 1 s: a stalled loop stops the robot\n\nwhile True:\n    step(tracker.torso_xy(), lidar.ahead_m())     # same YOLO pose + depth as the UR5e\n    time.sleep(0.1)                               # 10 Hz"}];
+function initG1(){
+  const host=$('#g1Cv');if(!host)return;
+  const v=makeView(host,{env:true,fov:32});const sc=v.addLayer('main').scene;sc.environment=v.envTex;
+  v.controls.enabled=false;const cvs=v.renderer.domElement;cvs.style.touchAction='pan-y';cvs.style.cursor='grab';
+  const dark=isDark();
+  sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,0.95));
+  const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(3,8,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-6,right:6,top:5,bottom:-5});sc.add(key);
+  const floorM=M(dark?0x1b252c:0xece7df,{roughness:.9}),wallM=M(dark?0x222c33:0xf4f1ec,{roughness:.95}),rugM=M(dark?0x2b3a42:0xdcdfd8,{roughness:1}),fab=M(dark?0x34515f:0x8fb3c4,{roughness:.95}),wood=M(dark?0x5a4636:0xb48a62,{roughness:.7}),otto=M(dark?0x6b4f3a:0xc58f5e,{roughness:.9});
+  box(7.2,0.1,5.2,floorM,sc,0,-0.05,0);
+  box(7.2,2.5,0.1,wallM,sc,0,1.25,-2.65);box(0.1,2.5,5.2,wallM,sc,-3.65,1.25,0);
+  box(4.6,0.012,3.2,rugM,sc,0.4,0.006,0.4,0.02);
+  box(2.0,0.42,0.7,fab,sc,1.9,0.21,-2.2,0.06);box(2.0,0.45,0.18,fab,sc,1.9,0.6,-2.48,0.06);for(const s of[-1,1])box(0.18,0.6,0.7,fab,sc,1.9+0.95*s,0.3,-2.2,0.06);
+  box(0.6,0.05,0.6,wood,sc,-2.7,0.55,-2.2);for(const[x,z]of[[-2.95,-2.45],[-2.45,-2.45],[-2.95,-1.95],[-2.45,-1.95]])box(0.04,0.53,0.04,wood,sc,x,0.27,z);
+  /* an ottoman in the middle of the room: what the LiDAR has to catch */
+  const OB={x:-0.45,z:-0.5,r:0.34};box(0.62,0.42,0.62,otto,sc,OB.x,0.21,OB.z,0.08);
+  const obTag=tag('obstacle','lbl sm');obTag.position.set(OB.x,0.62,OB.z);sc.add(obTag);
+  /* the G1 */
+  const g1=makeG1(v.envTex);sc.add(g1.root);
+  const R={x:-2.5,z:1.45,yaw:1.9,vx:0,vyaw:0,ph:0,gait:0,ny:0,nk:0.05};
+  const coneL=2.6,coneG=new THREE.ConeGeometry(coneL*Math.tan(0.6),coneL,4,1,true);coneG.translate(0,-coneL/2,0);coneG.rotateX(-PI/2);coneG.rotateZ(PI/4);
+  const cone=new THREE.Mesh(coneG,new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:.09,depthWrite:false,side:THREE.DoubleSide}));
+  cone.position.set(0,0.12,0.09);cone.rotation.x=0.32;g1.head.add(cone);
+  const say=tag('I see you fell. Help is on the way.','lbl c');say.position.set(0,1.62,0);say.visible=false;g1.root.add(say);
+  const ledM=g1.glow;
+  /* LiDAR stop zone in front of the G1 */
+  const zoneG=grp(sc);const zoneM=new THREE.MeshBasicMaterial({color:AMBER,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});
+  const zone=new THREE.Mesh(new THREE.RingGeometry(0.22,0.22+G1K.STOP,32,1,-PI/2-0.46,0.92),zoneM);zone.rotation.x=-PI/2;zone.position.y=0.015;zoneG.add(zone);
+  /* the person, and the 1.5 m keep ring */
+  const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0x1d1a18});sc.add(per.root);
+  const ringM=new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false});
+  const ring=new THREE.Mesh(new THREE.RingGeometry(G1K.KEEP-0.025,G1K.KEEP+0.025,96),ringM);ring.rotation.x=-PI/2;ring.position.y=0.02;sc.add(ring);
+  const ringTag=tag('keep 1.5 m','lbl sm');sc.add(ringTag);
+  const fallRing=new THREE.Mesh(new THREE.RingGeometry(0.55,0.66,56),new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,side:THREE.DoubleSide,depthWrite:false}));fallRing.rotation.x=-PI/2;fallRing.position.y=0.025;fallRing.visible=false;sc.add(fallRing);
+  const fallTag=tag('Fall','lbl fall');fallTag.visible=false;sc.add(fallTag);
+  /* UI */
+  const stepsEl=$('#g1Steps'),readEl=$('#g1Read'),alertEl=$('#g1Alert'),fb=$('#g1Fall');
+  const tT=$('#g1T'),tX=$('#g1X'),tCh=$('#g1Chips'),tC=$('#g1C');
+  let mode=3;
+  stepsEl.innerHTML=G1STEPS.map((S,i)=>`<button class="tab" role="tab" type="button" data-m="${i}" aria-selected="${i===mode}"><i>${i+1}</i><span>${S.n}</span></button>`).join('');
+  const setMode=m=>{mode=m;stepsEl.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',+b.dataset.m===m?'true':'false'));
+    const S=G1STEPS[m];tT.textContent=`${m+1}. ${S.t}`;tX.textContent=S.x;tCh.innerHTML=S.chips.map(c=>`<span>${c}</span>`).join('');tC.innerHTML=hlPy(S.code);tC.parentElement.scrollTop=0;};
+  stepsEl.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;auto=false;idleT=0;setMode(+b.dataset.m);});
+  setMode(mode);
+  const P={pos:new V3(1.5,0,-0.6),tgt:new V3(1.5,0,-0.6),head:-2.3,th:-2.3,ph:0,gait:0,fall:0};
+  let fallen=false,dragging=false,auto=true,autoT=0,autoK=0,idleT=0,alertOn=false,alertT=0;
+  const setFall=f=>{fallen=f;fb.textContent=f?'Get up':'Fall';fb.setAttribute('aria-pressed',f?'true':'false');P.tgt.copy(P.pos);
+    if(f){/* fall away from the ottoman or the robot, whichever is closer */
+      const a1=Math.hypot(P.pos.x-OB.x,P.pos.z-OB.z),a2=Math.hypot(P.pos.x-R.x,P.pos.z-R.z),cx=a1<a2?OB.x:R.x,cz=a1<a2?OB.z:R.z;
+      if(Math.min(a1,a2)<2.0){const dx=P.pos.x-cx,dz=P.pos.z-cz,d=Math.hypot(dx,dz)||1;P.th=Math.atan2(-dz/d,dx/d);}}};
+  fb.addEventListener('click',()=>{auto=false;idleT=0;setFall(!fallen);});
+  const push=(q,cx,cz,rr)=>{const dx=q.x-cx,dz=q.z-cz,d=Math.hypot(dx,dz);if(d<rr){q.x=cx+dx/(d||1)*rr;q.z=cz+dz/(d||1)*rr;}};
+  const bounds=q=>{q.x=clamp(q.x,-3.2,3.2);q.z=clamp(q.z,-1.55,2.3);if(q.x>0.7&&q.z<-1.55)q.z=-1.55;push(q,OB.x,OB.z,OB.r+0.3);q.y=0;return q;};
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),fpl=new THREE.Plane(new V3(0,1,0),0),hit=new V3();
+  const floorAt=e=>{const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,v.camera);return ray.ray.intersectPlane(fpl,hit)?hit:null;};
+  cvs.addEventListener('pointerdown',e=>{const h=floorAt(e);if(!h)return;dragging=true;auto=false;idleT=0;if(fallen)setFall(false);P.tgt.copy(bounds(h.clone()));cvs.style.cursor='grabbing';});
+  cvs.addEventListener('pointermove',e=>{if(!dragging)return;const h=floorAt(e);if(h)P.tgt.copy(bounds(h.clone()));});
+  const end=()=>{dragging=false;cvs.style.cursor='grab';};
+  ['pointerup','pointercancel','pointerleave'].forEach(n=>cvs.addEventListener(n,end));
+  const WAY=[[1.5,-0.6],[2.5,1.7],[0.6,-1.3],[1.1,1.9],[-1.3,-1.3],[2.6,0.1],[-0.6,1.9]];
+  const tgt=new V3(-0.1,0.6,0.25);
+  v.onResize=(w,h)=>{const a=w/h,k=a<1?Math.max(1,1.25/a):Math.max(1,1.6/a);v.camera.position.copy(tgt).add(new V3(1.9,3.6,6.0).multiplyScalar(k));v.camera.lookAt(tgt);};v.fit();
+  const _t=new V3();let readT=0;
+  v.update=(dt,t)=>{
+    /* a short demo plays until someone touches it, and again after 14 s idle */
+    if(!auto){idleT+=dt;if(idleT>14&&!dragging){auto=true;autoT=0;}}
+    if(auto&&!reduce){autoT+=dt;if(!fallen){if(autoT>5.2){autoT=0;autoK++;if(autoK%4===3)setFall(true);else{const w=WAY[autoK%WAY.length];P.tgt.set(w[0],0,w[1]);}}}else if(autoT>7){autoT=0;autoK++;setFall(false);}}
+    /* the person walks (slowly) */
+    let moving=false;
+    P.fall=clamp(P.fall+(fallen?dt/1.0:-dt/1.3),0,1);
+    if(!fallen&&P.fall<0.02){const dx=P.tgt.x-P.pos.x,dz=P.tgt.z-P.pos.z,d=Math.hypot(dx,dz);if(d>0.05){const st=Math.min(d,0.8*dt);P.pos.x+=dx/d*st;P.pos.z+=dz/d*st;P.ph+=st*6;P.th=Math.atan2(dx,dz);moving=true;}}
+    push(P.pos,OB.x,OB.z,OB.r+0.3);push(P.pos,R.x,R.z,0.5);
+    P.gait+=((moving?1:0)-P.gait)*(1-Math.exp(-dt*8));P.head=lerpAngle(P.head,P.th,1-Math.exp(-dt*6));
+    let pose=mixPose(PSTAND,personWalk(reduce?0:P.ph),P.gait);
+    if(P.fall>0){const a=clamp(P.fall/0.35,0,1),b=clamp((P.fall-0.35)/0.65,0,1);pose=b>0?mixPose(STUMBLE,SIDE,ease(b)):mixPose(pose,STUMBLE,ease(a));}
+    applyPerson(per,pose);per.root.position.copy(P.pos);per.root.rotation.y=P.head;
+    per.root.updateMatrixWorld(true);per.spine.getWorldPosition(_t);
+    /* where the person is, in the G1's own frame: x forward, y left */
+    const sy=Math.sin(R.yaw),cy=Math.cos(R.yaw);
+    const dx=_t.x-R.x,dz=_t.z-R.z,xf=dx*sy+dz*cy,yl=dx*cy-dz*sy;
+    const dist=Math.hypot(xf,yl),bear=Math.atan2(yl,xf),seen=Math.abs(bear)<1.7&&dist<6.5;
+    /* LiDAR: nearest thing straight ahead (the ottoman) */
+    const ox=OB.x-R.x,oz=OB.z-R.z,oxf=ox*sy+oz*cy,oyl=ox*cy-oz*sy;
+    const ahead=(oxf>0&&Math.abs(oyl)<OB.r+0.28)?Math.max(0,oxf-OB.r-0.22):9;
+    /* the same controller as the code on the right */
+    let vx=0,vyaw=0,stop=false;
+    if(mode>=2){
+      if(!seen)stop=true;
+      else{vyaw=clamp(G1K.KYAW*bear,-G1K.VYAW,G1K.VYAW);
+        if(mode>=3&&Math.abs(bear)<G1K.FACE&&dist>G1K.KEEP+G1K.DB&&ahead>G1K.STOP)vx=Math.min(G1K.VX,G1K.KX*(dist-G1K.KEEP));}
+    }
+    const kk=1-Math.exp(-dt*4);R.vx+=(vx-R.vx)*kk;R.vyaw+=(vyaw-R.vyaw)*kk;
+    R.yaw+=R.vyaw*dt;R.x+=Math.sin(R.yaw)*R.vx*dt;R.z+=Math.cos(R.yaw)*R.vx*dt;
+    R.x=clamp(R.x,-3.2,3.2);R.z=clamp(R.z,-1.5,2.3);{const q={x:R.x,z:R.z};push(q,OB.x,OB.z,OB.r+0.24);R.x=q.x;R.z=q.z;}
+    const gaitT=clamp(Math.abs(R.vx)/0.3+Math.abs(R.vyaw)/1.0,0,1);R.gait+=(gaitT-R.gait)*(1-Math.exp(-dt*6));
+    R.ph+=dt*(2.2+4.5*Math.abs(R.vx))*(R.gait>0.02?1:0);
+    R.ny=lerpAngle(R.ny,clamp(bear,-0.9,0.9),1-Math.exp(-dt*5));R.nk=lerp(R.nk,P.fall>0.5?0.38:0.05,1-Math.exp(-dt*3));
+    applyG1(g1,Object.assign({},GSTAND,{ny:R.ny,nk:R.nk}),reduce?0:R.ph,R.gait);
+    g1.root.position.set(R.x,0,R.z);g1.root.rotation.y=R.yaw;
+    zoneG.position.set(R.x,0,R.z);zoneG.rotation.y=R.yaw;zoneG.visible=mode>=3;
+    const blocked=mode>=3&&ahead<=G1K.STOP&&seen;zoneM.color.setHex(blocked?0xff3b30:AMBER);zoneM.opacity=blocked?0.6:0.3;
+    ring.visible=ringTag.visible=mode>=3;ring.position.x=P.pos.x;ring.position.z=P.pos.z;ringTag.position.set(P.pos.x+G1K.KEEP*0.71,0.05,P.pos.z+G1K.KEEP*0.71);
+    /* fall: alert first, then speak */
+    const isFall=P.fall>0.7;
+    if(isFall!==alertOn){alertOn=isFall;alertT=0;}
+    alertT+=dt;
+    const alerting=isFall&&mode>=1;alertEl.classList.toggle('on',alerting);
+    say.visible=alerting&&alertT>0.8;ledM.color.setHex(alerting?0xff3b30:GREEN);ledM.emissive.setHex(alerting?0xff3b30:GREEN);
+    fallRing.visible=fallTag.visible=isFall;if(isFall){fallRing.position.x=P.pos.x;fallRing.position.z=P.pos.z;fallRing.material.opacity=0.5+0.4*Math.sin(t*6);fallTag.position.set(P.pos.x,0.75,P.pos.z);}
+    /* readout, a few times a second */
+    readT-=dt;if(readT<=0){readT=0.15;
+      const deg=Math.round(Math.abs(bear)*180/PI),side=bear>=0?'left':'right';
+      let line,cls='';
+      if(mode<2)line='Watch only: no Move() sent';
+      else if(!seen){line='StopMove(): person not in view';cls='stop';}
+      else{const f2=x=>(Math.abs(x)<0.005?0:x).toFixed(2);line=`Move(${f2(vx)}, 0.00, ${f2(vyaw)})`;
+        if(blocked){line+=` · ${ahead.toFixed(1)} m to obstacle, no step`;cls='stop';}
+        else if(mode>=3&&dist<=G1K.KEEP+G1K.DB)line+=' · at 1.5 m';
+        else if(mode>=3&&Math.abs(bear)>=G1K.FACE)line+=' · turning first';}
+      readEl.innerHTML=`<b>Person ${dist.toFixed(1)} m · ${deg}° ${side}</b><code class="${cls}">${line}</code>`;}
+  };
+}
 /* ================= HOW IT WORKS: built from the fall_response code ================= */
 const SNIPS=[{"key": "main", "file": "main.py", "title": "The main loop", "text": "One frame through the whole pipeline: camera pose, pose model, fall logic, follow target, events.", "chips": ["camera rate", "q quit · r reset · x stop · f simulate fall"], "code": "bgr, depth_m, t = pkt\npose = camera_pose.at(t)\n...\nevents, tracks = detector.update(bgr, depth_m, source.intrinsics, t,\n                                 T_base_cam=pose.T_base_cam, use_T=True, paused=paused)\n\nif follower is not None:\n    st = follower.update(t, tracks, camera_pose.history.latest(), responder.active_track,\n                         frozen=pose.moving)\n    responder.follow(st.q_target, st.q_rate, st.t_target)\n\nfor ev in events:\n    ...\n    record_event(ev, bgr, events_dir)\n    responder.submit(ev)"}, {"key": "cam", "file": "camera.py", "title": "Camera frame", "text": "The Orbbec Gemini 335Lg sends color and depth. Depth is aligned to the color image and turned into meters.", "chips": ["1280x720 color", "30 fps", "depth 0.25 to 8 m"], "code": "self.pipeline.start(config)\n# Software depth-to-color alignment: depth pixels line up with color pixels, so the\n# color camera intrinsics are the ones to use for deprojection.\nself.align = ob.AlignFilter(align_to_stream=ob.OBStreamType.COLOR_STREAM)\n...\nframes = self.pipeline.wait_for_frames(timeout_ms)\n...\naligned = self.align.process(frames)\n...\nraw = np.frombuffer(depth.get_data(), dtype=np.uint16).reshape(dh, dw)\ndepth_m = raw.astype(np.float32) * (depth.get_depth_scale() / 1000.0)  # scale is mm per unit\ndepth_m[(depth_m < self.depth_min_m) | (depth_m > self.depth_max_m)] = 0.0"}, {"key": "pose", "file": "pose_detector.py", "title": "Pose model and tracking", "text": "YOLO11n-pose runs as a TensorRT engine with ByteTrack, so each person keeps an id. Each id gets its own fall state machine.", "chips": ["YOLO11n-pose", "TensorRT FP16", "ByteTrack", "17 keypoints"], "code": "res = self.model.track(bgr, **self.track_kwargs)[0]\n...\nfor i in range(len(xyxy)):\n    tid = int(ids[i])\n    kc = None if kconf is None else kconf[i]\n    obs = compute_observation(t, xyxy[i], kxy[i], kc, depth_m, intr, T, self.cfg)\n    trk = self.tracks.get(tid)\n    if trk is None:\n        trk = self.tracks[tid] = TrackFallLogic(tid, self.cfg)\n    trk.keypoints = (kxy[i], kc)\n    if paused:\n        trk.hold(obs)\n    else:\n        events.extend(trk.update(obs))"}, {"key": "torso", "file": "fall_logic.py · camera_pose.py", "title": "Torso in 3D", "text": "Shoulders and hips get their depth and move into the robot base frame. The camera pose comes from the live joint angles.", "chips": ["base frame", "torso height", "torso angle"], "code": "# camera_pose.py: the camera rides on the arm\nhit = self.history.lookup(t - self.latency_s)\n...\nq, speed = hit\nmoving = self.pause_speed > 0 and speed > self.pause_speed\nreturn PoseAtFrame(self.fk(q, self.model) @ self.cal.T, moving)\n\n# fall_logic.py: compute_observation()\nfor i in TORSO:\n    if ok(i):\n        u, v = float(kp_xy[i][0]), float(kp_xy[i][1])\n        z = sample_depth(depth_m, u, v)\n        if z > 0:\n            pts[i] = deproject(intr, u, v, z)\n...\nbase = {i: transform_point(T_base_cam, p) for i, p in pts.items()}\ncenter = np.mean(list(base.values()), axis=0)\nobs.position_base = center\nobs.torso_height_m = float(center[2] - cfg.floor_z_in_base_m)"}, {"key": "fall", "file": "fall_logic.py", "title": "Fall state machine", "text": "A fast drop and then staying down is a fall. Getting straight back up is a stumble. Upright for 2 s is a recovery.", "chips": ["drop 0.40 m in 1 s", "down: < 0.55 m or > 60°", "confirm 1.5 s", "lying 8 s", "recover 2 s"], "code": "if self.state == State.UPRIGHT:\n    if down and t - self._last_descent_t <= c.descent_grace_s:\n        self.state = State.FALLING\n        self._falling_since = t\n    elif down and c.prolonged_down_s > 0 and t - self._down_since >= c.prolonged_down_s:\n        events.append(self._declare_fall(o, f\"down for {c.prolonged_down_s:.0f}s (descent not seen)\"))\n\nelif self.state == State.FALLING:\n    if down and t - self._falling_since >= c.confirm_down_s:\n        events.append(self._declare_fall(o, f\"rapid descent, down {t - self._falling_since:.1f}s\"))\n    elif not down and t - self._not_down_since >= c.cancel_falling_s:\n        self.state = State.UPRIGHT  # got straight back up: stumble, not a fall"}, {"key": "follow", "file": "follower.py · robot_interface.py", "title": "Follow controller", "text": "Smooth the person, skip moves under 3 cm, place the camera on their bearing aimed at the torso, and solve IK near the current joints.", "chips": ["smoothing 0.4 s", "deadband 3 cm", "camera 0.45 m out, 0.60 m up", "hold if closer than 1.5 m"], "code": "p = np.asarray(trk.last_obs.position_base, dtype=float)\n...\n    a = 1.0 - math.exp(-dt / max(self.cfg.smoothing_s, 1e-3))\n    self._pos += a * (p - self._pos)\n\nif self._aim is not None and np.linalg.norm(self._pos - self._aim) < self.cfg.deadband_m:\n    ...\n    return self._status(\"on target\")\n\naction = self.policy.decide(self._pos)\n...\nq = ik_near(pose_to_matrix(action.pose), q_now, self.model)   # seed with the real arm: same configuration\n\n# robot_interface.py: look_at_pose()\ncam = np.array([self.cam_radius * math.cos(az), self.cam_radius * math.sin(az), self.cam_height])\nT_base_cam = np.eye(4)\nT_base_cam[:3, :3] = look_at_rotation(cam, person_base)\nT_base_cam[:3, 3] = cam\nreturn T_base_cam @ np.linalg.inv(self.T_flange_cam), cam"}, {"key": "servo", "file": "follower.py · robot_interface.py", "title": "Servo at 500 Hz", "text": "Robot control runs in its own process. Every 2 ms it steps toward the target with capped speed and acceleration, then sends servoJ.", "chips": ["servoJ 500 Hz", "speed ≤ 0.2 rad/s", "accel ≤ 0.4 rad/s²", "feed-forward"], "code": "# JointServo.step(): speed- and acceleration-limited\nerr = np.asarray(target, dtype=float) - self.q\nff = np.zeros(6) if target_rate is None else np.asarray(target_rate, dtype=float)\nv_des = np.clip(ff + self.gain * err, -self.vmax, self.vmax)\n...\ndv = np.clip(v_des - self.v, -self.amax * dt, self.amax * dt)\nself.v = self.v + dv\nself.q = self.q + self.v * dt\n\n# _follow_loop(): one servoJ per control period\nt0 = self.rc.initPeriod()\n...\nq = servo.step(q_t + rate * ahead, min(elapsed, dt), rate)\n...\nif not self.rc.servoJ(list(map(float, q)), 0.0, 0.0, dt, c.servo_lookahead_s, c.servo_gain):\n    log.error(\"servoJ refused; stopping follow\")\n    break\nself.rc.waitPeriod(t0)"}, {"key": "arm", "file": "camera_pose.py", "title": "UR5e and joint feedback", "text": "The arm moves, so the camera moves. Joint angles come back over RTDE at 125 Hz, and fall checks pause while the arm turns fast.", "chips": ["RTDE 125 Hz", "latency 30 ms", "pause above 0.3 rad/s"], "code": "q, qd = self._rr.getActualQ(), self._rr.getActualQd()\nt = time.monotonic()\nif len(q) == 6:\n    self.history.add(t, q, qd)\n    self.connected = True"}, {"key": "resp", "file": "robot_interface.py · main.py", "title": "Fall response and alerts", "text": "On a fall, the follower locks onto the fallen person. Each FALL and RECOVERED is saved as a snapshot and a line in events.csv, ready for the alert website.", "chips": ["RESPONDING: following fallen person", "events.csv", "snapshot .jpg"], "code": "action = self.policy.decide(ev.position_base)\nlog.warning(\"FALL track %s -> %s (%s)\", ev.track_id, action.kind.upper(), action.reason)\nif self.follow_enabled and action.kind == \"look_at\":\n    # The follower already aims the camera; lock it onto the fallen person instead of a moveJ.\n    self._last_action = action\n    self._active_track = ev.track_id\n    self._last_response_t = now\n    self._active.set()\n    self.status = f\"RESPONDING: following fallen person #{ev.track_id} - {action.reason}\"\n    return\n\n# main.py: record_event()\nimg_path = events_dir / f\"{stamp}_{ev.kind.lower()}_id{ev.track_id}.jpg\"\ncv2.imwrite(str(img_path), img)\n...\nwr.writerow([stamp, ev.kind, ev.track_id, ev.reason, pos, img_path.name])"}];
 const PYKW=new Set('def class return if elif else for in while not and or is None True False import from as with try except finally break continue pass lambda raise yield'.split(' '));
@@ -2108,5 +2232,5 @@ function initCards(){
   document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('.tilt');document.querySelectorAll('.tilt').forEach(c=>{if(c!==el)c.style.transform='';});if(!el)return;const r=el.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-0.5,y=(e.clientY-r.top)/r.height-0.5;const s=el.classList.contains('wc')?8:3;el.style.transform=`perspective(900px) rotateX(${(-y*s).toFixed(2)}deg) rotateY(${(x*s).toFixed(2)}deg)`;});
 }
 
-for(const f of[initEquip,initSim,initBuild,initArch,initFollow,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
+for(const f of[initEquip,initSim,initBuild,initArch,initFollow,initG1,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
 requestAnimationFrame(loop);
