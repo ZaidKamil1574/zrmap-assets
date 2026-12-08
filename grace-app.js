@@ -32,15 +32,31 @@ function orient(m,a,b){_d.subVectors(b,a);const L=_d.length();m.position.copy(a)
 function mixPose(a,b,t){const o={};for(const k in a)o[k]=a[k];for(const k in b)o[k]=lerp(a[k]??0,b[k],t);for(const k in a)if(!(k in b))o[k]=lerp(a[k],0,t);return o;}
 
 const views=[];
+/* One WebGL context for the whole page. Browsers cap live contexts (about 16), and past the cap the
+   oldest view goes blank, so every view draws through this renderer into its own 2D canvas. */
+const DPR=Math.min(window.devicePixelRatio||1,2);let GL=null,GLenv=null,GLw=0,GLh=0;
+function sharedGL(){if(GL)return GL;GL=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});GL.setPixelRatio(1);GL.setClearColor(0x000000,0);
+  GL.shadowMap.enabled=true;GL.shadowMap.type=THREE.PCFSoftShadowMap;GL.toneMapping=THREE.ACESFilmicToneMapping;GL.localClippingEnabled=true;return GL;}
+function sharedEnv(){if(!GLenv){const pm=new THREE.PMREMGenerator(sharedGL());GLenv=pm.fromScene(new RoomEnvironment(),0.04).texture;pm.dispose();}return GLenv;}
+function viewRenderer(o){
+  const gl=sharedGL(),cvs=document.createElement('canvas'),ctx=cvs.getContext('2d'),exp=o.exposure||1;
+  const fit=(W,H)=>{if(W>GLw||H>GLh){GLw=Math.max(GLw,W);GLh=Math.max(GLh,H);gl.setSize(GLw,GLh,false);}};
+  const R={domElement:cvs,shadowMap:gl.shadowMap,w:1,h:1,vp:null,cc:[0x000000,0],
+    get localClippingEnabled(){return gl.localClippingEnabled;},set localClippingEnabled(x){gl.localClippingEnabled=x;},
+    setPixelRatio(){},setClearColor(c,a=1){R.cc=[c,a];},clear(){},setScissorTest(){},setScissor(){},
+    setViewport(x,y,w,h){R.vp=(x<=0&&y<=0&&w>=R.w&&h>=R.h)?null:{x,y,w,h};},
+    setSize(w,h){R.w=w;R.h=h;const W=Math.max(1,Math.round(w*DPR)),H=Math.max(1,Math.round(h*DPR));if(cvs.width!==W)cvs.width=W;if(cvs.height!==H)cvs.height=H;},
+    render(scene,cam){const W=cvs.width,H=cvs.height,v=R.vp;gl.toneMappingExposure=exp;
+      if(!v){fit(W,H);gl.setClearColor(0x000000,0);gl.setViewport(0,0,W,H);gl.setScissor(0,0,W,H);gl.setScissorTest(true);gl.render(scene,cam);ctx.clearRect(0,0,W,H);ctx.drawImage(gl.domElement,0,GLh-H,W,H,0,0,W,H);return;}
+      const iw=Math.max(1,Math.round(v.w*DPR)),ih=Math.max(1,Math.round(v.h*DPR)),ix=Math.round(v.x*DPR),iy=Math.round(v.y*DPR);fit(iw,ih);
+      gl.setClearColor(R.cc[0],R.cc[1]);gl.setViewport(0,0,iw,ih);gl.setScissor(0,0,iw,ih);gl.setScissorTest(true);gl.render(scene,cam);gl.setClearColor(0x000000,0);
+      ctx.drawImage(gl.domElement,0,GLh-ih,iw,ih,ix,H-iy-ih,iw,ih);}};
+  return R;
+}
 function makeView(host,o={}){
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-  renderer.setClearColor(0x000000,0);
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=o.exposure||1;
+  const renderer=viewRenderer(o);
   host.appendChild(renderer.domElement);
-  let envTex=null;
-  if(o.env){const pm=new THREE.PMREMGenerator(renderer);envTex=pm.fromScene(new RoomEnvironment(),0.04).texture;pm.dispose();}
+  const envTex=o.env?sharedEnv():null;
   const camera=new THREE.PerspectiveCamera(o.fov||35,1,0.05,300);
   const controls=new OrbitControls(camera,renderer.domElement);
   controls.enableDamping=true;controls.enableZoom=false;controls.enablePan=false;
@@ -2514,7 +2530,7 @@ function initNoriArch(){
   const CX=-0.95,CZ=1.15;
   box(10.6,0.08,7.2,M(dark?0x1a2329:0xe4ebe8,{roughness:.9}),sc,CX,-0.04,CZ,0.03);
   const POS={video:[-3,-1.3],pose:[0,-1.3],decide:[3,-1.3],driver:[3,1.3],sdk:[0,1.3],mock:[-3,1.3],tests:[1.6,3.5],sim:[-5.0,0],real:[-3.2,3.7]};
-  const NAMES={video:'Video',pose:'Pose model',decide:'Fall + follow',driver:'Driver',sdk:'nori-sdk',mock:'Mock A3',tests:'33 tests',sim:'Simulated camera',real:'Real A3 (next)'};
+  const NAMES={video:'Video in',pose:'Find the person',decide:'Decide',driver:'My driver',sdk:'Nori SDK',mock:'Nori mock robot',tests:'33 tests',sim:'Simulated camera',real:'Real A3 (next)'};
   const ORDER=['video','pose','decide','driver','sdk','mock','tests','sim','real'];
   const plM=M(dark?0x26323b:0xffffff,{roughness:.45}),ghM=new THREE.MeshStandardMaterial({color:dark?0x26323b:0xffffff,roughness:.5,transparent:true,opacity:.4});
   const metal=M(0x8a949c,{metalness:.7,roughness:.35}),actM=new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:1.2});
@@ -2610,10 +2626,32 @@ function initNoriArch(){
     const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,v.camera);
     let best=null,bd=1e9;for(const k of ORDER){const h=ray.intersectObject(st[k].g,true)[0];if(h&&h.distance<bd){bd=h.distance;best=k;}}if(best)show(best);});
   show('main');
+  /* how I built it: seven steps that light up the parts they touch */
+  const STEPS=[
+   {k:['mock','real'],c:'No Nori robot here, so the rule was: only Nori\'s mock robot, never a real one.',t:'1. Ground rules first',x:'A project rule file says no Nori robot is connected: use only the SDK\'s mock robot, and never connect to a real robot or to Nori\'s cloud.',ch:['mock only','no real robot','no cloud'],pl:'Allowed:  Nori\'s mock robot\nBlocked:  a real robot, cloud signaling,\n          --armed on hardware'},
+   {k:['sdk'],c:'Nori\'s SDK drives the base with two numbers, forward and turn, 20 times a second.',t:'2. Read Nori\'s SDK',x:'nori-sdk 1.1.0 from PyPI. Driving is a jog: forward and turn, each from -1 to 1. If commands stop for 150 ms the robot warns, and at 500 ms it stops.',ch:['nori-sdk 1.1.0','-1 to 1','150 / 500 ms'],key:'sdk'},
+   {k:['driver'],c:'My driver gives Nori the same move, stop and close that my Go2 code already uses.',t:'3. Write the driver',x:'nori_link.py turns my program\'s move, stop and close into Nori jog commands. Unarmed, it sends nothing. A command older than 0.5 s becomes a stop.',ch:['nori_link.py','unarmed: silent','0.5 s: stop'],key:'driver'},
+   {k:['tests','driver','sdk','mock'],c:'33 small automatic checks run the driver against the mock. All passed.',t:'4. 33 automatic tests',x:'Each test runs the driver against the mock robot and checks one thing: the format, the timing, stop and E-STOP, and stopping when the program closes or crashes.',ch:['33 / 33 passed','pytest'],key:'tests',act:'test'},
+   {k:['video','pose','decide'],c:'A phone video of a fall stands in for the camera. Same pose model, same fall rules.',t:'5. A video as the camera',x:'The mock has no camera, so a recorded fall goes through the same YOLO pose model and fall rules. Its decisions go to the mock robot.',ch:['813 frames','fall at 5.97 s','up at 17.0 s'],key:'video'},
+   {k:['sdk','mock'],c:'First run: a model download froze the sender, and the watchdog stopped the robot. Watch the ring.',t:'6. A bug the mock caught',x:'On the first run, downloading the model held up the resend for 9.8 s, so a real robot would have stopped. Loading the model first fixed it: worst gap 59 ms.',ch:['9.8 s stall','fixed: 59 ms'],key:'mock',act:'stall'},
+   {k:['sim','mock','video'],c:'The video cannot turn with the robot. A simulated camera fixes that: the turn settles in 1.3 s.',t:'7. A simulated camera',x:'sim_camera.py moves the person in each frame to where the robot\'s camera would see them after each move. Turning now re-centres the person.',ch:['--sim-camera','-758° to -53°','1.3 s'],key:'sim'}];
+  const sBtns=[...document.querySelectorAll('#nxSteps button[data-s]')],sPlay=$('#nxPlay'),cap=$('#nxCap');let sCur=-1,sPlaying=false,sT=0,stallT=0;
+  function step(i){sCur=i;const S=STEPS[i];sBtns.forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+    const base=S.key?NXS.find(z=>z.key===S.key):null;cF.textContent=base?base.file:'project rules';cT.textContent=S.t;cX.textContent=S.x;cC.innerHTML=S.ch.map(c=>`<span>${c}</span>`).join('');
+    if(base&&base.code)cCode.innerHTML=hlPy(base.code);else cCode.textContent=S.pl||(base&&base.plain)||'';cCode.parentElement.scrollTop=0;
+    for(const z of ORDER){const on=S.k.includes(z);st[z].hl.visible=on;st[z].lab.element.classList.toggle('sel',on);}
+    cap.textContent=S.c;cap.hidden=false;
+    if(S.act==='test')runTests();
+    if(S.act==='stall'&&!stalled){ui.stall.click();stallT=2.6;}}
+  sBtns.forEach(b=>b.addEventListener('click',()=>{sPlaying=false;sPlay.setAttribute('aria-pressed','false');sPlay.textContent='Play';step(+b.dataset.s);}));
+  sPlay.addEventListener('click',()=>{sPlaying=!sPlaying;sT=0;sPlay.setAttribute('aria-pressed',sPlaying);sPlay.textContent=sPlaying?'Pause':'Play';if(sPlaying)step(sCur>=6?0:sCur+1);});
+  const showStation=show;show=k=>{cap.hidden=true;sBtns.forEach(b=>b.setAttribute('aria-pressed','false'));showStation(k);};
   /* timers */
   let tG=0,tJ=0,tB=0,tX=0;
   v.update=(dt,t)=>{
     simT+=dt;
+    if(stallT>0){stallT-=dt;if(stallT<=0&&stalled)ui.stall.click();}
+    if(sPlaying){sT+=dt;if(sT>6){sT=0;if(sCur<6)step(sCur+1);else{sPlaying=false;sPlay.setAttribute('aria-pressed','false');sPlay.textContent='Play';}}}
     if((tG+=dt)>0.32){tG=0;send([C.vp,C.pd],'g',1.7,0.045,()=>send([C.dd],'a',1.7,0.04));}
     if(!stalled&&!drvStopped){tJ+=dt;while(tJ>=0.05){tJ-=0.05;send([C.ds,C.sm],'a',2.4,0.03,()=>{if(!latched)fed();});}}else tJ=0;
     if((tB+=dt)>0.5){tB=0;send([C.ms,C.sv],'b',1.3,0.035);}
@@ -2637,203 +2675,158 @@ function initNoriArch(){
   };
 }
 
-/* ---------- five questions, answered in 3D ---------- */
-const QA=[
- {q:'Nori or Unitree for fall response?',a:'Unitree first, because the fall response already runs on a Go2. Nori as a lab and development partner, with an add-on Jetson, once Nori confirms speed, camera specs and support.',
-  l:['Nori\'s computer is a Raspberry Pi 5, so vision needs an add-on Jetson.','The Go2 has a Jetson inside. The pose model runs at about 40 FPS with TensorRT, and the camera feed holds the full loop to about 6 FPS for now.','Wheels cannot tip over. Legs have to keep balancing next to a person.','Nori\'s mock robot let me test my driver before any hardware.']},
- {q:'What is the biggest risk in a home?',a:'The robot hurting the person it is there to help, by bumping into them or falling on them. So it keeps its distance, moves slowly, and the caregiver alert never depends on the robot.',
-  l:['It follows at 1.5 m, and stops about 1 m from someone on the floor.','E-STOP always works, and the robot stops if commands stop for 0.5 s.','The alert goes to a caregiver first, with a skeleton image and no face.','False alarms cost trust, so falls are confirmed over a second before the alert.']},
- {q:'What would you do in the first week with a new robot?',a:'Make it safe, measure it, then run our software on it, and hand over a short report on Friday. I did this with the Go2 and the Nori mock this week.',
-  l:['Day 1: SDK, start pose, E-STOP and dry run.','Day 2: camera feed, frame rate and latency.','Days 3 and 4: fall detection, then follow. Dry run first, then armed and slow.','Day 5: what works, the real numbers, and what we need from the maker.']},
- {q:'How would we train the robot?',a:'Two kinds of training. To see falls: real and simulated clips, labeled, then tested on clips the model has never seen. For arm tasks: demonstrations recorded by VR teleoperation.',
-  l:['Record real clips: falls, sitting, bending, lying in bed.','Simulate rare falls in many 3D rooms and lights.','Fine-tune, then test on unseen clips and count false alarms per day.','At MindHome my VR teleoperation data was used to train a robot on a fire extinguisher task.','In a home, every caregiver confirm or dismiss becomes a new label.']},
- {q:'Tell me about something that did not work.',a:'My first fall test caught only 2 of 10 falls. It confused sitting, bending and lying on a couch with falls.',
-  l:['I added a second YOLO detector for beds, couches and chairs.','The depth camera gives the person\'s height above the floor.','Lying on a bed became sleeping. Lying on the floor became a fall.','On clips it had never seen: 8 of 15 falls caught. False alarms are next.','The lesson: measure on real data early.']}
-];
-function qaBot(par,s=1){const r=grp(par);r.scale.setScalar(s);const w=M(0xf4f6f7,{roughness:.4}),k=M(0x22282e,{roughness:.5});
-  cyl(0.3,0.32,0.13,k,r,0,0.17,0,32);box(0.1,0.5,0.1,w,r,0,0.48,0,0.02);box(0.44,0.3,0.26,w,r,0,0.86,0,0.05);box(0.24,0.17,0.2,w,r,0,1.12,0,0.05);
-  box(0.17,0.06,0.02,new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:.8}),r,0,1.13,0.1,0.01);
-  for(const sd of[-1,1]){const a=cyl(0.037,0.037,0.4,w,r,0.27*sd,0.8,0.05,12);a.rotation.x=-0.2;}return r;}
-function initQA(){
-  const host=$('#qaCv');if(!host)return;
-  const v=makeView(host,{env:true,fov:30}),dark=isDark();
-  const floorM=M(dark?0x1a2329:0xe4ebe8,{roughness:.9});
-  const mk=n=>{const sc=v.addLayer(n).scene;sc.environment=v.envTex;sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,1));const k=new THREE.DirectionalLight(0xffffff,1.5);k.position.set(3,8,5);k.castShadow=true;k.shadow.mapSize.set(1024,1024);Object.assign(k.shadow.camera,{left:-5,right:5,top:5,bottom:-5});sc.add(k);
-    const f=cyl(3.6,3.7,0.08,floorM,sc,0,-0.04,0,80);f.castShadow=false;return sc;};
-  const lab=(sc,html,x,y,z,cls='lbl qal')=>{const t=tag(html,cls);t.position.set(x,y,z);sc.add(t);return t;};
-  const glow=c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.4});
-  const metal=M(0x8a949c,{metalness:.7,roughness:.35});
-  const jetson=(par,x,y,z,s=1)=>{const g=grp(par,x,y,z);g.scale.setScalar(s);box(0.24,0.02,0.3,M(0x1b2a33),g,0,0.01,0);const al=M(0xb8bec4,{metalness:.75,roughness:.3});box(0.16,0.03,0.22,al,g,0,0.035,0);for(let i=0;i<8;i++)box(0.16,0.05,0.008,al,g,0,0.07,-0.1+i*0.028);cyl(0.06,0.06,0.02,M(0x15191d),g,0,0.105,0,24);return g;};
-  const S=[];
-  /* Q1: Nori (wheels, Pi 5 + add-on Jetson) vs Go2 (legs, Jetson inside) */
-  {const sc=mk('q0');const nb=qaBot(sc,1.15);nb.position.set(-1.15,0,0);
-   box(0.14,0.03,0.1,M(0x2b9a5a),nb,0.12,0.25,0.22);const nj=jetson(nb,-0.02,0.24,-0.2,0.55);
-   lab(sc,'Raspberry Pi 5 inside',-1.15,0.15,0.75);lab(sc,'+ Jetson, add-on',-1.6,0.55,-0.5,'lbl qal g');lab(sc,'Wheels: cannot tip over',-1.15,1.75,0);
-   const go=grp(sc,1.15,0,0);go.rotation.y=-0.5;const gy=M(dark?0x9aa5a0:0x5b6066,{roughness:.45}),gk=M(0x1d2226,{roughness:.5});
-   const body=grp(go,0,0.42,0);box(0.66,0.17,0.27,gy,body,0,0,0,0.05);box(0.16,0.14,0.22,gk,body,0.38,0.0,0,0.04);sph(0.035,glow(0x4f8fd0),body,0.47,0.0,0);
-   const jc=box(0.2,0.03,0.16,glow(GREEN),body,-0.05,0.1,0);jc.material.emissiveIntensity=0.7;
-   const legs=[];for(const[x,z]of[[0.24,0.15],[0.24,-0.15],[-0.24,0.15],[-0.24,-0.15]]){const hip=grp(body,x,-0.03,z);const th=cyl(0.035,0.03,0.22,gy,hip,0,-0.1,0,12);th.rotation.z=0.5;const kn=grp(hip,-0.11*Math.sign(1),-0.19,0);const cf=cyl(0.022,0.018,0.24,gk,kn,0.06,-0.1,0,10);cf.rotation.z=-0.55;sph(0.03,gk,kn,0.12,-0.21,0);legs.push(hip);}
-   lab(sc,'Jetson inside: pose model about 40 FPS',1.15,1.05,0,'lbl qal g');lab(sc,'Legs: keeps balancing',1.15,0.0,0.75);
-   S.push({sc,t:[0,0.55,0],p:[0,2.3,6.3],up:(dt,t)=>{nb.rotation.y=0.6*Math.sin(t*0.5);body.position.y=0.42+0.012*Math.sin(t*9);legs.forEach((h,i)=>h.rotation.z=0.18*Math.sin(t*9+(i===0||i===3?0:PI)));}});}
-  /* Q2: distance rings, fall, alert */
-  {const sc=mk('q1');const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});sc.add(per.root);const bot=qaBot(sc,0.9);
-   const ringM=new THREE.MeshBasicMaterial({color:dark?0xeef2f4:0x101418,transparent:true,opacity:.4});const ring=new THREE.Mesh(new THREE.RingGeometry(1.48,1.52,96),ringM);ring.rotation.x=-PI/2;ring.position.y=0.01;sc.add(ring);
-   const rL=tag('1.5 m while following','lbl qal');sc.add(rL);
-   const phone=grp(sc,2.55,0.9,0.3);box(0.36,0.7,0.04,M(0x15191d,{roughness:.4}),phone,0,0,0,0.04);const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.31,0.6),new THREE.MeshBasicMaterial({color:0x2a3238}));scr.position.z=0.022;phone.add(scr);phone.rotation.y=-0.5;
-   const aL=lab(sc,'Caregiver alert: skeleton image, no face',2.55,1.45,0.3,'lbl qal r');
-   lab(sc,'E-STOP and a 0.5 s watchdog',0,1.9,-1.5);
-   const st={x:-1.4,dir:1,ph:0,t:0,fall:0,mode:'walk'},bp=new V3(-1.4,0,1.5);
-   S.push({sc,t:[0.3,0.3,0],p:[0.3,5.6,7.2],up:(dt)=>{st.t+=dt;
-     if(st.mode==='walk'){st.x+=st.dir*0.45*dt;st.ph+=dt*5.2;if(st.x>1.4)st.dir=-1;if(st.x<-1.4)st.dir=1;if(st.t>9){st.mode='fall';st.t=0;}}
-     else if(st.mode==='fall'&&st.t>5){st.mode='up';st.t=0;}else if(st.mode==='up'&&st.fall<=0.01){st.mode='walk';st.t=0;}
-     st.fall=clamp(st.fall+(st.mode==='fall'?dt/0.9:st.mode==='up'?-dt/1.2:0),0,1);
-     let pose=mixPose(PSTAND,personWalk(st.ph),st.mode==='walk'?1:0);if(st.fall>0){const a=clamp(st.fall/0.35,0,1),b=clamp((st.fall-0.35)/0.65,0,1);pose=b>0?mixPose(STUMBLE,PRONE,ease(b)):mixPose(pose,STUMBLE,ease(a));}
-     applyPerson(per,pose);per.root.position.set(st.x,0,-0.3);per.root.rotation.y=st.dir>0?PI/2:-PI/2;
-     const keep=st.fall>0.5?1.0:1.5,pp=new V3(st.x,0,-0.3),d=bp.clone().sub(pp);d.y=0;const L=d.length()||1;const want=pp.clone().addScaledVector(d,keep/L);bp.lerp(want,Math.min(1,dt*1.6));
-     bot.position.copy(bp);bot.rotation.y=Math.atan2(pp.x-bp.x,pp.z-bp.z);
-     const r=lerp(1.5,1.0,clamp(st.fall*2-1,0,1));ring.scale.setScalar(r/1.5);ring.position.set(st.x,0.01,-0.3);ringM.color.set(st.fall>0.5?0xff6a4d:(dark?0xeef2f4:0x101418));
-     rL.position.set(st.x,0.05,-0.3+r+0.12);rL.element.textContent=st.fall>0.5?'1.0 m after a fall':'1.5 m while following';
-     const on=st.fall>0.9;scr.material.color.set(on?0xff6a4d:0x2a3238);aL.visible=on;}});}
-  /* Q3: first week, day by day */
-  {const sc=mk('q2');const D=[[-2.0,0.7,'Day 1: safe start'],[-1.0,-0.2,'Day 2: camera, latency'],[0,-0.7,'Day 3: dry run'],[1.0,-0.2,'Day 4: armed, slow'],[2.0,0.7,'Day 5: report']];
-   const plM=M(dark?0x26323b:0xffffff,{roughness:.45}),hl=[];
-   D.forEach(([x,z,t],i)=>{const g=grp(sc,x,0,z);cyl(0.48,0.52,0.1,plM,g,0,0.05,0,40);const h=new THREE.Mesh(new THREE.TorusGeometry(0.52,0.025,8,60),glow(GREEN));h.rotation.x=PI/2;h.position.y=0.1;h.visible=false;g.add(h);hl.push(h);lab(sc,t,x,1.25,z);
-     if(i===0){box(0.3,0.18,0.3,M(0xf2c230),g,0,0.19,0,0.03);cyl(0.11,0.11,0.07,M(0xff3b30,{roughness:.4}),g,0,0.32,0,24);}
-     if(i===1){const c=grp(g,0,0.5,0);box(0.3,0.2,0.22,M(0x4f8fd0),c,0,0,0,0.04);const ln=cyl(0.07,0.08,0.1,M(0x15191d),c,0,0,0.15,20);ln.rotation.x=PI/2;cyl(0.02,0.02,0.4,metal,g,0,0.25,0,10);const sw=new THREE.Mesh(new THREE.TorusGeometry(0.12,0.02,8,30),M(0xb8bec4,{metalness:.7}));sw.position.set(0.3,0.3,0.1);g.add(sw);}
-     if(i===2||i===3){const b=qaBot(g,0.5);b.position.y=0.1;const r=new THREE.Mesh(new THREE.RingGeometry(0.4,0.43,48),new THREE.MeshBasicMaterial({color:i===2?0x9aa5a0:GREEN,transparent:true,opacity:.8}));r.rotation.x=-PI/2;r.position.y=0.11;g.add(r);}
-     if(i===4){for(let k=0;k<3;k++){const p=box(0.32,0.012,0.42,M(0xffffff,{roughness:.8}),g,0.02*k,0.12+k*0.014,0.02*k);p.rotation.y=0.08*k;}for(let k=0;k<5;k++)box(0.22,0.004,0.02,M(0x9aa5a0),g,0.04,0.16,-0.14+k*0.06);}});
-   const tok=sph(0.09,glow(GREEN),sc,0,0,0);
-   S.push({sc,t:[0,0.5,0],p:[0,5.0,7.6],up:(dt,t)=>{const u=(t/1.8)%5,i=Math.floor(u),f=u-i,j=(i+1)%5;const a=D[i],b=D[j],e=ease(clamp(f*1.6-0.6,0,1));
-     tok.position.set(lerp(a[0],b[0],e),1.0+0.35*Math.sin(e*PI),lerp(a[1],b[1],e));hl.forEach((h,k)=>h.visible=k===(e>0.5?j:i));}});}
-  /* Q4: training loop */
-  {const sc=mk('q3');const N=[['Record','real clips'],['Label','fall, sit, lie'],['Simulate','rare falls, many rooms'],['Train','fine-tune'],['Test','unseen clips'],['Deploy','caregiver feedback']];
-   const R=1.75,plM=M(dark?0x26323b:0xffffff,{roughness:.45});const pts=[];
-   N.forEach(([n,s],i)=>{const a=-PI/2+i*PI/3,x=R*Math.cos(a),z=R*Math.sin(a)+0.2;pts.push(new V3(x,0.2,z));const g=grp(sc,x,0,z);cyl(0.45,0.48,0.1,plM,g,0,0.05,0,40);lab(sc,`<b>${i+1}. ${n}</b> ${s}`,x,1.15,z);
-     if(i===0){cyl(0.02,0.02,0.4,metal,g,0,0.25,0,10);const c=grp(g,0,0.52,0);box(0.28,0.18,0.2,M(0x15191d),c,0,0,0,0.03);const ln=cyl(0.06,0.07,0.08,M(0x2a3238),c,0,0,0.13,20);ln.rotation.x=PI/2;sph(0.025,glow(0xff3b30),c,0.1,0.06,0.1);}
-     if(i===1){[GREEN,0xffb347,0x4f8fd0].forEach((c,k)=>{const t=box(0.3,0.16,0.02,M(c,{roughness:.5}),g,-0.12+k*0.12,0.3+k*0.12,0.0,0.02);t.rotation.z=-0.2+k*0.2;});}
-     if(i===2){box(0.6,0.02,0.6,M(dark?0x3a4650:0xdfe5e8),g,0,0.12,0);box(0.6,0.3,0.02,M(dark?0x3a4650:0xdfe5e8),g,0,0.27,-0.3);box(0.02,0.3,0.6,M(dark?0x3a4650:0xdfe5e8),g,-0.3,0.27,0);const mini=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});mini.root.scale.setScalar(0.28);mini.root.position.set(0.05,0.13,0.05);applyPerson(mini,PRONE);g.add(mini.root);}
-     if(i===3)jetson(g,0,0.1,0,1.3);
-     if(i===4){for(let k=0;k<9;k++){const ok=k!==4;box(0.12,0.03,0.12,glow(ok?GREEN:0xff6a4d),g,-0.15+(k%3)*0.15,0.14,-0.15+Math.floor(k/3)*0.15);}}
-     if(i===5){const b=qaBot(g,0.55);b.position.y=0.1;}});
-   const loop=new THREE.CatmullRomCurve3(pts,true);sc.add(new THREE.Mesh(new THREE.TubeGeometry(loop,120,0.02,8,true),new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:.45})));
-   const vr=grp(sc,-2.7,0,-1.6);cyl(0.42,0.45,0.1,plM,vr,0,0.05,0,40);box(0.4,0.2,0.22,M(0x22282e,{roughness:.4}),vr,0,0.55,0,0.06);for(const sd of[-1,1])cyl(0.06,0.06,0.02,M(0x4f8fd0),vr,0.1*sd,0.55,0.115,20).rotation.x=PI/2;cyl(0.02,0.02,0.38,metal,vr,0,0.25,0,10);
-   lab(sc,'<b>VR teleop</b> arm demos',-2.7,1.0,-1.6,'lbl qal g');
-   const t3=pts[3];const vc=new THREE.QuadraticBezierCurve3(new V3(-2.4,0.5,-1.3),new V3(-2.3,1.0,0.4),t3.clone().setY(0.4));sc.add(new THREE.Mesh(new THREE.TubeGeometry(vc,40,0.015,8,false),new THREE.MeshBasicMaterial({color:0x4f8fd0,transparent:true,opacity:.6})));
-   const dots=[];for(let i=0;i<8;i++)dots.push(sph(0.05,glow(i%4===3?0x4f8fd0:GREEN),sc,0,0,0));
-   S.push({sc,t:[-0.4,0.3,0.0],p:[-0.4,6.4,8.2],up:(dt,t)=>{dots.forEach((d,i)=>{if(i%4===3){d.position.copy(vc.getPointAt(((t*0.3)+i*0.1)%1));}else d.position.copy(loop.getPointAt(((t*0.06)+i/8)%1));});}});}
-  /* Q5: bed vs floor, before and after the fix */
-  {const sc=mk('q4');const bed=grp(sc,-1.0,0,-0.2);box(2.1,0.32,1.0,M(dark?0x5a4636:0xb49c7c,{roughness:.7}),bed,0,0.16,0,0.04);box(2.0,0.18,0.94,M(dark?0x3c4a56:0xe8edf0,{roughness:.9}),bed,0,0.41,0,0.06);box(0.5,0.1,0.6,M(0xffffff,{roughness:.9}),bed,-0.75,0.55,0,0.05);box(0.08,0.8,1.0,M(dark?0x5a4636:0xb49c7c),bed,-1.04,0.4,0,0.03);
-   const p1=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});sc.add(p1.root);applyPerson(p1,Object.assign({},PRONE,{oy:0.52}));p1.root.position.set(-1.9,0,-0.2);p1.root.rotation.y=PI/2;
-   const p2=makePerson({shirt:0x3c6db3,pants:0x2b3038,hair:0x2b2522});sc.add(p2.root);applyPerson(p2,PRONE);p2.root.position.set(0.55,0,0.7);p2.root.rotation.y=PI/2;
-   const cam=grp(sc,2.3,0,-1.2);cyl(0.02,0.02,1.6,metal,cam,0,0.8,0,10);const ch=grp(cam,0,1.65,0);ch.rotation.y=-2.2;ch.rotation.x=0.45;box(0.3,0.08,0.06,M(0x15191d),ch,0,0,0,0.02);
-   const fr=new THREE.Mesh(new THREE.ConeGeometry(1.7,3.6,4,1,true),new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:dark?.07:.06,depthWrite:false,side:THREE.DoubleSide}));fr.visible=false;
-   lab(sc,'Depth camera',2.3,1.95,-1.2);
-   const bar=(x,z,h)=>{const m=new THREE.MeshBasicMaterial({color:0x9aa5a0});const b=cyl(0.015,0.015,h,m,sc,x,h/2,z,8);return m;};
-   const b1=bar(-0.55,0.38,0.62),b2=bar(1.5,0.85,0.14);
-   const l1=lab(sc,'?',-0.55,0.95,0.38,'lbl qal'),l2=lab(sc,'?',1.5,0.5,0.85,'lbl qal'),sb=lab(sc,'',0,2.3,-0.8,'lbl qal sb');
-   S.push({sc,t:[0.2,0.5,0],p:[0.9,4.0,7.0],up:(dt,t)=>{const after=(t%8)>4;
-     l1.element.textContent=after?'Bed, about 0.6 m above the floor: sleeping':'Lying down: fall?';l2.element.textContent=after?'Floor, about 0.1 m: FALL':'Lying down: fall?';
-     l1.element.dataset.s=after?'ok':'';l2.element.dataset.s=after?'bad':'';b1.color.set(after?GREEN:0x9aa5a0);b2.color.set(after?0xff6a4d:0x9aa5a0);
-     sb.element.innerHTML=after?'<b>After the fix</b> 8 of 15 unseen falls caught':'<b>First try</b> 2 of 10 falls caught';}});}
-  /* picker */
-  const btns=[...document.querySelectorAll('#qaPick button')],qN=$('#qaN'),qQ=$('#qaQ'),qA=$('#qaA'),qL=$('#qaL');let cur=0;
-  const camTo=()=>{const s=S[cur],a=host.clientWidth/Math.max(1,host.clientHeight),k=Math.max(1,1.25/a);v.controls.target.set(...s.t);const off=new V3(...s.p).sub(new V3(...s.t)).multiplyScalar(k);v.camera.position.copy(v.controls.target).add(off);v.controls.update();};
-  const pick=i=>{cur=i;v.use('q'+i);btns.forEach((b,k)=>b.setAttribute('aria-pressed',k===i));const d=QA[i];qN.textContent=`Question ${i+1} of 5`;qQ.textContent=d.q;qA.textContent=d.a;qL.innerHTML=d.l.map(x=>`<li>${x}</li>`).join('');camTo();};
-  btns.forEach((b,i)=>b.addEventListener('click',()=>pick(i)));
-  v.controls.minPolarAngle=0.3;v.controls.maxPolarAngle=1.35;
-  v.onResize=()=>camTo();
-  v.update=(dt,t)=>{const s=S[cur];if(s&&s.up)s.up(reduce?0:dt,reduce?0:t);};
-  pick(0);v.fit();
-}
-
-/* ---------- plan: Nori A3 for Grace's fall response, as a 3D road ---------- */
-const PLAN=[
- {n:'Overview',t:'From the mock robot to one supervised pilot',a:'Grace\'s core (camera vision, fall rules, alerts, dashboard) runs on an add-on Jetson. My Nori driver turns its decisions into Nori SDK commands for the robot\'s Raspberry Pi 5. Adding another robot later means only a new driver.',
+/* ---------- Nori in the Grace platform: how it fits, use cases, roadmap (3D) ---------- */
+const PLAN={
+ plat:{n:'How it fits',t:'One Grace core, a small driver per robot',a:'Grace\'s care software runs once, on a Jetson: vision, fall rules, voice and alerts. Each robot plugs in through a small driver, so adding Nori means writing its driver, not rebuilding the care features.',
+  l:['Nori A3: driver written and tested on Nori\'s mock robot (33 tests).','Unitree Go2 and the UR5e arm: the same fall detection runs today.','Next robot: only a new driver, and it must pass the same safety tests.'],g:'Every driver: dry run by default, E-STOP always works.'},
+ fall:{n:'Use case 1',t:'Fall response',a:'The camera sees a fall, the caregiver is alerted first, and the A3 goes to the person and checks in.',
+  l:['Follows at 1.5 m while the person walks.','Confirms the fall over about a second, then alerts the caregiver with a skeleton image, no face.','Drives to about 1 m, lowers its lift to eye level, and asks if they are okay.'],g:'The alert never depends on the robot.'},
+ talk:{n:'Use case 2',t:'Companion and two-way voice',a:'The A3 has a microphone array and a speaker, so it can talk with the person: reminders, check-ins and simple conversation.',
+  l:['Microphone, then speech to text (for example Whisper).','A language model decides the reply, with the care plan as context.','Text to speech through the robot\'s speaker.','Anything worrying in the conversation goes to the caregiver.'],g:'To confirm: two-way audio is not in Nori\'s SDK yet. Ask when it lands, and whether speech runs on the robot or in the cloud.'},
+ tidy:{n:'Use case 3',t:'Clear trip hazards',a:'YOLO spots a box or other clutter on the floor, and the A3 picks it up and puts it by the wall before someone trips.',
+  l:['Detect: YOLO on the Jetson finds the object and checks it is on the floor.','Drive: turn, then go forward, stopping about half a metre away.','Pick and place: arm targets through the SDK, light items only (1.5 kg per arm).'],g:'To confirm: arm targets on the A3, and testing in dry run first, E-STOP in hand.'},
+ r0:{n:'Roadmap',t:'From the mock robot to one supervised pilot',a:'About 10 weeks, with a go or no-go gate after each phase. The timing is my estimate and depends on Nori\'s answers.',
   l:['Week 1: prove the software path, no hardware.','Weeks 2 and 3: one A3 in the lab, made safe and measured.','Weeks 4 to 6: the full fall response in lab scenarios.','Weeks 7 to 10: one supervised pilot.'],g:'A go or no-go gate after every phase.'},
- {n:'Phase 1 · Week 1',t:'Prove the software path, no hardware',a:'Most of this is already done: the driver runs on Nori\'s mock robot with the same fall detection as the Go2 and UR5e.',
+ r1:{n:'Phase 1 · Week 1',t:'Prove the software path, no hardware',a:'Most of this is already done: the driver runs on Nori\'s mock robot with the same fall detection as the Go2 and UR5e.',
   l:['Done: Nori driver on the mock, 33 tests passed.','Send Nori our questions: top speed, camera field of view, hardware E-STOP, power and Ethernet for a Jetson, offline mode, data ownership, two-way voice.','Generate training images in a simulated home: random lighting, furniture, clothes and camera heights.'],g:'Gate: Nori answers clearly and quickly enough to work with.'},
- {n:'Phase 2 · Weeks 2 and 3',t:'One A3 in the lab: make it safe and measure it',a:'Safety first, then the numbers the mock could not give us.',
+ r2:{n:'Phase 2 · Weeks 2 and 3',t:'One A3 in the lab: make it safe and measure it',a:'Safety first, then the numbers the mock could not give us.',
   l:['Start pose, E-STOP and dry run on day one, with a physical stop within reach.','Mount the Jetson on the rear deck, power it, cable it to the Pi.','Measure the real top speed, camera latency and field of view, and recalibrate distance.'],g:'Gate: real numbers recorded, and a hardware stop plan agreed with Nori.'},
- {n:'Phase 3 · Weeks 4 to 6',t:'The full fall response in the lab',a:'Staged falls onto a mattress, start to finish, and a count of every false alarm.',
+ r3:{n:'Phase 3 · Weeks 4 to 6',t:'The full fall response in the lab',a:'Staged falls onto a mattress, start to finish, and a count of every false alarm.',
   l:['Confirm the fall, alert the dashboard, drive to about 1 m, lower the lift, check in by voice once the SDK supports audio.','Follow at 1.5 m in a furnished room, with sitting, bending and lying-in-bed clips to count false alarms.','Track falls caught, false alarms per day, seconds to alert and seconds to reach the person.'],g:'Gate: safety score of 3 or more, and a false-alarm rate the care team accepts.'},
- {n:'Phase 4 · Weeks 7 to 10',t:'One supervised pilot',a:'One care-home room or a staff area, with staff present. The caregiver alert stays the main safety net, and the robot is the second.',
+ r4:{n:'Phase 4 · Weeks 7 to 10',t:'One supervised pilot',a:'One care-home room or a staff area, with staff present. The caregiver alert stays the main safety net, and the robot is the second.',
   l:['Weekly review of every alert.','Each caregiver confirm or dismiss becomes a new training label.','Report: what worked, the real numbers, what Nori must change.'],g:'Gate: go to more rooms, keep testing in the lab, or pause.'}
-];
+};
 function initPlan(){
   const host=$('#plCv');if(!host)return;
-  const v=makeView(host,{env:true,fov:30}),sc=v.addLayer('main').scene,dark=isDark();sc.environment=v.envTex;
-  sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,1));const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(3,9,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7});sc.add(key);
-  box(10.4,0.08,7.8,M(dark?0x1a2329:0xe4ebe8,{roughness:.9}),sc,0,-0.04,0.1,0.03);
+  const v=makeView(host,{env:true,fov:30}),dark=isDark(),env=v.envTex;
   const glow=c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.4});
-  const plM=M(dark?0x26323b:0xffffff,{roughness:.45}),metal=M(0x8a949c,{metalness:.7,roughness:.35});
-  const PP=[[-2.3,-1.6],[2.3,-1.6],[2.3,1.9],[-2.3,1.9]],GT=[[0,-1.6],[4.0,0.15],[0,1.9],[-4.3,1.9]];
-  /* road through the phases and gates */
-  const rp=[[-4.3,-1.6],PP[0],GT[0],PP[1],[3.7,-1.2],GT[1],[3.7,1.5],PP[2],GT[2],PP[3],GT[3]].map(([x,z])=>new V3(x,0.03,z));
-  const road=new THREE.CatmullRomCurve3(rp,false,'catmullrom',0.2);
-  const rm=new THREE.Mesh(new THREE.TubeGeometry(road,200,0.22,10,false),M(dark?0x2f3c45:0xd3dbd8,{roughness:.8}));rm.scale.y=0.12;rm.receiveShadow=true;sc.add(rm);
-  /* phase platforms */
-  const st=[];
-  PP.forEach(([x,z],i)=>{const g=grp(sc,x,0,z);cyl(1.05,1.1,0.12,plM,g,0,0.06,0,60);
-    const hl=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.03,8,80),glow(GREEN));hl.rotation.x=PI/2;hl.position.y=0.12;hl.visible=false;g.add(hl);
-    const lab=tag(`<i>${i+1}</i><b>${PLAN[i+1].n}</b>`,'lbl st');lab.element.tabIndex=0;lab.element.setAttribute('role','button');lab.element.setAttribute('aria-label','Show '+PLAN[i+1].n);lab.position.set(0,1.75,0);g.add(lab);
-    const go=()=>pick(i+1);lab.element.addEventListener('click',go);lab.element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
-    st.push({g,hl,lab});});
-  /* gates */
-  const gm=glow(AMBER);gm.emissiveIntensity=0.5;
-  GT.forEach(([x,z],i)=>{const g=grp(sc,x,0,z);g.rotation.y=(i===1)?0:PI/2;for(const s of[-1,1])cyl(0.04,0.04,0.95,gm,g,0,0.475,0.42*s,10);box(0.08,0.08,0.92,gm,g,0,0.95,0);
-    const t=tag(['Gate 1: Nori answers','Gate 2: numbers and a hardware stop','Gate 3: safety 3+, false alarms OK','Gate 4: expand, test more, or pause'][i],'lbl qal gate');t.position.set(0,1.25,0);g.add(t);});
-  /* phase 1: laptop + ghost mock robot + questions */
+  const plM=M(dark?0x26323b:0xffffff,{roughness:.45}),metal=M(0x8a949c,{metalness:.7,roughness:.35}),floorM=M(dark?0x1a2329:0xe4ebe8,{roughness:.9});
+  const mk=(n,w=10.4,d=7.8)=>{const sc=v.addLayer(n).scene;sc.environment=env;sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,1));const k=new THREE.DirectionalLight(0xffffff,1.5);k.position.set(3,9,6);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-7,right:7,top:7,bottom:-7});sc.add(k);
+    const f=box(w,0.08,d,floorM,sc,0,-0.04,0.1,0.03);f.castShadow=false;return sc;};
+  const lab=(p,html,x,y,z,cls='lbl qal')=>{const t=tag(html,cls);t.position.set(x,y,z);p.add(t);return t;};
+  /* a Nori-like robot with arms that can reach */
   const bot=(par,s,ghost)=>{const r=grp(par);r.scale.setScalar(s);const w=ghost?new THREE.MeshStandardMaterial({color:0xb8c2c8,transparent:true,opacity:.35}):M(0xf4f6f7,{roughness:.4}),k=ghost?w:M(0x22282e,{roughness:.5});
-    cyl(0.3,0.32,0.13,k,r,0,0.17,0,32);box(0.1,0.5,0.1,w,r,0,0.48,0,0.02);box(0.44,0.3,0.26,w,r,0,0.86,0,0.05);box(0.24,0.17,0.2,w,r,0,1.12,0,0.05);
-    box(0.17,0.06,0.02,ghost?w:glow(GREEN),r,0,1.13,0.1,0.01);for(const sd of[-1,1]){const a=cyl(0.037,0.037,0.4,w,r,0.27*sd,0.8,0.05,12);a.rotation.x=-0.2;}return r;};
-  const jet=(par,x,y,z)=>{const g=grp(par,x,y,z);box(0.2,0.02,0.24,M(0x1b2a33),g,0,0.01,0);const al=M(0xb8bec4,{metalness:.75,roughness:.3});for(let i=0;i<7;i++)box(0.13,0.05,0.008,al,g,0,0.05,-0.09+i*0.03);return g;};
-  {const g=st[0].g;const lap=makeLaptop(v.envTex);lap.g.scale.setScalar(0.7);lap.g.position.set(-0.35,0.12,0.2);lap.g.rotation.y=0.5;g.add(lap.g);lap.draw({fall:false,url:'nori mock: 33 passed'});
-   const gb=bot(g,0.75,true);gb.position.set(0.45,0.12,-0.25);
-   const q=grp(g,0.5,1.25,0.35);const cm=M(0xffffff,{roughness:.7});for(const[x,y,r]of[[-0.12,0,0.1],[0,0.05,0.13],[0.13,0,0.09]])sph(r,cm,q,x,y,0);st[0].q=q;}
-  /* phase 2: A3 + Jetson on its deck + E-STOP + measuring tape */
-  let p2bot;{const g=st[1].g;p2bot=bot(g,0.85);p2bot.position.set(0,0.12,0);jet(p2bot,0,0.24,-0.22);{const jl=tag('Jetson added','lbl qal g');jl.position.set(0,0.55,-0.3);p2bot.add(jl);}
-   const es=grp(g,0.7,0.12,0.45);box(0.22,0.14,0.22,M(0xf2c230),es,0,0.07,0,0.03);cyl(0.08,0.08,0.06,M(0xff3b30,{roughness:.4}),es,0,0.17,0,24);
-   for(let i=0;i<8;i++)box(0.1,0.006,0.05,M(i%2?0xf2c230:0x22282e),g,-0.75+i*0.1,0.125,0.7);}
-  /* phase 3: mattress, staged fall, robot comes to 1 m */
-  let p3={};{const g=st[2].g;box(1.0,0.14,0.7,M(0x4f8fd0,{roughness:.8}),g,-0.25,0.19,0.1,0.06);
-   const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});per.root.scale.setScalar(0.62);per.root.position.set(-0.55,0.12,0.1);per.root.rotation.y=PI/2;g.add(per.root);
-   const b=bot(g,0.62);b.position.set(0.75,0.12,-0.3);const ring=new THREE.Mesh(new THREE.RingGeometry(0.62,0.65,64),new THREE.MeshBasicMaterial({color:0xff6a4d,transparent:true,opacity:.7}));ring.rotation.x=-PI/2;ring.position.set(-0.25,0.13,0.1);g.add(ring);
-   p3={per,b,ring};}
-  /* phase 4: care room, caregiver phone, robot following */
-  let p4={};{const g=st[3].g;box(0.9,0.22,0.55,M(dark?0x5a4636:0xb49c7c,{roughness:.7}),g,-0.4,0.23,-0.45,0.03);box(0.86,0.1,0.5,M(0xe8edf0,{roughness:.9}),g,-0.4,0.39,-0.45,0.04);
-   const per=makePerson({shirt:0x3c6db3,pants:0x2b3038,hair:0xdadada});per.root.scale.setScalar(0.62);per.root.position.set(0.15,0.12,0.25);g.add(per.root);
-   const b=bot(g,0.6);b.position.set(0.75,0.12,-0.25);
-   const ph=grp(g,-0.75,0.75,0.45);box(0.22,0.42,0.03,M(0x15191d,{roughness:.4}),ph,0,0,0,0.03);const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.18,0.36),new THREE.MeshBasicMaterial({color:GREEN}));scr.position.z=0.017;ph.add(scr);ph.rotation.y=0.4;
-   p4={per,b,scr};}
-  const tok=sph(0.11,glow(GREEN),sc,0,0,0);
-  /* UI */
-  const btns=[...document.querySelectorAll('#plPick button[data-p]')],playB=$('#plPlay'),cN=$('#plN'),cT=$('#plT'),cA=$('#plA'),cL=$('#plL'),cG=$('#plG');
-  let cur=0,tw=null,playing=false,pt=0;const ctl=v.controls,cam=v.camera;
-  const view=i=>{const a=host.clientWidth/Math.max(1,host.clientHeight),k=Math.max(1,1.3/a);if(i===0){const t=new V3(-0.1,0.3,0.25);return{t,p:t.clone().add(new V3(0,8.4,10.8).multiplyScalar(k))};}
-    const[x,z]=PP[i-1],t=new V3(x,0.5,z);return{t,p:t.clone().add(new V3(0,2.6,4.2).multiplyScalar(k))};};
+    cyl(0.3,0.32,0.13,k,r,0,0.17,0,32);r.lift=grp(r,0,0,0);box(0.1,0.5,0.1,w,r,0,0.48,0,0.02);const top=grp(r,0,0,0);r.top=top;box(0.44,0.3,0.26,w,top,0,0.86,0,0.05);box(0.24,0.17,0.2,w,top,0,1.12,0,0.05);
+    box(0.17,0.06,0.02,ghost?w:glow(GREEN),top,0,1.13,0.1,0.01);r.arms=[-1,1].map(sd=>{const a=grp(top,0.27*sd,0.97,0.02);const c=cyl(0.037,0.037,0.42,w,a,0,-0.2,0,12);return a;});return r;};
+  const jet=(par,x,y,z,s=1)=>{const g=grp(par,x,y,z);g.scale.setScalar(s);box(0.24,0.02,0.3,M(0x1b2a33),g,0,0.01,0);const al=M(0xb8bec4,{metalness:.75,roughness:.3});for(let i=0;i<8;i++)box(0.16,0.05,0.008,al,g,0,0.05,-0.1+i*0.028);cyl(0.06,0.06,0.02,M(0x15191d),g,0,0.085,0,24);return g;};
+  const phone=(par,x,y,z)=>{const g=grp(par,x,y,z);box(0.3,0.58,0.04,M(0x15191d,{roughness:.4}),g,0,0,0,0.04);const s=new THREE.Mesh(new THREE.PlaneGeometry(0.25,0.5),new THREE.MeshBasicMaterial({color:GREEN}));s.position.z=0.022;g.add(s);g.scr=s;return g;};
+  const ring=(par,r,c,op=.7)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r-0.025,r+0.025,80),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op}));m.rotation.x=-PI/2;m.position.y=0.012;par.add(m);return m;};
+  const L={};
+  /* ---- how it fits: Grace core in the middle, robots on drivers around it ---- */
+  {const sc=mk('plat');const core=grp(sc,0,0,0.1);cyl(0.95,1.0,0.12,plM,core,0,0.06,0,60);
+   [[GREEN,'Vision'],[0xff6a4d,'Fall rules'],[0x4f8fd0,'Voice'],[AMBER,'Alerts']].forEach(([c,n],k)=>{box(0.9-k*0.08,0.12,0.6-k*0.05,M(c,{roughness:.45}),core,0,0.2+k*0.14,0,0.03);});
+   lab(core,'<b>Grace core</b> on a Jetson: vision, fall rules, voice, alerts',0,1.05,0,'lbl qal g');
+   const ph=phone(sc,0,0.55,2.2);ph.rotation.x=-0.2;lab(sc,'Caregiver app',0,1.0,2.2);
+   const RB=[['Nori A3','nori_link driver: tested on the mock',-2.9,1.2],['Unitree Go2','Go2 driver: runs today',2.9,1.2],['UR5e arm','UR5e driver: runs today',2.9,-1.6],['Next robot','only a new driver',-2.9,-1.6]];
+   const lines=[];
+   RB.forEach(([n,d,x,z],i)=>{const g=grp(sc,x,0,z);cyl(0.62,0.66,0.1,plM,g,0,0.05,0,48);
+     if(i===0){const b=bot(g,0.8);b.position.y=0.1;b.rotation.y=Math.atan2(-x,-z+0.1);}
+     if(i===1){const go=grp(g,0,0.1,0);go.rotation.y=Math.atan2(-x,-z);const gy=M(dark?0x9aa5a0:0x5b6066,{roughness:.45}),gk=M(0x1d2226,{roughness:.5});const body=grp(go,0,0.38,0);box(0.62,0.16,0.26,gy,body,0,0,0,0.05);box(0.15,0.13,0.21,gk,body,0,0,0.36,0.04);
+       for(const[a,b2]of[[0.15,0.22],[-0.15,0.22],[0.15,-0.22],[-0.15,-0.22]]){const t=cyl(0.03,0.025,0.36,gk,body,a,-0.2,b2,10);}}
+     if(i===2){const arm=makeURArm(env);arm.root.scale.setScalar(0.85);arm.root.position.y=0.1;g.add(arm.root);g.arm=arm;}
+     if(i===3){const b=bot(g,0.75,true);b.position.y=0.1;}
+     lab(g,`<b>${n}</b>`,0,(i===2)?1.35:1.25,0,'lbl qal');
+     const a=new V3(x,0.2,z),c=new V3(0,0.25,0.1),mid=a.clone().lerp(c,0.5);const cv=new THREE.LineCurve3(a.clone().lerp(c,0.18),c.clone().lerp(a,0.25));
+     sc.add(new THREE.Mesh(new THREE.TubeGeometry(cv,20,0.02,8,false),new THREE.MeshBasicMaterial({color:i===3?0x9aa5a0:GREEN,transparent:true,opacity:.5})));
+     const dg=grp(sc,mid.x,0.2,mid.z);box(0.36,0.1,0.26,M(i===3?0x9aa5a0:0x1b2328,{roughness:.5}),dg,0,0.05,0,0.02);box(0.26,0.012,0.04,glow(i===3?0x9aa5a0:GREEN),dg,0,0.106,0.06);
+     lab(dg,d,0,0.38,0,'lbl qal'+(i===3?'':' g'));lines.push(cv);});
+   const dots=[];for(let i=0;i<12;i++)dots.push(sph(0.045,glow(i%2?AMBER:GREEN),sc,0,0,0));
+   L.plat={sc,t:[0,0.4,0.2],o:[0,5.6,7.8],up:(dt,t)=>{dots.forEach((d,i)=>{const cv=lines[i%3],u=((t*0.35)+i*0.17)%1;d.position.copy(cv.getPointAt(i%2?u:1-u));});ph.scr.material.color.set(Math.sin(t*2)>0.8?0xff6a4d:GREEN);}};}
+  /* ---- use case 1: fall response ---- */
+  {const sc=mk('fall',8,6);const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});sc.add(per.root);const b=bot(sc,0.9);
+   const rg=ring(sc,1.5,dark?0xeef2f4:0x101418,.4);const rl=lab(sc,'1.5 m while following',0,0.05,0);
+   const ph=phone(sc,2.6,0.9,0.3);ph.rotation.y=-0.5;const al=lab(sc,'Caregiver alerted first',2.6,1.4,0.3,'lbl qal r');const say=lab(sc,'"Are you okay? I have alerted your caregiver."',0,1.5,0,'lbl qal g');
+   const S={x:-1.4,dir:1,ph:0,t:0,f:0,mode:'walk'},bp=new V3(-1.4,0,1.4);
+   L.fall={sc,t:[0.3,0.4,0],o:[0,4.4,6.2],up:(dt)=>{S.t+=dt;
+     if(S.mode==='walk'){S.x+=S.dir*0.45*dt;S.ph+=dt*5.2;if(S.x>1.3)S.dir=-1;if(S.x<-1.3)S.dir=1;if(S.t>8){S.mode='fall';S.t=0;}}else if(S.mode==='fall'&&S.t>6){S.mode='up';S.t=0;}else if(S.mode==='up'&&S.f<=0.01){S.mode='walk';S.t=0;}
+     S.f=clamp(S.f+(S.mode==='fall'?dt/0.9:S.mode==='up'?-dt/1.2:0),0,1);
+     let pose=mixPose(PSTAND,personWalk(S.ph),S.mode==='walk'?1:0);if(S.f>0){const a=clamp(S.f/0.35,0,1),c=clamp((S.f-0.35)/0.65,0,1);pose=c>0?mixPose(STUMBLE,PRONE,ease(c)):mixPose(pose,STUMBLE,ease(a));}
+     applyPerson(per,pose);per.root.position.set(S.x,0,-0.3);per.root.rotation.y=S.dir>0?PI/2:-PI/2;
+     const keep=S.f>0.5?1.0:1.5,pp=new V3(S.x,0,-0.3),d=bp.clone().sub(pp);d.y=0;const Ld=d.length()||1;bp.lerp(pp.clone().addScaledVector(d,keep/Ld),Math.min(1,dt*1.6));b.position.copy(bp);b.rotation.y=Math.atan2(pp.x-bp.x,pp.z-bp.z);
+     const low=S.mode==='fall'&&S.t>2.5;b.top.position.y=lerp(b.top.position.y,low?-0.25:0,Math.min(1,dt*2));
+     const r=lerp(1.5,1.0,clamp(S.f*2-1,0,1));rg.scale.setScalar(r/1.5);rg.position.set(S.x,0.012,-0.3);rg.material.color.set(S.f>0.5?0xff6a4d:(dark?0xeef2f4:0x101418));
+     rl.position.set(S.x,0.05,-0.3+r+0.12);rl.element.textContent=S.f>0.5?'1.0 m after a fall':'1.5 m while following';
+     const on=S.f>0.9;ph.scr.material.color.set(on?0xff6a4d:GREEN);al.visible=on;say.visible=low;say.position.set(bp.x,1.45,bp.z);}};}
+  /* ---- use case 2: companion and two-way voice ---- */
+  {const sc=mk('talk',7,5.4);const chair=grp(sc,-0.9,0,0);const wd=M(dark?0x5a4636:0xb49c7c,{roughness:.7});box(0.6,0.08,0.6,wd,chair,0,0.46,0,0.02);box(0.6,0.6,0.08,wd,chair,0,0.78,-0.28,0.02);for(const[a,c]of[[-0.26,-0.26],[0.26,-0.26],[-0.26,0.26],[0.26,0.26]])box(0.05,0.46,0.05,wd,chair,a,0.23,c);
+   const per=makePerson({shirt:0x3c6db3,pants:0x2b3038,hair:0xdadada});per.root.position.set(-0.9,0,0.02);per.root.rotation.y=PI/2;sc.add(per.root);
+   applyPerson(per,Object.assign({},PSTAND,{ground:0,py:0.55,lhx:-1.5,rhx:-1.5,lkx:1.5,rkx:1.5,lsx:-0.3,rsx:-0.3}));
+   const b=bot(sc,1.0);b.position.set(0.9,0,0.1);b.rotation.y=-PI/2;b.top.position.y=-0.18;
+   const waves=[];const wm=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.6,side:THREE.DoubleSide});
+   for(let i=0;i<3;i++){const w1=new THREE.Mesh(new THREE.TorusGeometry(0.12,0.008,6,40),wm(GREEN));w1.position.set(0.72,0.95,0.1);w1.rotation.y=PI/2;sc.add(w1);const w2=new THREE.Mesh(new THREE.TorusGeometry(0.12,0.008,6,40),wm(0x4f8fd0));w2.position.set(-0.62,1.15,0.02);w2.rotation.y=PI/2;sc.add(w2);waves.push([w1,w2]);}
+   const b1=lab(sc,'"Can you remind me about my pills?"',-0.9,1.55,0,'lbl qal');const b2=lab(sc,'"Yes, at 6 PM. I will tell you then."',0.9,1.45,0.1,'lbl qal g');
+   const steps=[['Mic array',-0.2,-1.3],['Speech to text',0.6,-1.3],['Language model',1.4,-1.3],['Text to speech',2.2,-1.3],['Speaker',3.0,-1.3]].map(([n,x,z])=>{const g=grp(sc,x-1.4,0,z);box(0.5,0.12,0.36,M(dark?0x26323b:0xffffff,{roughness:.45}),g,0,0.06,0,0.03);const t=lab(g,n,0,0.42,0,'lbl qal');return{g,t};});
+   lab(sc,'Two-way audio is not in Nori\'s SDK yet: ask Nori',0,0.25,1.6,'lbl qal r');
+   L.talk={sc,t:[0,0.6,0],o:[0.4,2.6,5.2],up:(dt,t)=>{const c=(t%6)/6,who=c<0.5?1:0;b1.visible=who===1;b2.visible=who===0;
+     waves.forEach(([w1,w2],i)=>{const u=((t*0.9)+i/3)%1;const w=who?w2:w1,o=who?w1:w2;w.visible=true;o.visible=false;w.scale.setScalar(1+u*2.2);w.material.opacity=0.6*(1-u);w.position.x=who?-0.62+u*0.25:0.72-u*0.25;});
+     const k=Math.floor(((t%6)/6)*5);steps.forEach((s,i)=>s.t.element.dataset.s=i===k?'ok':'');}};}
+  /* ---- use case 3: clear trip hazards ---- */
+  {const sc=mk('tidy',8,6);const wall=box(5.6,0.8,0.08,M(dark?0x222c33:0xf4f1ec,{roughness:.95}),sc,0,0.4,-1.9);
+   const bx=grp(sc,0.3,0,0.5);box(0.34,0.26,0.28,M(0xc79a5b,{roughness:.8}),bx,0,0.13,0,0.01);box(0.345,0.02,0.06,M(0xe2c48f),bx,0,0.265,0);
+   const det=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.46,0.38,0.4)),new THREE.LineBasicMaterial({color:GREEN}));det.position.set(0,0.19,0);bx.add(det);
+   const dl=lab(bx,'YOLO: box on the floor',0,0.6,0,'lbl qal g');
+   const b=bot(sc,0.95);const home=new V3(-2.0,0,1.2),spot=new V3(1.9,0,-1.45);b.position.copy(home);
+   const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});per.root.position.set(2.2,0,1.4);per.root.rotation.y=-2.3;sc.add(per.root);applyPerson(per,PSTAND);
+   lab(sc,'Walking path',1.2,0.05,1.0,'lbl qal');const path=new THREE.Mesh(new THREE.PlaneGeometry(4.2,0.5),new THREE.MeshBasicMaterial({color:AMBER,transparent:true,opacity:.18}));path.rotation.x=-PI/2;path.rotation.z=0.25;path.position.set(0.2,0.011,0.8);sc.add(path);
+   const cap=lab(sc,'',0,1.95,-0.4,'lbl qal sb');
+   const P0=new V3(0.3,0,0.5);
+   L.tidy={sc,t:[0,0.4,0],o:[0,4.0,6.0],up:(dt,t)=>{const c=t%13;let msg='';const reach=k=>{b.arms.forEach(a=>a.rotation.x=-k*1.1);};
+     const near=P0.clone().add(new V3(-0.62,0,0.1));
+     if(c<2){msg='1. Detect: YOLO finds a box in the walking path';b.position.copy(home);bx.position.copy(P0);reach(0);det.visible=Math.sin(t*8)>-0.3;dl.visible=true;}
+     else if(c<5){msg='2. Drive: turn, then stop about half a metre away';const u=ease((c-2)/3);b.position.lerpVectors(home,near,u);det.visible=true;dl.visible=true;}
+     else if(c<6.5){msg='3. Pick: arm targets through the SDK, under 1.5 kg per arm';b.position.copy(near);reach(ease((c-5)/1.5));dl.visible=false;det.visible=false;}
+     else if(c<9.5){msg='4. Carry it to the wall';const u=ease((c-6.5)/3);const p=near.clone().lerp(spot.clone().add(new V3(-0.62,0,0.25)),u);b.position.copy(p);reach(1);bx.position.set(p.x+0.55,0.32,p.z-0.08);}
+     else if(c<10.5){msg='5. Put it down, out of the way';reach(1-ease((c-9.5)/1));const p=b.position;bx.position.set(p.x+0.55,0.32*(1-ease((c-9.5)/1)),p.z-0.08);}
+     else{msg='6. Back to watching';const u=ease((c-10.5)/2.5);b.position.lerpVectors(spot.clone().add(new V3(-0.62,0,0.25)),home,u);reach(0);}
+     const tgt=c<6.5?P0:spot;b.rotation.y=Math.atan2(tgt.x-b.position.x,tgt.z-b.position.z);if(c>=10.5)b.rotation.y=Math.atan2(home.x-b.position.x,home.z-b.position.z)+PI;
+     if(cap.element.textContent!==msg)cap.element.textContent=msg;}};}
+  /* ---- roadmap: four phases on a road with gates ---- */
+  {const sc=mk('road');const PP=[[-2.3,-1.6],[2.3,-1.6],[2.3,1.9],[-2.3,1.9]],GT=[[0,-1.6],[4.0,0.15],[0,1.9],[-4.3,1.9]];
+   const rp=[[-4.3,-1.6],PP[0],GT[0],PP[1],[3.7,-1.2],GT[1],[3.7,1.5],PP[2],GT[2],PP[3],GT[3]].map(([x,z])=>new V3(x,0.03,z));
+   const road=new THREE.CatmullRomCurve3(rp,false,'catmullrom',0.2);const rm=new THREE.Mesh(new THREE.TubeGeometry(road,200,0.22,10,false),M(dark?0x2f3c45:0xd3dbd8,{roughness:.8}));rm.scale.y=0.12;rm.receiveShadow=true;sc.add(rm);
+   const st=[];PP.forEach(([x,z],i)=>{const g=grp(sc,x,0,z);cyl(1.05,1.1,0.12,plM,g,0,0.06,0,60);const hl=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.03,8,80),glow(GREEN));hl.rotation.x=PI/2;hl.position.y=0.12;hl.visible=false;g.add(hl);
+     const lb=tag(`<i>${i+1}</i><b>${PLAN['r'+(i+1)].n}</b>`,'lbl st');lb.element.tabIndex=0;lb.element.setAttribute('role','button');lb.position.set(0,1.75,0);g.add(lb);const go=()=>pick('r'+(i+1));lb.element.addEventListener('click',go);lb.element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});st.push({g,hl,lb});});
+   const gm=glow(AMBER);gm.emissiveIntensity=0.5;
+   GT.forEach(([x,z],i)=>{const g=grp(sc,x,0,z);g.rotation.y=(i===1)?0:PI/2;for(const s of[-1,1])cyl(0.04,0.04,0.95,gm,g,0,0.475,0.42*s,10);box(0.08,0.08,0.92,gm,g,0,0.95,0);
+     const t=tag(['Gate 1: Nori answers','Gate 2: numbers and a hardware stop','Gate 3: safety 3+, false alarms OK','Gate 4: expand, test more, or pause'][i],'lbl qal gate');t.position.set(0,1.25,0);g.add(t);});
+   {const g=st[0].g;const lap=makeLaptop(env);lap.g.scale.setScalar(0.7);lap.g.position.set(-0.35,0.12,0.2);lap.g.rotation.y=0.5;g.add(lap.g);lap.draw({fall:false,url:'nori mock: 33 passed'});const gb=bot(g,0.75,true);gb.position.set(0.45,0.12,-0.25);
+    const q=grp(g,0.5,1.25,0.35);const cm=M(0xffffff,{roughness:.7});for(const[x,y,r]of[[-0.12,0,0.1],[0,0.05,0.13],[0.13,0,0.09]])sph(r,cm,q,x,y,0);st[0].q=q;}
+   let p2;{const g=st[1].g;p2=bot(g,0.85);p2.position.set(0,0.12,0);jet(p2,0,0.24,-0.22,0.85);const jl=tag('Jetson added','lbl qal g');jl.position.set(0,0.55,-0.3);p2.add(jl);
+    const es=grp(g,0.7,0.12,0.45);box(0.22,0.14,0.22,M(0xf2c230),es,0,0.07,0,0.03);cyl(0.08,0.08,0.06,M(0xff3b30,{roughness:.4}),es,0,0.17,0,24);for(let i=0;i<8;i++)box(0.1,0.006,0.05,M(i%2?0xf2c230:0x22282e),g,-0.75+i*0.1,0.125,0.7);}
+   let p3={};{const g=st[2].g;box(1.0,0.14,0.7,M(0x4f8fd0,{roughness:.8}),g,-0.25,0.19,0.1,0.06);const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});per.root.scale.setScalar(0.62);per.root.position.set(-0.55,0.12,0.1);per.root.rotation.y=PI/2;g.add(per.root);
+    const b=bot(g,0.62);b.position.set(0.75,0.12,-0.3);const rr=ring(g,0.64,0xff6a4d);rr.position.set(-0.25,0.13,0.1);p3={per,b,rr};}
+   let p4={};{const g=st[3].g;box(0.9,0.22,0.55,M(dark?0x5a4636:0xb49c7c,{roughness:.7}),g,-0.4,0.23,-0.45,0.03);box(0.86,0.1,0.5,M(0xe8edf0,{roughness:.9}),g,-0.4,0.39,-0.45,0.04);
+    const per=makePerson({shirt:0x3c6db3,pants:0x2b3038,hair:0xdadada});per.root.scale.setScalar(0.62);per.root.position.set(0.15,0.12,0.25);g.add(per.root);const b=bot(g,0.6);b.position.set(0.75,0.12,-0.25);const ph=phone(g,-0.75,0.75,0.45);ph.scale.setScalar(0.75);ph.rotation.y=0.4;p4={per,b,ph};}
+   const tok=sph(0.11,glow(GREEN),sc,0,0,0);
+   const uOf=PP.map(([x,z])=>{let best=0,bd=1e9;for(let k=0;k<=400;k++){const p=road.getPointAt(k/400);const d=(p.x-x)**2+(p.z-z)**2;if(d<bd){bd=d;best=k/400;}}return best;});let tu=0;
+   L.road={sc,st,PP,t:[-0.1,0.3,0.25],o:[0,8.4,10.8],up:(dt,t)=>{const ph=+cur.slice(1)||0;const goal=ph===0?(t*0.05)%1:uOf[ph-1];tu+=ph===0?0:(goal-tu)*Math.min(1,dt*2);const p=road.getPointAt(clamp(ph===0?goal:tu,0,1));tok.position.set(p.x,0.28+0.05*Math.sin(t*4),p.z);
+     st[0].q.position.y=1.25+0.06*Math.sin(t*2);p2.rotation.y=PI+(reduce?0:0.5*Math.sin(t*0.7));
+     {const c=(t%7)/7,f=clamp((c-0.15)/0.12,0,1),e=ease(f);const pose=mixPose(PSTAND,PRONE,e);pose.oy=lerp(0,0.28,e);applyPerson(p3.per,pose);const a=clamp((c-0.4)/0.3,0,1);p3.b.position.set(lerp(1.2,0.55,ease(a)),0.12,lerp(-0.55,-0.1,ease(a)));p3.b.rotation.y=-2.1;p3.rr.visible=c>0.3;}
+     {const c=(t%8)/8,x=lerp(-0.15,0.35,0.5+0.5*Math.sin(c*PI*2));applyPerson(p4.per,mixPose(PSTAND,personWalk(t*5),1));p4.per.root.position.x=x;p4.per.root.rotation.y=Math.cos(c*PI*2)>0?PI/2:-PI/2;p4.b.position.x=x+0.6;p4.b.rotation.y=-PI/2;p4.ph.scr.material.color.set(Math.sin(t*3)>0.6?0xff6a4d:GREEN);}}};}
+  /* ---- picker ---- */
+  const btns=[...document.querySelectorAll('#plPick button[data-k]')],playB=$('#plPlay'),cN=$('#plN'),cT=$('#plT'),cA=$('#plA'),cL=$('#plL'),cG=$('#plG');
+  let cur='plat',tw=null,playing=false,pt=0;const ctl=v.controls,cam=v.camera;
+  const view=k=>{const a=host.clientWidth/Math.max(1,host.clientHeight),m=Math.max(1,1.3/a);const lay=k[0]==='r'?L.road:L[k];
+    if(k[0]==='r'&&k!=='r0'){const[x,z]=lay.PP[+k.slice(1)-1],t=new V3(x,0.5,z);return{t,p:t.clone().add(new V3(0,2.6,4.2).multiplyScalar(m))};}
+    const t=new V3(...lay.t);return{t,p:t.clone().add(new V3(...lay.o).multiplyScalar(m))};};
   const go=inst=>{const w=view(cur);if(inst||reduce){ctl.target.copy(w.t);cam.position.copy(w.p);ctl.update();tw=null;return;}tw={t0:ctl.target.clone(),p0:cam.position.clone(),t1:w.t,p1:w.p,u:0};};
-  function pick(i,inst){cur=i;const d=PLAN[i];cN.textContent=d.n;cT.textContent=d.t;cA.textContent=d.a;cL.innerHTML=d.l.map(x=>`<li>${x}</li>`).join('');cG.textContent=d.g;
-    btns.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===i));st.forEach((s,k)=>{s.hl.visible=k+1===i;s.lab.element.classList.toggle('sel',k+1===i);});go(inst);}
-  btns.forEach(b=>b.addEventListener('click',()=>{playing=false;playB.setAttribute('aria-pressed','false');playB.textContent='Play';pick(+b.dataset.p);}));
-  playB.addEventListener('click',()=>{playing=!playing;pt=0;playB.setAttribute('aria-pressed',playing);playB.textContent=playing?'Pause':'Play';if(playing)pick(cur>=4?1:cur+1);});
-  cam.near=0.05;ctl.minPolarAngle=0.3;ctl.maxPolarAngle=1.3;
+  function pick(k,inst){const was=cur[0]==='r'?'road':cur;cur=k;const lay=k[0]==='r'?'road':k;if(lay!==was)inst=true;v.use(lay);const d=PLAN[k];cN.textContent=d.n;cT.textContent=d.t;cA.textContent=d.a;cL.innerHTML=d.l.map(x=>`<li>${x}</li>`).join('');cG.textContent=d.g;
+    btns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));L.road.st.forEach((s,i)=>{s.hl.visible=k==='r'+(i+1);s.lb.element.classList.toggle('sel',k==='r'+(i+1));});go(inst);}
+  const ORDER=['plat','fall','talk','tidy','r0','r1','r2','r3','r4'];
+  const setPlay=p=>{playing=p;pt=0;playB.setAttribute('aria-pressed',p);playB.textContent=p?'Pause':'Play all';};
+  btns.forEach(b=>b.addEventListener('click',()=>{setPlay(false);pick(b.dataset.k);}));
+  playB.addEventListener('click',()=>{if(playing){setPlay(false);return;}setPlay(true);const i=ORDER.indexOf(cur);pick(ORDER[i>=ORDER.length-1?0:i+1]);});
+  ctl.minPolarAngle=0.3;ctl.maxPolarAngle=1.35;
   host.addEventListener('pointerdown',()=>{tw=null;});
   v.onResize=()=>{if(!tw)go(true);};
-  pick(0,true);
-  /* road position of each phase, for the moving marker */
-  const uOf=PP.map(([x,z])=>{let best=0,bd=1e9;for(let k=0;k<=400;k++){const p=road.getPointAt(k/400);const d=(p.x-x)**2+(p.z-z)**2;if(d<bd){bd=d;best=k/400;}}return best;});
-  let tu=0;
+  pick('plat',true);
   v.update=(dt,t)=>{
-    if(playing){pt+=dt;if(pt>4.5){pt=0;if(cur<4)pick(cur+1);else{playing=false;playB.setAttribute('aria-pressed','false');playB.textContent='Play';}}}
+    if(playing){pt+=dt;const hold=['fall','tidy'].includes(cur)?12:7;if(pt>hold){pt=0;const i=ORDER.indexOf(cur);if(i<ORDER.length-1)pick(ORDER[i+1]);else setPlay(false);}}
     if(tw){tw.u=Math.min(1,tw.u+dt/1.0);const e=ease(tw.u);ctl.target.lerpVectors(tw.t0,tw.t1,e);cam.position.lerpVectors(tw.p0,tw.p1,e);if(tw.u>=1)tw=null;}
-    const goal=cur===0?(t*0.05)%1:uOf[cur-1];tu+=cur===0?0:(goal-tu)*Math.min(1,dt*2);const u=cur===0?goal:tu;const p=road.getPointAt(clamp(u,0,1));tok.position.set(p.x,0.28+0.05*Math.sin(t*4),p.z);
-    if(st[0].q)st[0].q.position.y=1.25+0.06*Math.sin(t*2);
-    if(p2bot)p2bot.rotation.y=PI+(reduce?0:0.5*Math.sin(t*0.7));
-    {const c=(t%7)/7,f=clamp((c-0.15)/0.12,0,1),e=ease(f);const pose=mixPose(PSTAND,PRONE,e);pose.oy=lerp(0,0.22,e);applyPerson(p3.per,pose);const a=clamp((c-0.4)/0.3,0,1);p3.b.position.set(lerp(1.2,0.55,ease(a)),0.12,lerp(-0.55,-0.1,ease(a)));p3.b.rotation.y=-2.1;p3.ring.visible=c>0.3;}
-    {const c=(t%8)/8,x=lerp(-0.15,0.35,0.5+0.5*Math.sin(c*PI*2));applyPerson(p4.per,mixPose(PSTAND,personWalk(t*5),1));p4.per.root.position.x=x;p4.per.root.rotation.y=Math.cos(c*PI*2)>0?PI/2:-PI/2;p4.b.position.x=x+0.6;p4.b.rotation.y=-PI/2;p4.scr.material.color.set(Math.sin(t*3)>0.6?0xff6a4d:GREEN);}
+    const lay=cur[0]==='r'?L.road:L[cur];if(lay&&lay.up)lay.up(reduce?0:dt,t);
   };
   v.fit();
 }
 
-for(const f of[initNori,initNoriJetson,initNoriArch,initQA,initPlan,initEquip,initSim,initBuild,initArch,initFollow,initG1,initGuiClips,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
+for(const f of[initNori,initNoriJetson,initNoriArch,initPlan,initEquip,initSim,initBuild,initArch,initFollow,initG1,initGuiClips,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
 requestAnimationFrame(loop);
