@@ -475,6 +475,22 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .ncamlbl{position:absolute;left:10px;bottom:10px;background:rgba(13,18,22,.85);color:#fff;font-size:12px;font-weight:800;border-radius:8px;padding:4px 8px}
 .nside .nstage{flex:1;min-width:0}
 .nrsub{color:var(--mute);margin:4px 0 8px;max-width:80ch}
+.nnumbtn{border-color:#2fbf8f!important;color:var(--green)!important}
+.nnumbtn[aria-pressed=true]{background:#2fbf8f!important;color:#101418!important}
+.nnums{right:12px;top:158px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 240px);overflow:auto;background:var(--lbl);border:2px solid #2fbf8f;border-radius:14px;padding:10px 12px;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.nnums[hidden]{display:none}
+.nnhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.nnhead b{font-size:14px}
+.nnhead button{border:0;background:none;color:var(--ink);font-size:22px;line-height:1;cursor:pointer;width:28px;height:28px}
+.nnums dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:baseline}
+.nnums dt{font-weight:800;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nnums dd{margin:0;font-size:12.5px;line-height:1.4;color:var(--mute)}
+@media(max-width:760px){.nnums{top:12px;left:12px;right:12px;width:auto;max-height:calc(100% - 200px)}}
+.nmode{left:12px;top:118px;max-width:min(380px,calc(100% - 24px));background:var(--lbl);border:1px solid #4f8fd0;border-left:4px solid #4f8fd0;border-radius:12px;padding:8px 11px;font-size:13px;line-height:1.45}
+.nmode b{display:block;font-size:13.5px;margin-bottom:2px}
+.nmode span{color:var(--mute)}
+.nmode[data-m=replay]{border-color:#f2a93b}
+@media(max-width:760px){.nmode{top:110px;right:12px}}
 .lbl.qal.plcore{font-size:15px;text-align:center;padding:8px 14px;line-height:1.35}
 .lbl.qal.plcore b{display:block;font-size:19px;color:var(--ink)}
 .lbl.qal.plcore span{display:block;font-size:12px;font-weight:700}
@@ -567,7 +583,6 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 </nav>
 
 <section class="band pad" id="nori" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
-  <p class="kick">Partner check · Dec 7, 2026</p>
   <h1 class="sec">Fall response on a Nori A3</h1>
   <p class="sub">Nori's own A3 model running the same follow and fall logic as my UR5e work: keep 1.5 m, confirm the fall, drive to their side, lower the lift and check in. Drag to turn the view, and tap a criterion on the wall to see what I found.</p>
   <div class="stage nrstage" id="nrStage"><div class="cv" id="nrCv"></div>
@@ -629,15 +644,27 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   <p class="kick">Nori Robot · A3 · nori-sdk-py mock robot · Dec 7, 2026</p>
   <h2 class="sec">Tested on the Nori A3 SDK's mock robot</h2>
   <p class="sub">No Nori robot here. To test Nori's SDK, I wrote an A3 driver for the fall-follow vision I built this weekend and ran it on the SDK's mock robot, using a video of a real fall. The video plays in sync with the replay.</p>
-  <p class="nwhy"><b>Simulated camera or Mock replay?</b> This starts in <b>Simulated camera</b>: as the robot turns, the person moves in its view, so the turn settles in about 1.3&nbsp;s. <b>Mock replay</b> uses the recorded video as is. That picture never turns, so the robot keeps turning toward the person.</p>
   <div class="nside">
   <div class="ncam"><video id="nVid" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@5de85560d8a1e02b76bb21fbadafe313087b8351/grace-media/nori-mock-demo.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@5de85560d8a1e02b76bb21fbadafe313087b8351/grace-media/nori-mock-demo.jpg" muted playsinline preload="auto" aria-label="The recorded video the program saw, with the pose skeleton, the state and the latest command sent to the mock robot"></video><span class="ncamlbl">What the program saw</span></div>
   <div class="stage nstage" id="noriStage"><div class="cv" id="noriCv"></div>
     <div class="ov nhud"><span class="nstate" id="nState" data-s="FOLLOW">FOLLOW</span><span id="nT">t = 0.00 s</span><span id="nHead">heading 0°</span></div>
+    <div class="ov nnums" id="nNums" hidden>
+      <div class="nnhead"><b>The numbers from this run</b><button type="button" id="nNumX" aria-label="Close">×</button></div>
+      <dl>
+        <dt>19.6 Hz</dt><dd>Commands sent to the mock robot each second, 813 in total. The longest pause was 59 ms, well inside the robot's 150 ms safety limit.</dd>
+        <dt>40 / 40</dt><dd>Automatic tests passed: 33 check the driver (command format, timing, stop and E-STOP) and 7 check the simulated camera.</dd>
+        <dt>5.97 s</dt><dd>When the fall was confirmed in the video, with the person about 1.4 m from the camera. They were back up at 17.0 s.</dd>
+        <dt>94%</dt><dd>Mock replay: how much of the run the robot spent turning, because the video never turns.</dd>
+        <dt>&minus;758&deg; &rarr; &minus;53&deg;</dt><dd>Total turning: two full spins in Mock replay, only 53&deg; with the simulated camera.</dd>
+        <dt>0.30 m/s</dt><dd>Mock replay: the fastest forward speed sent. It moved only 7 cm forward, because it was busy turning.</dd>
+      </dl>
+    </div>
+    <div class="ov nmode" id="nModeInfo" aria-live="polite"><b></b><span></span></div>
     <div class="ov ncmd"><b id="nCmd">sent to mock: jog base linear +0.00 angular +0.00</b><span id="nWhy"></span></div>
     <div class="ov nctl">
       <div class="chips" role="group" aria-label="Motion"><button class="chip" type="button" data-nmode data-v="sim" aria-pressed="true">Simulated camera</button><button class="chip" type="button" data-nmode data-v="replay" aria-pressed="false">Mock replay</button></div>
       <div class="chips" role="group" aria-label="View"><button class="chip" type="button" data-nview data-v="orbit" aria-pressed="true">Orbit</button><button class="chip" type="button" data-nview data-v="top" aria-pressed="false">Top</button><button class="chip" type="button" data-nview data-v="robot" aria-pressed="false">Robot camera</button></div>
+      <div class="chips"><button class="chip nnumbtn" type="button" id="nNumBtn" aria-pressed="false" aria-controls="nNums">What the numbers mean</button></div>
       <div class="chips" role="group" aria-label="Show"><button class="chip" type="button" data-ntog="ring" aria-pressed="true">1.5 m ring</button><button class="chip" type="button" data-ntog="trail" aria-pressed="true">Trail</button><button class="chip" type="button" data-ntog="cone" aria-pressed="true">Camera view</button></div>
     </div>
     <div class="ov nbar"><button class="nplay" id="nPlay" type="button">Pause</button><div class="chips" role="group" aria-label="Speed"><button class="chip" type="button" data-nspeed data-v="0.5" aria-pressed="false">0.5×</button><button class="chip" type="button" data-nspeed data-v="1" aria-pressed="true">1×</button><button class="chip" type="button" data-nspeed data-v="2" aria-pressed="false">2×</button></div><input type="range" id="nSeek" aria-label="Time in the run" value="0"></div>
@@ -645,16 +672,8 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   </div>
   <div class="nchart"><canvas id="nChart" aria-label="Speeds commanded to the mock robot over the 19 second run. Drag to scrub."></canvas>
     <p class="lgd"><span style="--c:#f2a900">Turn rate, rad/s</span><span style="--c:#2fbf8f">Forward speed, m/s</span><span style="--c:rgba(255,59,48,.45)">Confirmed fall</span><span class="ndash">Dashed: the other run</span></p></div>
-  <p class="nnote">Two runs of the same program on the same video. <b>Mock replay</b> uses the video as the camera. That camera never turned, so the program kept seeing the person about 30° off to the side and kept turning. <b>Simulated camera</b> (<code>--sim-camera</code>) moves the people in each video frame to where the robot's camera would see them after the moves the mock received, so turning re-centres the person. It faced them in 1.3 s, walked to 1.0 m after the fall and stayed: 53° of net turning instead of 758°. Detection and control are unchanged. The base is still ideal (no latency, instant speed), and the person's pose is still the video's.</p>
+  <p class="nnote">The base is still ideal (no latency, instant speed).</p>
 
-  <div class="nstats">
-    <div><b>19.6 Hz</b><span>commands reached the mock: 813 frames, worst gap 59 ms against a 150 ms watchdog</span></div>
-    <div><b>40 / 40</b><span>tests passed against the mock: 33 for the driver, including protocol schema checks, and 7 for the simulated camera</span></div>
-    <div><b>5.97 s</b><span>fall confirmed, about 1.4 m from the camera; back up at 17.0 s</span></div>
-    <div><b>94%</b><span>of the run spent turning, at 0.74 rad/s on average (top 0.80)</span></div>
-    <div><b>−758° → −53°</b><span>total turn commanded: two full turns with the fixed video, settled with the simulated camera</span></div>
-    <div><b>0.30 m/s</b><span>top forward speed; only 7 cm forward in total</span></div>
-  </div>
 
   <h3 class="h3">Possible Architecture</h3>
   <p class="nxlead">A <b>driver</b> is a translator between my fall-follow program and Nori's robot. Press <b>Play</b> to walk through how I built it in 7 steps, or tap any block. Green dots are what the camera sees; amber dots are the commands, 20 a second.</p>
@@ -916,7 +935,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@0e50a9ad1c080e28912467ad892a87cb0aa2daa5/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@c607be338f18354578e9f0c8da6c43a3122acf6a/grace-app.js"></script>
 
 <script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@2b03b296a0c39d03c9a525b470ab6dd1baf2a693/grace-nori.js"></script>
 
