@@ -129,6 +129,8 @@ async function init() {
 
   // ---------------------------------------------------------------- UI
   const $ = (id) => document.getElementById(id);
+  const vid = document.getElementById('nVid');   // the recorded video beside the replay, kept in step with t
+  const syncVid = () => { if (!vid) return; try { if (Math.abs(vid.currentTime - t) > 0.15) vid.currentTime = Math.max(0, t); } catch (e) { /* not loaded yet */ } };
   const ui = { play: $('nPlay'), seek: $('nSeek'), state: $('nState'), t: $('nT'), cmd: $('nCmd'), why: $('nWhy'), mode: $('nMode'), note: $('nNote'), chart: $('nChart'), heading: $('nHead') };
   let mode = 'replay', view = 'orbit', playing = true, speed = 1, t = T0, lastFrame = performance.now(), visible = false;
   const qs = new URLSearchParams(location.search);   // deep links: ?nori_t=7.5&nori_mode=sim&nori_view=top
@@ -136,13 +138,14 @@ async function init() {
   const btns = (sel, fn) => root.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => { root.querySelectorAll(sel).forEach((o) => o.setAttribute('aria-pressed', String(o === b))); fn(b.dataset.v); }));
   btns('[data-nmode]', (v) => { mode = v; drawChart(); });
   btns('[data-nview]', (v) => { view = v; if (v === 'orbit') { cam.position.set(3.2, 2.6, 3.4); orbit.target.set(0.4, 0.5, -0.6); } });
-  btns('[data-nspeed]', (v) => { speed = +v; });
+  btns('[data-nspeed]', (v) => { speed = +v; if (vid) vid.playbackRate = speed; });
   root.querySelectorAll('[data-ntog]').forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); ({ ring: () => { followRing.visible = on; nearRing.visible = on && fallOpen(rowsOf()[idxAt(t)].s); }, trail: () => { trail.visible = on; }, cone: () => { cone.visible = on; } })[b.dataset.ntog](); }));
   for (const [k, sel] of [['nori_mode', '[data-nmode]'], ['nori_view', '[data-nview]']]) { let v = qs.get(k); if (v === 'closed') v = 'sim'; const b = v && root.querySelector(sel + '[data-v="' + v + '"]'); if (b) b.click(); }
   if (!playing) ui.play.textContent = 'Play';
-  ui.play.addEventListener('click', () => { if (t >= T1 - 1e-3) t = T0; playing = !playing; ui.play.textContent = playing ? 'Pause' : 'Play'; });
+  ui.play.addEventListener('click', () => { if (t >= T1 - 1e-3) t = T0; playing = !playing; ui.play.textContent = playing ? 'Pause' : 'Play'; if (vid) { syncVid(); if (playing) vid.play().catch(() => {}); else vid.pause(); } });
   ui.seek.min = T0; ui.seek.max = T1; ui.seek.step = 0.01;
-  ui.seek.addEventListener('input', () => { t = +ui.seek.value; playing = false; ui.play.textContent = 'Play'; });
+  ui.seek.addEventListener('input', () => { t = +ui.seek.value; playing = false; ui.play.textContent = 'Play'; if (vid) { vid.pause(); syncVid(); } });
+  if (vid) vid.addEventListener('canplay', () => { syncVid(); if (playing && visible) vid.play().catch(() => {}); }, { once: true });
   const idxAt = (tt) => { let lo = 0, hi = N - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (R[m].t <= tt) lo = m; else hi = m - 1; } return lo; };
 
   // speed chart: angular (amber) and linear (green) the mock received in the selected run (solid),
@@ -164,20 +167,24 @@ async function init() {
     line(rows, 'vyaw', '#f2a900'); line(rows, 'vx', '#2fbf8f');
     const px = X(t); cx.strokeStyle = css.getPropertyValue('--ink').trim() || '#000'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(px, 2); cx.lineTo(px, h - 2); cx.stroke();
   }
-  const chartSeek = (e) => { const r = ui.chart.getBoundingClientRect(); t = clamp(T0 + (e.clientX - r.left - 34) / (r.width - 44) * (T1 - T0), T0, T1); playing = false; ui.play.textContent = 'Play'; };
+  const chartSeek = (e) => { const r = ui.chart.getBoundingClientRect(); t = clamp(T0 + (e.clientX - r.left - 34) / (r.width - 44) * (T1 - T0), T0, T1); playing = false; ui.play.textContent = 'Play'; if (vid) { vid.pause(); syncVid(); } };
   ui.chart.addEventListener('pointerdown', (e) => { chartSeek(e); ui.chart.setPointerCapture(e.pointerId); });
   ui.chart.addEventListener('pointermove', (e) => { if (e.buttons) chartSeek(e); });
 
   function resize() { const w = cvEl.clientWidth, h = cvEl.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / Math.max(h, 1); cam.updateProjectionMatrix(); drawChart(); }
   new ResizeObserver(resize).observe(cvEl); resize();
-  new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible) lastFrame = performance.now(); }, { threshold: 0.05 }).observe(cvEl);
+  new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible) lastFrame = performance.now(); if (vid) { if (visible && playing) { syncVid(); vid.play().catch(() => {}); } else vid.pause(); } }, { threshold: 0.05 }).observe(cvEl);
 
   const lie = { a: 0 };
   function frame(now) {
     requestAnimationFrame(frame);
     if (!visible) return;
     const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
-    if (playing) { t += dt * speed; if (t >= T1) { t = T1; playing = false; ui.play.textContent = 'Replay'; } }
+    if (playing) {
+      if (vid && !vid.paused && vid.readyState >= 2) t = clamp(vid.currentTime, T0, T1);   // the video is the clock while it plays
+      else t += dt * speed;
+      if (t >= T1) { t = T1; playing = false; ui.play.textContent = 'Replay'; if (vid) vid.pause(); }
+    }
     const i = idxAt(t), r = rowsOf()[i], path = pathOf(), p = path[i];
     // robot
     robot.position.copy(W(p.x, p.y)); robot.rotation.y = p.th;
