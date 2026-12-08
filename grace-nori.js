@@ -132,7 +132,7 @@ async function init() {
   const vid = document.getElementById('nVid');   // the recorded video beside the replay, kept in step with t
   const syncVid = () => { if (!vid) return; try { if (Math.abs(vid.currentTime - t) > 0.15) vid.currentTime = Math.max(0, t); } catch (e) { /* not loaded yet */ } };
   const ui = { play: $('nPlay'), seek: $('nSeek'), state: $('nState'), t: $('nT'), cmd: $('nCmd'), why: $('nWhy'), mode: $('nMode'), note: $('nNote'), chart: $('nChart'), heading: $('nHead') };
-  let mode = 'replay', view = 'orbit', playing = true, speed = 1, t = T0, lastFrame = performance.now(), visible = false;
+  let mode = 'sim', view = 'orbit', playing = true, speed = 1, t = T0, lastFrame = performance.now(), visible = false;
   const qs = new URLSearchParams(location.search);   // deep links: ?nori_t=7.5&nori_mode=sim&nori_view=top
   if (qs.has('nori_t')) { t = clamp(+qs.get('nori_t') || T0, T0, T1); playing = false; }
   const btns = (sel, fn) => root.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => { root.querySelectorAll(sel).forEach((o) => o.setAttribute('aria-pressed', String(o === b))); fn(b.dataset.v); }));
