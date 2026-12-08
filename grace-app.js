@@ -2595,7 +2595,7 @@ function initNoriArch(){
   ui.test.addEventListener('click',runTests);
   v.onVisible=vis=>{if(vis&&!ran&&!reduce)setTimeout(runTests,900);};
   /* camera */
-  const tgt=new V3(CX-0.25,0.2,CZ+0.3);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.35;v.controls.maxPolarAngle=1.2;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
+  const tgt=new V3(CX-0.25,0.2,CZ-0.35);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.35;v.controls.maxPolarAngle=1.2;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
   v.onResize=(wd,ht)=>{const a=wd/ht,d=Math.max(11,5.2/(0.268*a));v.camera.position.copy(tgt).add(new V3(0,0.7,0.72).normalize().multiplyScalar(d));v.controls.update();};v.fit();
   /* panel */
   const KEYS=NXS.map(s=>s.key),cF=$('#nxFile'),cT=$('#nxTitle'),cX=$('#nxText'),cC=$('#nxChips'),cCode=$('#nxCode');
