@@ -2791,7 +2791,7 @@ function initPlan(){
    const gb=bot(g,0.75,true);gb.position.set(0.45,0.12,-0.25);
    const q=grp(g,0.5,1.25,0.35);const cm=M(0xffffff,{roughness:.7});for(const[x,y,r]of[[-0.12,0,0.1],[0,0.05,0.13],[0.13,0,0.09]])sph(r,cm,q,x,y,0);st[0].q=q;}
   /* phase 2: A3 + Jetson on its deck + E-STOP + measuring tape */
-  let p2bot;{const g=st[1].g;p2bot=bot(g,0.85);p2bot.position.set(0,0.12,0);jet(p2bot,0,0.24,-0.22);
+  let p2bot;{const g=st[1].g;p2bot=bot(g,0.85);p2bot.position.set(0,0.12,0);jet(p2bot,0,0.24,-0.22);{const jl=tag('Jetson added','lbl qal g');jl.position.set(0,0.55,-0.3);p2bot.add(jl);}
    const es=grp(g,0.7,0.12,0.45);box(0.22,0.14,0.22,M(0xf2c230),es,0,0.07,0,0.03);cyl(0.08,0.08,0.06,M(0xff3b30,{roughness:.4}),es,0,0.17,0,24);
    for(let i=0;i<8;i++)box(0.1,0.006,0.05,M(i%2?0xf2c230:0x22282e),g,-0.75+i*0.1,0.125,0.7);}
   /* phase 3: mattress, staged fall, robot comes to 1 m */
@@ -2828,7 +2828,7 @@ function initPlan(){
     if(tw){tw.u=Math.min(1,tw.u+dt/1.0);const e=ease(tw.u);ctl.target.lerpVectors(tw.t0,tw.t1,e);cam.position.lerpVectors(tw.p0,tw.p1,e);if(tw.u>=1)tw=null;}
     const goal=cur===0?(t*0.05)%1:uOf[cur-1];tu+=cur===0?0:(goal-tu)*Math.min(1,dt*2);const u=cur===0?goal:tu;const p=road.getPointAt(clamp(u,0,1));tok.position.set(p.x,0.28+0.05*Math.sin(t*4),p.z);
     if(st[0].q)st[0].q.position.y=1.25+0.06*Math.sin(t*2);
-    if(p2bot)p2bot.rotation.y=reduce?0:0.5*Math.sin(t*0.7);
+    if(p2bot)p2bot.rotation.y=PI+(reduce?0:0.5*Math.sin(t*0.7));
     {const c=(t%7)/7,f=clamp((c-0.15)/0.12,0,1),e=ease(f);const pose=mixPose(PSTAND,PRONE,e);pose.oy=lerp(0,0.22,e);applyPerson(p3.per,pose);const a=clamp((c-0.4)/0.3,0,1);p3.b.position.set(lerp(1.2,0.55,ease(a)),0.12,lerp(-0.55,-0.1,ease(a)));p3.b.rotation.y=-2.1;p3.ring.visible=c>0.3;}
     {const c=(t%8)/8,x=lerp(-0.15,0.35,0.5+0.5*Math.sin(c*PI*2));applyPerson(p4.per,mixPose(PSTAND,personWalk(t*5),1));p4.per.root.position.x=x;p4.per.root.rotation.y=Math.cos(c*PI*2)>0?PI/2:-PI/2;p4.b.position.x=x+0.6;p4.b.rotation.y=-PI/2;p4.scr.material.color.set(Math.sin(t*3)>0.6?0xff6a4d:GREEN);}
   };
