@@ -2864,5 +2864,11 @@ function initNoriModeInfo(){
   document.querySelectorAll('[data-nmode]').forEach(b=>b.addEventListener('click',()=>set(b.dataset.v)));
   const on=document.querySelector('[data-nmode][aria-pressed="true"]');set(on?on.dataset.v:'sim');
 }
-for(const f of[initNori,initNoriModeInfo,initNoriJetson,initNoriArch,initPlan,initEquip,initSim,initBuild,initArch,initFollow,initG1,initGuiClips,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
+/* mock run: the numbers panel inside the view */
+function initNoriNums(){
+  const btn=$('#nNumBtn'),pn=$('#nNums');if(!btn||!pn)return;
+  const set=o=>{pn.hidden=!o;btn.setAttribute('aria-pressed',o);};
+  btn.addEventListener('click',()=>set(pn.hidden));$('#nNumX').addEventListener('click',()=>set(false));
+}
+for(const f of[initNori,initNoriModeInfo,initNoriNums,initNoriJetson,initNoriArch,initPlan,initEquip,initSim,initBuild,initArch,initFollow,initG1,initGuiClips,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
 requestAnimationFrame(loop);
