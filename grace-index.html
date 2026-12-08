@@ -509,27 +509,27 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 <section class="band pad" id="nori-mock" style="padding-top:0"><div class="wrap">
   <p class="kick">Nori Robot · A3 · nori-sdk-py mock robot · Dec 7, 2026</p>
   <h2 class="sec">Fall-follow on the Nori A3, tested on the SDK's mock robot</h2>
-  <p class="sub">No Nori robot was connected. I wrote a Nori A3 driver for my fall-follow program on top of Nori's Python SDK, then drove the SDK's mock robot from a real video of a fall. Every command in this replay is one the mock robot received. Drag to orbit, scrub the chart, switch views.</p>
+  <p class="sub">No Nori robot was connected. I wrote a Nori A3 driver for my fall-follow program on top of Nori's Python SDK, then drove the SDK's mock robot from a real video of a fall. Every command in both replays is one the mock robot received. Drag to orbit, scrub the chart, switch views.</p>
   <div class="stage nstage" id="noriStage"><div class="cv" id="noriCv"></div>
     <div class="ov nhud"><span class="nstate" id="nState" data-s="FOLLOW">FOLLOW</span><span id="nT">t = 0.00 s</span><span id="nHead">heading 0°</span></div>
     <div class="ov ncmd"><b id="nCmd">sent to mock: jog base linear +0.00 angular +0.00</b><span id="nWhy"></span></div>
     <div class="ov nctl">
-      <div class="chips" role="group" aria-label="Motion"><button class="chip" type="button" data-nmode data-v="replay" aria-pressed="true">Mock replay</button><button class="chip" type="button" data-nmode data-v="closed" aria-pressed="false">Closed loop (illustration)</button></div>
+      <div class="chips" role="group" aria-label="Motion"><button class="chip" type="button" data-nmode data-v="replay" aria-pressed="true">Mock replay</button><button class="chip" type="button" data-nmode data-v="sim" aria-pressed="false">Simulated camera</button></div>
       <div class="chips" role="group" aria-label="View"><button class="chip" type="button" data-nview data-v="orbit" aria-pressed="true">Orbit</button><button class="chip" type="button" data-nview data-v="top" aria-pressed="false">Top</button><button class="chip" type="button" data-nview data-v="robot" aria-pressed="false">Robot camera</button></div>
       <div class="chips" role="group" aria-label="Show"><button class="chip" type="button" data-ntog="ring" aria-pressed="true">1.5 m ring</button><button class="chip" type="button" data-ntog="trail" aria-pressed="true">Trail</button><button class="chip" type="button" data-ntog="cone" aria-pressed="true">Camera view</button></div>
     </div>
     <div class="ov nbar"><button class="nplay" id="nPlay" type="button">Pause</button><div class="chips" role="group" aria-label="Speed"><button class="chip" type="button" data-nspeed data-v="0.5" aria-pressed="false">0.5×</button><button class="chip" type="button" data-nspeed data-v="1" aria-pressed="true">1×</button><button class="chip" type="button" data-nspeed data-v="2" aria-pressed="false">2×</button></div><input type="range" id="nSeek" aria-label="Time in the run" value="0"></div>
   </div>
   <div class="nchart"><canvas id="nChart" aria-label="Speeds commanded to the mock robot over the 19 second run. Drag to scrub."></canvas>
-    <p class="lgd"><span style="--c:#f2a900">Turn rate, rad/s</span><span style="--c:#2fbf8f">Forward speed, m/s</span><span style="--c:rgba(255,59,48,.45)">Confirmed fall</span><span class="ndash">Dashed: closed-loop illustration</span></p></div>
-  <p class="nnote">Mock replay moves the robot exactly by the commands the mock received. The video camera never turned, so the program kept seeing the person off to the side and kept turning. Closed loop runs the same control law with the camera turning with the robot, on an ideal base: no latency, instant speed. It is an illustration, not a measurement.</p>
+    <p class="lgd"><span style="--c:#f2a900">Turn rate, rad/s</span><span style="--c:#2fbf8f">Forward speed, m/s</span><span style="--c:rgba(255,59,48,.45)">Confirmed fall</span><span class="ndash">Dashed: the other run</span></p></div>
+  <p class="nnote">Two runs of the same program on the same video. <b>Mock replay</b> uses the video as the camera. That camera never turned, so the program kept seeing the person about 30° off to the side and kept turning. <b>Simulated camera</b> (<code>--sim-camera</code>) moves the people in each video frame to where the robot's camera would see them after the moves the mock received, so turning re-centres the person. It faced them in 1.3 s, walked to 1.0 m after the fall and stayed: 53° of net turning instead of 758°. Detection and control are unchanged. The base is still ideal (no latency, instant speed), and the person's pose is still the video's.</p>
 
   <div class="nstats">
     <div><b>19.6 Hz</b><span>commands reached the mock: 813 frames, worst gap 59 ms against a 150 ms watchdog</span></div>
-    <div><b>33 / 33</b><span>tests passed against the mock, including protocol schema checks</span></div>
+    <div><b>40 / 40</b><span>tests passed against the mock: 33 for the driver, including protocol schema checks, and 7 for the simulated camera</span></div>
     <div><b>5.97 s</b><span>fall confirmed, about 1.4 m from the camera; back up at 17.0 s</span></div>
     <div><b>94%</b><span>of the run spent turning, at 0.74 rad/s on average (top 0.80)</span></div>
-    <div><b>−758°</b><span>total turn commanded, about two full turns, because the video could not turn</span></div>
+    <div><b>−758° → −53°</b><span>total turn commanded: two full turns with the fixed video, settled with the simulated camera</span></div>
     <div><b>0.30 m/s</b><span>top forward speed; only 7 cm forward in total</span></div>
   </div>
 
@@ -543,6 +543,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
         <li><b>Tests against the mock.</b> 33 pytest tests: every frame validates against the Nori protocol's JSON Schema, resends always arrive within 150 ms, stop and E-STOP work, and motion stops on close, on a crash and on Ctrl-C.</li>
         <li><b>A video as the camera.</b> The mock has no camera, so a phone video of a fall goes through the same YOLO pose model and fall rule, and the follow and fall commands go to the mock. <code>go2_fall_follow.py --robot nori</code> stays a dry run unless <code>--armed</code> is given.</li>
         <li><b>A bug the mock caught.</b> On the first run the model download held up the resend thread for 9.8 s. Loading the models before opening the robot link brought the worst gap down to 59 ms.</li>
+        <li><b>A simulated camera to close the loop.</b> The video cannot turn with the robot, so the follower turned for the whole run. <code>sim_camera.py</code> tracks the robot's pose from the commands the mock received and re-projects each detected person into that view: turning shifts them across the image, driving closer makes them bigger, and leaving the 120° view drops them. It runs as <code>--sim-camera</code>, and the detection and control code are unchanged.</li>
       </ol>
     </div>
     <div>
@@ -559,7 +560,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
       <ul class="nlist">
         <li><b>Speed scale.</b> The mock gives no speed scale, so 1.0 m/s and 1.0 rad/s at full rate are assumptions. If the real full rate differs, every speed above changes by that factor.</li>
         <li><b>Dynamics.</b> The mock changes speed instantly. A real base accelerates, so turns lag and can overshoot.</li>
-        <li><b>The closed loop.</b> The −758° of turning is a video artifact. On the robot, turning moves the camera, so a 30–55° offset would close in under a second and the turning would stop.</li>
+        <li><b>The closed loop.</b> The −758° of turning is a video artifact. With the simulated camera the turning stops after 1.3 s, but that assumes an ideal base and a camera at the robot's centre. The real settling time and any overshoot have to be measured.</li>
         <li><b>Distance.</b> Distances come from body proportions with the Go2's 120° camera settings. The A3's front camera sits on the lift, pitched 20° down, and its height changes with the lift, so it needs calibrating.</li>
         <li><b>Network and video.</b> The mock has no WebRTC, no latency and no camera stream, and the timing ran on a laptop, not the robot's computer.</li>
       </ul>
@@ -567,7 +568,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
     </div>
   </div>
 
-  <figure class="nvid"><video src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@10cee270bced19d15f09fbedae0a6fc45d45a35a/grace-media/nori-mock-demo.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@10cee270bced19d15f09fbedae0a6fc45d45a35a/grace-media/nori-mock-demo.jpg" controls muted playsinline preload="none" width="816" height="640" aria-label="The test video with the pose skeleton, state and latest mock command, next to a top-down grid with the A3 drawn to scale"></video>
+  <figure class="nvid"><video src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@5de85560d8a1e02b76bb21fbadafe313087b8351/grace-media/nori-mock-demo.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@5de85560d8a1e02b76bb21fbadafe313087b8351/grace-media/nori-mock-demo.jpg" controls muted playsinline preload="none" width="816" height="640" aria-label="The test video with the pose skeleton, state and latest mock command, next to a top-down grid with the A3 drawn to scale"></video>
     <figcaption>Recorded from the program: the video with the pose skeleton and the command the mock received, next to a to-scale top-down A3 that moves by those commands.</figcaption></figure>
 </div></section>
 
@@ -802,5 +803,5 @@ setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(
 <script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@04078a9a0106e4c935e5cad29b1b497b851fc08c/grace-app.js"></script>
 
 
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@10cee270bced19d15f09fbedae0a6fc45d45a35a/grace-nori.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@5de85560d8a1e02b76bb21fbadafe313087b8351/grace-nori.js"></script>
 </body></html>
