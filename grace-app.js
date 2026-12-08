@@ -2527,7 +2527,7 @@ function initNoriJetson(){
 
 /* ---------- what I built for Nori: the driver architecture in 3D ---------- */
 const NXS=[
- {key:'main',file:'fall-follow → Nori A3',title:'What I built for the Nori A3',text:'I already had a fall-follow program that spots a fall and follows the person. To run it on a Nori A3 I wrote one new piece, a driver, tested it on Nori\'s mock robot, and added a simulated camera. Tap a block to see each part.',chips:['1 driver','40 / 40 tests','no real robot used'],
+ {key:'main',file:'fall-follow → Nori A3',title:'What I built for the Nori A3',text:'I used the same vision program that spots a fall and follows the person. To run it on a Nori A3, I wrote a driver, tested it on Nori\'s mock robot, and added a simulated camera. Tap a block to see each part.',chips:['1 driver','40 / 40 tests','no real robot used'],
   plain:'video → pose model → fall + follow     my fall-follow program\n                         ↓\n           nori_link.py driver         new: what I wrote\n                         ↓\n           nori-sdk 1.1.0              Nori\'s code\n                         ↓\n           mock A3                     Nori\'s stand-in robot\n\n33 driver tests + 7 simulated-camera tests: all passed'},
  {key:'video',file:'fall video · 19 s',title:'1. A recorded video stands in for the camera',text:'The mock robot has no camera, so a phone video of a fall is played into the program frame by frame, the same way a live camera would be.',chips:['813 frames','19 s','no robot camera'],
   plain:'fall video, played frame by frame\n\nfall confirmed   5.97 s, about 1.4 m away\nback up          17.0 s'},
