@@ -2766,9 +2766,9 @@ function initPlan(){
   box(10.4,0.08,7.8,M(dark?0x1a2329:0xe4ebe8,{roughness:.9}),sc,0,-0.04,0.1,0.03);
   const glow=c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.4});
   const plM=M(dark?0x26323b:0xffffff,{roughness:.45}),metal=M(0x8a949c,{metalness:.7,roughness:.35});
-  const PP=[[-2.3,-1.6],[2.3,-1.6],[2.3,1.9],[-2.3,1.9]],GT=[[0,-1.6],[2.3,0.15],[0,1.9],[-4.3,1.9]];
+  const PP=[[-2.3,-1.6],[2.3,-1.6],[2.3,1.9],[-2.3,1.9]],GT=[[0,-1.6],[4.0,0.15],[0,1.9],[-4.3,1.9]];
   /* road through the phases and gates */
-  const rp=[[-4.3,-1.6],PP[0],GT[0],PP[1],[3.6,-1.1],GT[1],[3.6,1.4],PP[2],GT[2],PP[3],GT[3]].map(([x,z])=>new V3(x,0.03,z));
+  const rp=[[-4.3,-1.6],PP[0],GT[0],PP[1],[3.7,-1.2],GT[1],[3.7,1.5],PP[2],GT[2],PP[3],GT[3]].map(([x,z])=>new V3(x,0.03,z));
   const road=new THREE.CatmullRomCurve3(rp,false,'catmullrom',0.2);
   const rm=new THREE.Mesh(new THREE.TubeGeometry(road,200,0.22,10,false),M(dark?0x2f3c45:0xd3dbd8,{roughness:.8}));rm.scale.y=0.12;rm.receiveShadow=true;sc.add(rm);
   /* phase platforms */
@@ -2809,7 +2809,7 @@ function initPlan(){
   /* UI */
   const btns=[...document.querySelectorAll('#plPick button[data-p]')],playB=$('#plPlay'),cN=$('#plN'),cT=$('#plT'),cA=$('#plA'),cL=$('#plL'),cG=$('#plG');
   let cur=0,tw=null,playing=false,pt=0;const ctl=v.controls,cam=v.camera;
-  const view=i=>{const a=host.clientWidth/Math.max(1,host.clientHeight),k=Math.max(1,1.3/a);if(i===0){const t=new V3(0,0.3,0.2);return{t,p:t.clone().add(new V3(0,6.6,8.6).multiplyScalar(k))};}
+  const view=i=>{const a=host.clientWidth/Math.max(1,host.clientHeight),k=Math.max(1,1.3/a);if(i===0){const t=new V3(-0.1,0.3,0.25);return{t,p:t.clone().add(new V3(0,8.4,10.8).multiplyScalar(k))};}
     const[x,z]=PP[i-1],t=new V3(x,0.5,z);return{t,p:t.clone().add(new V3(0,2.6,4.2).multiplyScalar(k))};};
   const go=inst=>{const w=view(cur);if(inst||reduce){ctl.target.copy(w.t);cam.position.copy(w.p);ctl.update();tw=null;return;}tw={t0:ctl.target.clone(),p0:cam.position.clone(),t1:w.t,p1:w.p,u:0};};
   function pick(i,inst){cur=i;const d=PLAN[i];cN.textContent=d.n;cT.textContent=d.t;cA.textContent=d.a;cL.innerHTML=d.l.map(x=>`<li>${x}</li>`).join('');cG.textContent=d.g;
