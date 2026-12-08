@@ -2746,5 +2746,94 @@ function initQA(){
   pick(0);v.fit();
 }
 
-for(const f of[initNori,initNoriJetson,initNoriArch,initQA,initEquip,initSim,initBuild,initArch,initFollow,initG1,initGuiClips,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
+/* ---------- plan: Nori A3 for Grace's fall response, as a 3D road ---------- */
+const PLAN=[
+ {n:'Overview',t:'From the mock robot to one supervised pilot',a:'Grace\'s core (camera vision, fall rules, alerts, dashboard) runs on an add-on Jetson. My Nori driver turns its decisions into Nori SDK commands for the robot\'s Raspberry Pi 5. Adding another robot later means only a new driver.',
+  l:['Week 1: prove the software path, no hardware.','Weeks 2 and 3: one A3 in the lab, made safe and measured.','Weeks 4 to 6: the full fall response in lab scenarios.','Weeks 7 to 10: one supervised pilot.'],g:'A go or no-go gate after every phase.'},
+ {n:'Phase 1 · Week 1',t:'Prove the software path, no hardware',a:'Most of this is already done: the driver runs on Nori\'s mock robot with the same fall detection as the Go2 and UR5e.',
+  l:['Done: Nori driver on the mock, 33 tests passed.','Send Nori our questions: top speed, camera field of view, hardware E-STOP, power and Ethernet for a Jetson, offline mode, data ownership, two-way voice.','Generate training images in a simulated home: random lighting, furniture, clothes and camera heights.'],g:'Gate: Nori answers clearly and quickly enough to work with.'},
+ {n:'Phase 2 · Weeks 2 and 3',t:'One A3 in the lab: make it safe and measure it',a:'Safety first, then the numbers the mock could not give us.',
+  l:['Start pose, E-STOP and dry run on day one, with a physical stop within reach.','Mount the Jetson on the rear deck, power it, cable it to the Pi.','Measure the real top speed, camera latency and field of view, and recalibrate distance.'],g:'Gate: real numbers recorded, and a hardware stop plan agreed with Nori.'},
+ {n:'Phase 3 · Weeks 4 to 6',t:'The full fall response in the lab',a:'Staged falls onto a mattress, start to finish, and a count of every false alarm.',
+  l:['Confirm the fall, alert the dashboard, drive to about 1 m, lower the lift, check in by voice once the SDK supports audio.','Follow at 1.5 m in a furnished room, with sitting, bending and lying-in-bed clips to count false alarms.','Track falls caught, false alarms per day, seconds to alert and seconds to reach the person.'],g:'Gate: safety score of 3 or more, and a false-alarm rate the care team accepts.'},
+ {n:'Phase 4 · Weeks 7 to 10',t:'One supervised pilot',a:'One care-home room or a staff area, with staff present. The caregiver alert stays the main safety net, and the robot is the second.',
+  l:['Weekly review of every alert.','Each caregiver confirm or dismiss becomes a new training label.','Report: what worked, the real numbers, what Nori must change.'],g:'Gate: go to more rooms, keep testing in the lab, or pause.'}
+];
+function initPlan(){
+  const host=$('#plCv');if(!host)return;
+  const v=makeView(host,{env:true,fov:30}),sc=v.addLayer('main').scene,dark=isDark();sc.environment=v.envTex;
+  sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,1));const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(3,9,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-7,right:7,top:7,bottom:-7});sc.add(key);
+  box(10.4,0.08,7.8,M(dark?0x1a2329:0xe4ebe8,{roughness:.9}),sc,0,-0.04,0.1,0.03);
+  const glow=c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.4});
+  const plM=M(dark?0x26323b:0xffffff,{roughness:.45}),metal=M(0x8a949c,{metalness:.7,roughness:.35});
+  const PP=[[-2.3,-1.6],[2.3,-1.6],[2.3,1.9],[-2.3,1.9]],GT=[[0,-1.6],[2.3,0.15],[0,1.9],[-4.3,1.9]];
+  /* road through the phases and gates */
+  const rp=[[-4.3,-1.6],PP[0],GT[0],PP[1],[3.6,-1.1],GT[1],[3.6,1.4],PP[2],GT[2],PP[3],GT[3]].map(([x,z])=>new V3(x,0.03,z));
+  const road=new THREE.CatmullRomCurve3(rp,false,'catmullrom',0.2);
+  const rm=new THREE.Mesh(new THREE.TubeGeometry(road,200,0.22,10,false),M(dark?0x2f3c45:0xd3dbd8,{roughness:.8}));rm.scale.y=0.12;rm.receiveShadow=true;sc.add(rm);
+  /* phase platforms */
+  const st=[];
+  PP.forEach(([x,z],i)=>{const g=grp(sc,x,0,z);cyl(1.05,1.1,0.12,plM,g,0,0.06,0,60);
+    const hl=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.03,8,80),glow(GREEN));hl.rotation.x=PI/2;hl.position.y=0.12;hl.visible=false;g.add(hl);
+    const lab=tag(`<i>${i+1}</i><b>${PLAN[i+1].n}</b>`,'lbl st');lab.element.tabIndex=0;lab.element.setAttribute('role','button');lab.element.setAttribute('aria-label','Show '+PLAN[i+1].n);lab.position.set(0,1.75,0);g.add(lab);
+    const go=()=>pick(i+1);lab.element.addEventListener('click',go);lab.element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+    st.push({g,hl,lab});});
+  /* gates */
+  const gm=glow(AMBER);gm.emissiveIntensity=0.5;
+  GT.forEach(([x,z],i)=>{const g=grp(sc,x,0,z);g.rotation.y=(i===1)?0:PI/2;for(const s of[-1,1])cyl(0.04,0.04,0.95,gm,g,0,0.475,0.42*s,10);box(0.08,0.08,0.92,gm,g,0,0.95,0);
+    const t=tag(['Gate 1: Nori answers','Gate 2: numbers and a hardware stop','Gate 3: safety 3+, false alarms OK','Gate 4: expand, test more, or pause'][i],'lbl qal gate');t.position.set(0,1.25,0);g.add(t);});
+  /* phase 1: laptop + ghost mock robot + questions */
+  const bot=(par,s,ghost)=>{const r=grp(par);r.scale.setScalar(s);const w=ghost?new THREE.MeshStandardMaterial({color:0xb8c2c8,transparent:true,opacity:.35}):M(0xf4f6f7,{roughness:.4}),k=ghost?w:M(0x22282e,{roughness:.5});
+    cyl(0.3,0.32,0.13,k,r,0,0.17,0,32);box(0.1,0.5,0.1,w,r,0,0.48,0,0.02);box(0.44,0.3,0.26,w,r,0,0.86,0,0.05);box(0.24,0.17,0.2,w,r,0,1.12,0,0.05);
+    box(0.17,0.06,0.02,ghost?w:glow(GREEN),r,0,1.13,0.1,0.01);for(const sd of[-1,1]){const a=cyl(0.037,0.037,0.4,w,r,0.27*sd,0.8,0.05,12);a.rotation.x=-0.2;}return r;};
+  const jet=(par,x,y,z)=>{const g=grp(par,x,y,z);box(0.2,0.02,0.24,M(0x1b2a33),g,0,0.01,0);const al=M(0xb8bec4,{metalness:.75,roughness:.3});for(let i=0;i<7;i++)box(0.13,0.05,0.008,al,g,0,0.05,-0.09+i*0.03);return g;};
+  {const g=st[0].g;const lap=makeLaptop(v.envTex);lap.g.scale.setScalar(0.7);lap.g.position.set(-0.35,0.12,0.2);lap.g.rotation.y=0.5;g.add(lap.g);lap.draw({fall:false,url:'nori mock: 33 passed'});
+   const gb=bot(g,0.75,true);gb.position.set(0.45,0.12,-0.25);
+   const q=grp(g,0.5,1.25,0.35);const cm=M(0xffffff,{roughness:.7});for(const[x,y,r]of[[-0.12,0,0.1],[0,0.05,0.13],[0.13,0,0.09]])sph(r,cm,q,x,y,0);st[0].q=q;}
+  /* phase 2: A3 + Jetson on its deck + E-STOP + measuring tape */
+  let p2bot;{const g=st[1].g;p2bot=bot(g,0.85);p2bot.position.set(0,0.12,0);jet(p2bot,0,0.24,-0.22);
+   const es=grp(g,0.7,0.12,0.45);box(0.22,0.14,0.22,M(0xf2c230),es,0,0.07,0,0.03);cyl(0.08,0.08,0.06,M(0xff3b30,{roughness:.4}),es,0,0.17,0,24);
+   for(let i=0;i<8;i++)box(0.1,0.006,0.05,M(i%2?0xf2c230:0x22282e),g,-0.75+i*0.1,0.125,0.7);}
+  /* phase 3: mattress, staged fall, robot comes to 1 m */
+  let p3={};{const g=st[2].g;box(1.0,0.14,0.7,M(0x4f8fd0,{roughness:.8}),g,-0.25,0.19,0.1,0.06);
+   const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});per.root.scale.setScalar(0.62);per.root.position.set(-0.55,0.12,0.1);per.root.rotation.y=PI/2;g.add(per.root);
+   const b=bot(g,0.62);b.position.set(0.75,0.12,-0.3);const ring=new THREE.Mesh(new THREE.RingGeometry(0.62,0.65,64),new THREE.MeshBasicMaterial({color:0xff6a4d,transparent:true,opacity:.7}));ring.rotation.x=-PI/2;ring.position.set(-0.25,0.13,0.1);g.add(ring);
+   p3={per,b,ring};}
+  /* phase 4: care room, caregiver phone, robot following */
+  let p4={};{const g=st[3].g;box(0.9,0.22,0.55,M(dark?0x5a4636:0xb49c7c,{roughness:.7}),g,-0.4,0.23,-0.45,0.03);box(0.86,0.1,0.5,M(0xe8edf0,{roughness:.9}),g,-0.4,0.39,-0.45,0.04);
+   const per=makePerson({shirt:0x3c6db3,pants:0x2b3038,hair:0xdadada});per.root.scale.setScalar(0.62);per.root.position.set(0.15,0.12,0.25);g.add(per.root);
+   const b=bot(g,0.6);b.position.set(0.75,0.12,-0.25);
+   const ph=grp(g,-0.75,0.75,0.45);box(0.22,0.42,0.03,M(0x15191d,{roughness:.4}),ph,0,0,0,0.03);const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.18,0.36),new THREE.MeshBasicMaterial({color:GREEN}));scr.position.z=0.017;ph.add(scr);ph.rotation.y=0.4;
+   p4={per,b,scr};}
+  const tok=sph(0.11,glow(GREEN),sc,0,0,0);
+  /* UI */
+  const btns=[...document.querySelectorAll('#plPick button[data-p]')],playB=$('#plPlay'),cN=$('#plN'),cT=$('#plT'),cA=$('#plA'),cL=$('#plL'),cG=$('#plG');
+  let cur=0,tw=null,playing=false,pt=0;const ctl=v.controls,cam=v.camera;
+  const view=i=>{const a=host.clientWidth/Math.max(1,host.clientHeight),k=Math.max(1,1.3/a);if(i===0){const t=new V3(0,0.3,0.2);return{t,p:t.clone().add(new V3(0,6.6,8.6).multiplyScalar(k))};}
+    const[x,z]=PP[i-1],t=new V3(x,0.5,z);return{t,p:t.clone().add(new V3(0,2.6,4.2).multiplyScalar(k))};};
+  const go=inst=>{const w=view(cur);if(inst||reduce){ctl.target.copy(w.t);cam.position.copy(w.p);ctl.update();tw=null;return;}tw={t0:ctl.target.clone(),p0:cam.position.clone(),t1:w.t,p1:w.p,u:0};};
+  function pick(i,inst){cur=i;const d=PLAN[i];cN.textContent=d.n;cT.textContent=d.t;cA.textContent=d.a;cL.innerHTML=d.l.map(x=>`<li>${x}</li>`).join('');cG.textContent=d.g;
+    btns.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===i));st.forEach((s,k)=>{s.hl.visible=k+1===i;s.lab.element.classList.toggle('sel',k+1===i);});go(inst);}
+  btns.forEach(b=>b.addEventListener('click',()=>{playing=false;playB.setAttribute('aria-pressed','false');playB.textContent='Play';pick(+b.dataset.p);}));
+  playB.addEventListener('click',()=>{playing=!playing;pt=0;playB.setAttribute('aria-pressed',playing);playB.textContent=playing?'Pause':'Play';if(playing)pick(cur>=4?1:cur+1);});
+  cam.near=0.05;ctl.minPolarAngle=0.3;ctl.maxPolarAngle=1.3;
+  host.addEventListener('pointerdown',()=>{tw=null;});
+  v.onResize=()=>{if(!tw)go(true);};
+  pick(0,true);
+  /* road position of each phase, for the moving marker */
+  const uOf=PP.map(([x,z])=>{let best=0,bd=1e9;for(let k=0;k<=400;k++){const p=road.getPointAt(k/400);const d=(p.x-x)**2+(p.z-z)**2;if(d<bd){bd=d;best=k/400;}}return best;});
+  let tu=0;
+  v.update=(dt,t)=>{
+    if(playing){pt+=dt;if(pt>4.5){pt=0;if(cur<4)pick(cur+1);else{playing=false;playB.setAttribute('aria-pressed','false');playB.textContent='Play';}}}
+    if(tw){tw.u=Math.min(1,tw.u+dt/1.0);const e=ease(tw.u);ctl.target.lerpVectors(tw.t0,tw.t1,e);cam.position.lerpVectors(tw.p0,tw.p1,e);if(tw.u>=1)tw=null;}
+    const goal=cur===0?(t*0.05)%1:uOf[cur-1];tu+=cur===0?0:(goal-tu)*Math.min(1,dt*2);const u=cur===0?goal:tu;const p=road.getPointAt(clamp(u,0,1));tok.position.set(p.x,0.28+0.05*Math.sin(t*4),p.z);
+    if(st[0].q)st[0].q.position.y=1.25+0.06*Math.sin(t*2);
+    if(p2bot)p2bot.rotation.y=reduce?0:0.5*Math.sin(t*0.7);
+    {const c=(t%7)/7,f=clamp((c-0.15)/0.12,0,1),e=ease(f);const pose=mixPose(PSTAND,PRONE,e);pose.oy=lerp(0,0.22,e);applyPerson(p3.per,pose);const a=clamp((c-0.4)/0.3,0,1);p3.b.position.set(lerp(1.2,0.55,ease(a)),0.12,lerp(-0.55,-0.1,ease(a)));p3.b.rotation.y=-2.1;p3.ring.visible=c>0.3;}
+    {const c=(t%8)/8,x=lerp(-0.15,0.35,0.5+0.5*Math.sin(c*PI*2));applyPerson(p4.per,mixPose(PSTAND,personWalk(t*5),1));p4.per.root.position.x=x;p4.per.root.rotation.y=Math.cos(c*PI*2)>0?PI/2:-PI/2;p4.b.position.x=x+0.6;p4.b.rotation.y=-PI/2;p4.scr.material.color.set(Math.sin(t*3)>0.6?0xff6a4d:GREEN);}
+  };
+  v.fit();
+}
+
+for(const f of[initNori,initNoriJetson,initNoriArch,initQA,initPlan,initEquip,initSim,initBuild,initArch,initFollow,initG1,initGuiClips,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
 requestAnimationFrame(loop);
