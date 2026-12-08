@@ -2704,8 +2704,8 @@ function initNoriArch(){
 
 /* ---------- Nori in the Grace platform: how it fits, use cases, roadmap (3D) ---------- */
 const PLAN={
- plat:{n:'How it fits',t:'One Grace core, a small driver per robot',a:'Grace\'s care software runs once, on a Jetson: vision, fall rules, voice and alerts. Each robot plugs in through a small driver, so adding Nori means writing its driver, not rebuilding the care features.',
-  l:['Nori A3: driver written and tested on Nori\'s mock robot (33 tests).','Unitree Go2 and the UR5e arm: the same fall detection runs today.','Next robot: only a new driver, and it must pass the same safety tests.'],g:'Every driver: dry run by default, E-STOP always works.'},
+ plat:{n:'How it fits',t:'The Grace Platform works with any robot',a:'Grace\'s care software runs once: vision, fall rules, voice and alerts. Any robot plugs in through a small driver, so adding Nori means writing its driver, not rebuilding the care features.',
+  l:['Nori A3: a driver on Nori\'s SDK, tested on their mock robot (33 tests).','Unitree Go2 and UR5e arm: each has its own driver to the same platform.','Any new robot: write its driver, and it passes the same safety tests.'],g:'Every driver: dry run by default, E-STOP always works.'},
  fall:{n:'Use case 1',t:'Fall response',a:'The camera sees a fall, the caregiver is alerted first, and the A3 goes to the person and checks in.',
   l:['Follows at 1.5 m while the person walks.','Confirms the fall over about a second, then alerts the caregiver with a skeleton image, no face.','Drives to about 1 m, lowers its lift to eye level, and asks if they are okay.'],g:'The alert never depends on the robot.'},
  talk:{n:'Use case 2',t:'Companion and two-way voice',a:'The A3 has a microphone array and a speaker, so it can talk with the person: reminders, check-ins and simple conversation.',
@@ -2742,9 +2742,9 @@ function initPlan(){
   /* ---- how it fits: Grace core in the middle, robots on drivers around it ---- */
   {const sc=mk('plat');const core=grp(sc,0,0,0.1);cyl(0.95,1.0,0.12,plM,core,0,0.06,0,60);
    [[GREEN,'Vision'],[0xff6a4d,'Fall rules'],[0x4f8fd0,'Voice'],[AMBER,'Alerts']].forEach(([c,n],k)=>{box(0.9-k*0.08,0.12,0.6-k*0.05,M(c,{roughness:.45}),core,0,0.2+k*0.14,0,0.03);});
-   lab(core,'<b>Grace core</b> on a Jetson: vision, fall rules, voice, alerts',0,1.3,-0.2,'lbl qal g');
+   lab(core,'<b>Grace Platform</b><span>vision · fall rules · voice · alerts<br>plugs into any robot through a driver</span>',0,1.55,-0.2,'lbl qal g plcore');
    const ph=phone(sc,0,0.55,2.2);ph.rotation.x=-0.2;lab(sc,'Caregiver app',0,1.0,2.2);
-   const RB=[['Nori A3','nori_link driver: tested on the mock',-2.9,1.2],['Unitree Go2','Go2 driver: runs today',2.9,1.2],['UR5e arm','UR5e driver: runs today',2.9,-1.6],['Next robot','only a new driver',-2.9,-1.6]];
+   const RB=[['Nori A3','Nori A3 driver',-2.9,1.2],['Unitree Go2','Go2 driver',2.9,1.2],['UR5e arm','UR5e driver',2.9,-1.6],['Any robot','New driver',-2.9,-1.6]];
    const lines=[];
    RB.forEach(([n,d,x,z],i)=>{const g=grp(sc,x,0,z);cyl(0.62,0.66,0.1,plM,g,0,0.05,0,48);
      if(i===0){const b=bot(g,0.8);b.position.y=0.1;b.rotation.y=Math.atan2(-x,-z+0.1);}
@@ -2756,7 +2756,7 @@ function initPlan(){
      const a=new V3(x,0.2,z),c=new V3(0,0.25,0.1),mid=a.clone().lerp(c,0.5);const cv=new THREE.LineCurve3(a.clone().lerp(c,0.18),c.clone().lerp(a,0.25));
      sc.add(new THREE.Mesh(new THREE.TubeGeometry(cv,20,0.02,8,false),new THREE.MeshBasicMaterial({color:i===3?0x9aa5a0:GREEN,transparent:true,opacity:.5})));
      const dg=grp(sc,mid.x,0.2,mid.z);box(0.36,0.1,0.26,M(i===3?0x9aa5a0:0x1b2328,{roughness:.5}),dg,0,0.05,0,0.02);box(0.26,0.012,0.04,glow(i===3?0x9aa5a0:GREEN),dg,0,0.106,0.06);
-     lab(dg,d,0,0.38,0,'lbl qal'+(i===3?'':' g'));lines.push(cv);});
+     lab(dg,d,0,0.3,0,'lbl qal'+(i===3?'':' g'));lines.push(cv);});
    const dots=[];for(let i=0;i<12;i++)dots.push(sph(0.045,glow(i%2?AMBER:GREEN),sc,0,0,0));
    L.plat={sc,t:[0,0.3,0.0],o:[0,7.6,10.2],up:(dt,t)=>{dots.forEach((d,i)=>{const cv=lines[i%3],u=((t*0.35)+i*0.17)%1;d.position.copy(cv.getPointAt(i%2?u:1-u));});ph.scr.material.color.set(Math.sin(t*2)>0.8?0xff6a4d:GREEN);}};}
   /* ---- use case 1: fall response ---- */
