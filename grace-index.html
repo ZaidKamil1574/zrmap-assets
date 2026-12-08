@@ -475,6 +475,38 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .ncamlbl{position:absolute;left:10px;bottom:10px;background:rgba(13,18,22,.85);color:#fff;font-size:12px;font-weight:800;border-radius:8px;padding:4px 8px}
 .nside .nstage{flex:1;min-width:0}
 .nrsub{color:var(--mute);margin:4px 0 8px;max-width:80ch}
+.njside{left:12px;top:12px;bottom:12px;width:250px;display:flex;flex-direction:column;gap:6px;background:var(--lbl);border:1px solid var(--line);border-radius:14px;padding:10px;overflow:auto}
+.njsh{margin:0;font:700 11px 'JetBrains Mono',ui-monospace,monospace;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.njsteps{display:flex;flex-direction:column}
+.njsteps button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:14px/1.35 Manrope,system-ui,sans-serif;cursor:pointer;transition:transform .15s,background .2s}
+.njsteps button:active{transform:scale(.97)}
+.njsteps b{display:block;font-size:14px}
+.njsteps span{display:none;font-size:12.5px;margin-top:3px;opacity:.85}
+.njsteps button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.njsteps button.on span{display:block}
+.njarr{display:block;text-align:center;font-style:normal;color:var(--green);font-weight:800;font-size:15px;line-height:1;margin:2px 0}
+.njarr::before{content:'\2193'}
+.nrhud .nrsteps .njarr{font-size:12px;margin:0}
+.njbar{display:flex;gap:6px;margin-top:auto}
+.njbar button{flex:1;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:800 13px Manrope,system-ui,sans-serif;cursor:pointer}
+.njbar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.njnow{font-size:12px;color:var(--mute)}
+@media(max-width:760px){.njside{top:auto;left:8px;right:8px;bottom:8px;width:auto;padding:8px;gap:5px}.njsh{display:none}.njsteps{flex-direction:row;align-items:center;overflow-x:auto;scrollbar-width:none}.njsteps button{width:auto;flex:0 0 auto;padding:6px 9px}.njsteps b{font-size:12.5px;white-space:nowrap}.njsteps button.on span{display:none}.njarr{margin:0 3px}.njarr::before{content:'\2192'}.nrhud .nrsteps .njarr::before{content:'\2192'}.nrhud .nrsteps{align-items:center}}
+.nrhud .nrsteps{display:flex;flex-direction:column;gap:3px;margin:8px 0 0;pointer-events:auto}
+.nrhud{max-width:270px}
+.nrhud .nrsteps button{display:block;width:100%;text-align:left;padding:5px 9px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:13px/1.3 Manrope,system-ui,sans-serif;cursor:pointer}
+.nrhud .nrsteps b{display:inline;font-size:13px;margin:0}
+.nrhud .nrsteps span{display:none}
+.nrhud .nrsteps button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nrhud .nrsteps button.on.al{background:var(--yellow);color:#101418;border-color:var(--yellow)}
+.nrhud .nrsteps button.on span{display:block;font-size:12px;font-weight:600;margin-top:2px;opacity:.85}
+@media(max-width:760px){.nrhud .nrsteps{flex-direction:row;flex-wrap:wrap}.nrhud .nrsteps button{width:auto;padding:4px 8px}.nrhud .nrsteps button.on span{display:none}.nrhud{max-width:calc(100% - 24px)}}
+.nrinfo{right:12px;top:12px;width:min(340px,calc(100% - 24px));background:var(--lbl);border:2px solid #2fbf8f;border-radius:14px;padding:12px 38px 12px 14px;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.nrinfo[hidden]{display:none}
+.nrinfo b{display:block;font-size:16px;font-weight:800;margin-bottom:4px}
+.nrinfo p{margin:0;color:var(--mute)}
+.nrinfo button{position:absolute;right:8px;top:6px;width:28px;height:28px;border:0;border-radius:50%;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}
+@media(max-width:760px){.nrinfo{top:auto;bottom:64px}}
 .plpick{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}
 .plgrp{font:700 12px 'JetBrains Mono',ui-monospace,monospace;color:var(--mute);align-self:center;min-width:96px}
 .plgate{margin-top:8px!important;padding:8px 12px;border-radius:10px;border:1px solid #f2a93b;background:rgba(242,169,59,.12);font-weight:800;font-size:15px!important}
@@ -534,23 +566,28 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 <section class="band pad" id="nori" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
   <p class="kick">Partner check · Dec 7, 2026</p>
   <h1 class="sec">Fall response on a Nori A3</h1>
-  <p class="sub">Nori's own A3 model running the same follow and fall logic as my Go2 and UR5e work: keep 1.5 m, confirm the fall, drive to their side, lower the lift and check in. Drag to turn the view.</p>
+  <p class="sub">Nori's own A3 model running the same follow and fall logic as my Go2 and UR5e work: keep 1.5 m, confirm the fall, drive to their side, lower the lift and check in. Drag to turn the view, and tap a criterion on the wall to see what I found.</p>
   <div class="stage nrstage" id="nrStage"><div class="cv" id="nrCv"></div>
     <div class="ov nrhud"><span class="nrpill" id="nrSt">WATCH</span>
       <dl><dt>Distance to person</dt><dd id="nrD">0.00 m</dd><dt>Robot speed</dt><dd id="nrV">0.00 m/s</dd><dt>Lift height</dt><dd id="nrL">0.30 m</dd></dl>
-      <p class="nral" id="nrAl" hidden>Caregiver alert sent, snapshot attached</p></div>
+      <p class="nral" id="nrAl" hidden>Caregiver alert sent, snapshot attached</p>
+      <div class="nrsteps" id="nrSteps">
+    <button type="button" data-s="0"><b>Watch</b><span>Turns to face the person.</span></button>
+    <i class="njarr" aria-hidden="true"></i>
+    <button type="button" data-s="1"><b>Follow</b><span>Keeps 1.5 m away and keeps them centred.</span></button>
+    <i class="njarr" aria-hidden="true"></i>
+    <button type="button" data-s="2"><b>Fall</b><span>Lying in 60% of the last second confirms it. The alert goes out.</span></button>
+    <i class="njarr" aria-hidden="true"></i>
+    <button type="button" data-s="3"><b>Go to them</b><span>Drives to their side and lowers the lift.</span></button>
+    <i class="njarr" aria-hidden="true"></i>
+    <button type="button" data-s="4"><b>Check in</b><span>Asks if they are okay and stays with them.</span></button>
+  </div></div>
     <p class="ov nrbub" id="nrBb" hidden>Are you okay? I have alerted your caregiver.</p>
     <div class="ov nrcmd" id="nrCmd">move(vx=0.00, vyaw=0.00)</div>
+    <div class="ov nrinfo" id="nrInfo" hidden aria-live="polite"><b id="nrInfoT"></b><p id="nrInfoX"></p><button type="button" id="nrInfoC" aria-label="Close">×</button></div>
     <p class="ov nrload" id="nrLoad">Loading the Nori A3 model…</p>
   </div>
   <div class="nrctl"><button type="button" id="nrPlay" aria-pressed="true">Pause</button><button type="button" id="nrRe">Restart</button><input id="nrScrub" type="range" min="0" max="1" value="0" step="1" aria-label="Simulation time"><span id="nrTm">0.0 s</span><button type="button" id="nrSpd" aria-pressed="false">2× speed</button></div>
-  <div class="nrsteps" id="nrSteps">
-    <button type="button" data-s="0"><b>Watch</b>Turns to face the person.</button>
-    <button type="button" data-s="1"><b>Follow</b>Keeps 1.5 m away and keeps them centred.</button>
-    <button type="button" data-s="2"><b>Fall</b>Lying in 60% of the last second confirms it. The alert goes out.</button>
-    <button type="button" data-s="3"><b>Go to them</b>Drives to their side and lowers the lift.</button>
-    <button type="button" data-s="4"><b>Check in</b>Asks if they are okay and stays with them.</button>
-  </div>
   <h3 class="nrh">Partner check: the Nori A3</h3>
   <p class="nrsub">Six things I checked on the Nori A3, from public information and my mock test. No scores, just what I found.</p>
   <div class="nrrub">
@@ -564,18 +601,26 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   </div>
   <p class="note">Before any contact with residents: a hardware e-stop and stability data from Nori. Sources: <a href="https://www.norirobotics.com/">norirobotics.com</a>, <a href="https://github.com/Nori-Robotics/nori-sdk-py">nori-sdk-py</a>.</p>
   <h3 class="nrh">Adding a Jetson for vision</h3>
-  <p class="nrsub">The A3's computer is a Raspberry Pi 5, too slow for live pose models, so vision would run on an add-on Jetson. Step through the install. Drag to turn, right-drag or two fingers to pan, and use + and − to zoom.</p>
+  <p class="nrsub">The A3's computer is a Raspberry Pi 5, too slow for live pose models, so vision would run on an add-on Jetson. Tap a step on the left, or play the whole install. Drag to turn, right-drag or two fingers to pan, and use + and − to zoom.</p>
   <div class="stage nrstage" id="njStage"><div class="cv" id="njCv"></div>
     <div class="ov njzoom"><button type="button" id="njIn" aria-label="Zoom in">+</button><button type="button" id="njOut" aria-label="Zoom out">−</button></div>
+    <div class="ov njside">
+      <p class="njsh">Install steps · tap one</p>
+      <div class="njsteps" id="njSteps">
+        <button type="button" data-s="1"><b>1. Plate</b><span>Bolt a mounting plate on 4 standoffs to the rear deck, behind the lift.</span></button>
+        <i class="njarr" aria-hidden="true"></i>
+        <button type="button" data-s="2"><b>2. Jetson</b><span>Fix a Jetson Orin Nano to the plate, ports facing back.</span></button>
+        <i class="njarr" aria-hidden="true"></i>
+        <button type="button" data-s="3"><b>3. Power</b><span>Tap the robot battery through a DC-DC converter set to 19&nbsp;V.</span></button>
+        <i class="njarr" aria-hidden="true"></i>
+        <button type="button" data-s="4"><b>4. Ethernet</b><span>Cable the Jetson to the robot's computer, a Raspberry Pi 5.</span></button>
+        <i class="njarr" aria-hidden="true"></i>
+        <button type="button" data-s="5"><b>5. Software</b><span>Camera frames come in over Ethernet, YOLO runs on the Jetson, and move and stop go back through nori-sdk.</span></button>
+      </div>
+      <div class="njbar"><button type="button" id="njPlay" aria-pressed="false">Play the install</button><button type="button" id="njReset">Start over</button></div>
+      <span class="njnow" id="njNow">Step 0 of 5: the A3 as it ships</span>
+    </div>
     <p class="ov nrload" id="njLoad">Loading the Nori A3 model…</p>
-  </div>
-  <div class="nrctl"><button type="button" id="njPlay" aria-pressed="false">Play the install</button><button type="button" id="njReset">Start over</button><span id="njNow">Step 0 of 5: the A3 as it ships</span></div>
-  <div class="nrsteps" id="njSteps">
-    <button type="button" data-s="1"><b>1. Plate</b>Bolt a mounting plate on 4 standoffs to the rear deck, behind the lift.</button>
-    <button type="button" data-s="2"><b>2. Jetson</b>Fix a Jetson Orin Nano to the plate, ports facing back.</button>
-    <button type="button" data-s="3"><b>3. Power</b>Tap the robot battery through a DC-DC converter set to 19&nbsp;V.</button>
-    <button type="button" data-s="4"><b>4. Ethernet</b>Cable the Jetson to the robot's computer, a Raspberry Pi 5.</button>
-    <button type="button" data-s="5"><b>5. Software</b>Camera frames come in over Ethernet, YOLO runs on the Jetson, and move and stop go back through nori-sdk.</button>
   </div>
   <p class="note">A proposed install, not from Nori's documentation. Nori has not published an add-on bay, a power tap or a spare Ethernet port, so all three are questions for Nori. The robot is Nori's published model (CC BY-NC-SA 4.0). The Jetson is drawn at its real size, about 100 × 79&nbsp;mm.</p>
   <h3 class="nrh">Driver tested against Nori's mock robot</h3>
@@ -592,7 +637,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 <section class="band pad" id="nori-mock" style="padding-top:0"><div class="wrap">
   <p class="kick">Nori Robot · A3 · nori-sdk-py mock robot · Dec 7, 2026</p>
   <h2 class="sec">Fall-follow on the Nori A3, tested on the SDK's mock robot</h2>
-  <p class="sub">No Nori robot was connected. I wrote a Nori A3 driver for my fall-follow program on top of Nori's Python SDK, then drove the SDK's mock robot from a real video of a fall. Every command in both replays is one the mock robot received. Drag to orbit, scrub the chart, switch views. The video on the left plays in step with the replay.</p>
+  <p class="sub">No Nori robot here. To test Nori's SDK, I wrote an A3 driver for the fall-follow vision I built this weekend and ran it on the SDK's mock robot, using a video of a real fall. The video plays in sync with the replay.</p>
   <p class="nwhy"><b>Why does the robot keep turning?</b> The camera here is a recorded video. When the robot turns, the picture does not move, so the person stays off to one side and the program keeps turning toward them. On a real A3 the camera turns with the robot, the person moves to the centre and the turning stops. Press <b>Simulated camera</b> to see that: the turn settles in about 1.3&nbsp;s.</p>
   <div class="nside">
   <div class="ncam"><video id="nVid" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@5de85560d8a1e02b76bb21fbadafe313087b8351/grace-media/nori-mock-demo.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@5de85560d8a1e02b76bb21fbadafe313087b8351/grace-media/nori-mock-demo.jpg" muted playsinline preload="auto" aria-label="The recorded video the program saw, with the pose skeleton, the state and the latest command sent to the mock robot"></video><span class="ncamlbl">What the program saw</span></div>
@@ -902,7 +947,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@b23a5c759079118abf5cf3b65a103d1bd2b51965/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@e1c4ed86d8088b55dc76fdff3db31ac211f95018/grace-app.js"></script>
 
 <script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@97cc1bc7f0756ca16d58f3b6fad26e964bd4bb65/grace-nori.js"></script>
 
