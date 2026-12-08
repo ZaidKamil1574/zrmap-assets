@@ -2283,12 +2283,12 @@ function initNori(){
     ['Data and privacy','Sessions start through Nori\'s cloud service. A fully offline mode is to confirm, and care data should stay Grace\'s.']];
   const txTex=(str,w,h,o={})=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(o.bg){x.fillStyle=o.bg;x.fillRect(0,0,w,h);}
     x.fillStyle=o.fg||'#101418';x.font=`${o.wt||800} ${o.px||46}px Manrope, system-ui, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(str,w/2,h/2+2);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
-  const board=new THREE.Group();board.position.set(0.3,1.42,-2.93);board.scale.setScalar(0.85);sc.add(board);
-  mesh(rbg(7.1,1.5,0.06,0.06),M(dark?0x1b252c:0xffffff,{roughness:.6}),0,0,0,board);
+  const board=new THREE.Group();board.position.set(-0.5,1.42,-2.93);board.scale.setScalar(0.85);sc.add(board);
+  mesh(rbg(5.9,1.5,0.06,0.06),M(dark?0x1b252c:0xffffff,{roughness:.6}),0,0,0,board);
   {const tt=new THREE.Mesh(new THREE.PlaneGeometry(4.4,0.3),new THREE.MeshBasicMaterial({map:txTex('Partner check: tap a criterion',1024,72,{fg:dark?'#9eabb5':'#56616b',px:40,wt:700}),transparent:true}));tt.position.set(0,0.52,0.035);board.add(tt);}
-  const pcBtns=PC.map(([n],i)=>{const g=new THREE.Group();g.position.set(-2.32+(i%3)*2.32,0.12-Math.floor(i/3)*0.56,0.03);board.add(g);
-    const mat=new THREE.MeshStandardMaterial({color:dark?0x26323b:0xf3f6f5,roughness:.45,emissive:GREEN,emissiveIntensity:0});const body=mesh(rbg(2.15,0.44,0.1,0.06),mat,0,0,0.05,g);
-    const face=new THREE.Mesh(new THREE.PlaneGeometry(2.05,0.4),new THREE.MeshBasicMaterial({map:txTex(n,1024,200,{fg:dark?'#eef2f4':'#101418',px:n.length>18?64:76}),transparent:true}));face.position.z=0.102;g.add(face);
+  const pcBtns=PC.map(([n],i)=>{const g=new THREE.Group();g.position.set(-1.88+(i%3)*1.88,0.12-Math.floor(i/3)*0.56,0.03);board.add(g);
+    const mat=new THREE.MeshStandardMaterial({color:dark?0x26323b:0xf3f6f5,roughness:.45,emissive:GREEN,emissiveIntensity:0});const body=mesh(rbg(1.76,0.44,0.1,0.06),mat,0,0,0.05,g);
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(1.68,0.4),new THREE.MeshBasicMaterial({map:txTex(n,1024,244,{fg:dark?'#eef2f4':'#101418',px:n.length>18?66:80}),transparent:true}));face.position.z=0.102;g.add(face);
     body.userData.pc=i;face.userData.pc=i;return{g,mat,body,face,z:0.03};});
   const pcCard=$('#nrInfo'),pcT=$('#nrInfoT'),pcX=$('#nrInfoX');let pcSel=-1;
   const pcPick=i=>{pcSel=pcSel===i?-1:i;pcBtns.forEach((b,k)=>{const on=k===pcSel;b.mat.emissiveIntensity=on?0.55:0;b.mat.color.set(on?GREEN:(dark?0x26323b:0xf3f6f5));});
