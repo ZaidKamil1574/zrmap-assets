@@ -2283,7 +2283,7 @@ function initNori(){
     ['Data and privacy','Sessions start through Nori\'s cloud service. A fully offline mode is to confirm, and care data should stay Grace\'s.']];
   const txTex=(str,w,h,o={})=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(o.bg){x.fillStyle=o.bg;x.fillRect(0,0,w,h);}
     x.fillStyle=o.fg||'#101418';x.font=`${o.wt||800} ${o.px||46}px Manrope, system-ui, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(str,w/2,h/2+2);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
-  const board=new THREE.Group();board.position.set(0,1.78,-2.93);sc.add(board);
+  const board=new THREE.Group();board.position.set(0.3,1.42,-2.93);board.scale.setScalar(0.85);sc.add(board);
   mesh(rbg(7.1,1.5,0.06,0.06),M(dark?0x1b252c:0xffffff,{roughness:.6}),0,0,0,board);
   {const tt=new THREE.Mesh(new THREE.PlaneGeometry(4.4,0.3),new THREE.MeshBasicMaterial({map:txTex('Partner check: tap a criterion',1024,72,{fg:dark?'#9eabb5':'#56616b',px:40,wt:700}),transparent:true}));tt.position.set(0,0.52,0.035);board.add(tt);}
   const pcBtns=PC.map(([n],i)=>{const g=new THREE.Group();g.position.set(-2.32+(i%3)*2.32,0.12-Math.floor(i/3)*0.56,0.03);board.add(g);
@@ -2387,7 +2387,7 @@ function initNori(){
   }
   const cam=v.camera,ctl=v.controls;
   const camAt=r=>{const d=cam.position.clone().sub(ctl.target).normalize();cam.position.copy(ctl.target).addScaledVector(d,r);};
-  ctl.target.set(0,0.4,0);cam.position.set(6.5*Math.cos(0.42)*Math.sin(0.62),0.4+6.5*Math.sin(0.42),6.5*Math.cos(0.42)*Math.cos(0.62));
+  ctl.target.set(0,0.7,0);cam.position.set(6.5*Math.cos(0.42)*Math.sin(0.62),0.7+6.5*Math.sin(0.42),6.5*Math.cos(0.42)*Math.cos(0.62));
   ctl.minPolarAngle=0.3;ctl.maxPolarAngle=1.42;
   v.onResize=(w,h)=>camAt(w/h<1.1?8.4:6.5);
   const setPlay=p=>{playing=p;ui.play.textContent=p?'Pause':'Play';ui.play.setAttribute('aria-pressed',p);};setPlay(playing);
@@ -2399,7 +2399,7 @@ function initNori(){
     pcUpdate(dt);
     if(!ready)return;
     if(playing){if(fr>=F.N-1){hold+=dt;if(hold>2.5){fr=0;hold=0;}}else{acc+=dt*speed/DT;const n=Math.floor(acc);acc-=n;fr=Math.min(F.N-1,fr+n);}apply(fr);}
-    tgt.copy(P((F.rx[fr]+F.px[fr])/2,(F.ry[fr]+F.py[fr])/2));tgt.y=0.4;const dlt=tgt.sub(ctl.target).multiplyScalar(0.05);ctl.target.add(dlt);cam.position.add(dlt);
+    tgt.copy(P((F.rx[fr]+F.px[fr])/2,(F.ry[fr]+F.py[fr])/2));tgt.y=0.7;const dlt=tgt.sub(ctl.target).multiplyScalar(0.05);ctl.target.add(dlt);cam.position.add(dlt);
     if(host.clientWidth/host.clientHeight<1.1){const sep=Math.hypot(F.rx[fr]-F.px[fr],F.ry[fr]-F.py[fr]),want=cl(3.8+sep*2.1,5,11),cur=cam.position.distanceTo(ctl.target);camAt(cur+(want-cur)*0.05);}
     if(!ui.bb.hidden&&links.head_link){links.head_link.getWorldPosition(hp);hp.y+=0.18;hp.project(cam);const w=host.clientWidth,h=host.clientHeight;
       ui.bb.style.left=cl((hp.x+1)/2*w,120,w-120)+'px';ui.bb.style.top=Math.max(60,(1-hp.y)/2*h)+'px';}
