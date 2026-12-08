@@ -579,7 +579,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#nori">Nori A3</a><a href="#nori-mock">Mock run</a><a href="#nori-plan">Nori plan</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
+  <div><a href="#nori">Nori A3</a><a href="#nori-mock">Mock run</a><a href="#nori-plan">Nori plan</a><a href="#nori-jetson">Jetson</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
 <section class="band pad" id="nori" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
@@ -606,29 +606,6 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
     <p class="ov nrload" id="nrLoad">Loading the Nori A3 model…</p>
   </div>
   <div class="nrctl"><button type="button" id="nrPlay" aria-pressed="true">Pause</button><button type="button" id="nrRe">Restart</button><input id="nrScrub" type="range" min="0" max="1" value="0" step="1" aria-label="Simulation time"><span id="nrTm">0.0 s</span><button type="button" id="nrSpd" aria-pressed="false">2× speed</button></div>
-  <h3 class="nrh">Adding a Jetson for vision</h3>
-  <p class="nrsub">The A3's computer is a Raspberry Pi 5, too slow for live pose models, so vision would run on an add-on Jetson. Tap a step on the left, or play the whole install. Drag to turn, right-drag or two fingers to pan, and use + and − to zoom.</p>
-  <div class="stage nrstage" id="njStage"><div class="cv" id="njCv"></div>
-    <div class="ov njzoom"><button type="button" id="njIn" aria-label="Zoom in">+</button><button type="button" id="njOut" aria-label="Zoom out">−</button></div>
-    <div class="ov njside">
-      <p class="njsh">Install steps · tap one</p>
-      <div class="njsteps" id="njSteps">
-        <button type="button" data-s="1"><b>1. Plate</b><span>Bolt a mounting plate on 4 standoffs to the rear deck, behind the lift.</span></button>
-        <i class="njarr" aria-hidden="true"></i>
-        <button type="button" data-s="2"><b>2. Jetson</b><span>Fix a Jetson Orin Nano to the plate, ports facing back.</span></button>
-        <i class="njarr" aria-hidden="true"></i>
-        <button type="button" data-s="3"><b>3. Power</b><span>Tap the robot battery through a DC-DC converter set to 19&nbsp;V.</span></button>
-        <i class="njarr" aria-hidden="true"></i>
-        <button type="button" data-s="4"><b>4. Ethernet</b><span>Cable the Jetson to the robot's computer, a Raspberry Pi 5.</span></button>
-        <i class="njarr" aria-hidden="true"></i>
-        <button type="button" data-s="5"><b>5. Software</b><span>Camera frames come in over Ethernet, YOLO runs on the Jetson, and move and stop go back through nori-sdk.</span></button>
-      </div>
-      <div class="njbar"><button type="button" id="njPlay" aria-pressed="false">Play the install</button><button type="button" id="njReset">Start over</button></div>
-      <span class="njnow" id="njNow">Step 0 of 5: the A3 as it ships</span>
-    </div>
-    <p class="ov nrload" id="njLoad">Loading the Nori A3 model…</p>
-  </div>
-  <p class="note">A proposed install, not from Nori's documentation. Nori has not published an add-on bay, a power tap or a spare Ethernet port, so all three are questions for Nori. The robot is Nori's published model (CC BY-NC-SA 4.0). The Jetson is drawn at its real size, about 100 × 79&nbsp;mm.</p>
   <h3 class="nrh">Driver tested against Nori's mock robot</h3>
   <div class="g1diff">
     <div><b>Driver</b><span><code>nori_link.py</code> on nori-sdk 1.1.0, plugged into my fall-follow program</span></div>
@@ -705,6 +682,32 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
     <div class="stage flstage" id="plStage"><div class="cv" id="plCv"></div></div>
     <div class="qacard" aria-live="polite"><p class="qan" id="plN"></p><h4 id="plT"></h4><p id="plA"></p><ul id="plL"></ul><p class="plgate" id="plG"></p></div>
   </div>
+</div></section>
+
+<section class="band pad" id="nori-jetson" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Adding a Jetson for vision</h2>
+  <p class="nrsub">The A3's computer is a Raspberry Pi 5, too slow for live pose models, so vision would run on an add-on Jetson. Tap a step on the left, or play the whole install. Drag to turn, right-drag or two fingers to pan, and use + and − to zoom.</p>
+  <div class="stage nrstage" id="njStage"><div class="cv" id="njCv"></div>
+    <div class="ov njzoom"><button type="button" id="njIn" aria-label="Zoom in">+</button><button type="button" id="njOut" aria-label="Zoom out">−</button></div>
+    <div class="ov njside">
+      <p class="njsh">Install steps · tap one</p>
+      <div class="njsteps" id="njSteps">
+        <button type="button" data-s="1"><b>1. Plate</b><span>Bolt a mounting plate on 4 standoffs to the rear deck, behind the lift.</span></button>
+        <i class="njarr" aria-hidden="true"></i>
+        <button type="button" data-s="2"><b>2. Jetson</b><span>Fix a Jetson Orin Nano to the plate, ports facing back.</span></button>
+        <i class="njarr" aria-hidden="true"></i>
+        <button type="button" data-s="3"><b>3. Power</b><span>Tap the robot battery through a DC-DC converter set to 19&nbsp;V.</span></button>
+        <i class="njarr" aria-hidden="true"></i>
+        <button type="button" data-s="4"><b>4. Ethernet</b><span>Cable the Jetson to the robot's computer, a Raspberry Pi 5.</span></button>
+        <i class="njarr" aria-hidden="true"></i>
+        <button type="button" data-s="5"><b>5. Software</b><span>Camera frames come in over Ethernet, YOLO runs on the Jetson, and move and stop go back through nori-sdk.</span></button>
+      </div>
+      <div class="njbar"><button type="button" id="njPlay" aria-pressed="false">Play the install</button><button type="button" id="njReset">Start over</button></div>
+      <span class="njnow" id="njNow">Step 0 of 5: the A3 as it ships</span>
+    </div>
+    <p class="ov nrload" id="njLoad">Loading the Nori A3 model…</p>
+  </div>
+  <p class="note">A proposed install, not from Nori's documentation. Nori has not published an add-on bay, a power tap or a spare Ethernet port, so all three are questions for Nori. The robot is Nori's published model (CC BY-NC-SA 4.0). The Jetson is drawn at its real size, about 100 × 79&nbsp;mm.</p>
 </div></section>
 
 <section class="band pad" id="falls" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
