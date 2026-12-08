@@ -651,12 +651,12 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
     <div class="ov nnums" id="nNums" hidden>
       <div class="nnhead"><b>The numbers from this run</b><button type="button" id="nNumX" aria-label="Close">×</button></div>
       <dl>
-        <dt>19.6 Hz</dt><dd>Commands sent to the mock robot each second, 813 in total. The longest pause was 59 ms, well inside the robot's 150 ms safety limit.</dd>
-        <dt>40 / 40</dt><dd>Automatic tests passed: 33 check the driver (command format, timing, stop and E-STOP) and 7 check the simulated camera.</dd>
-        <dt>5.97 s</dt><dd>When the fall was confirmed in the video, with the person about 1.4 m from the camera. They were back up at 17.0 s.</dd>
-        <dt>94%</dt><dd>Mock replay: how much of the run the robot spent turning, because the video never turns.</dd>
-        <dt>&minus;758&deg; &rarr; &minus;53&deg;</dt><dd>Total turning: two full spins in Mock replay, only 53&deg; with the simulated camera.</dd>
-        <dt>0.30 m/s</dt><dd>Mock replay: the fastest forward speed sent. It moved only 7 cm forward, because it was busy turning.</dd>
+        <dt>19.6 Hz</dt><dd>The driver sent the mock robot about 20 commands a second, 813 in total. The longest pause was 59 ms, well inside Nori's 150 ms safety limit.</dd>
+        <dt>40 / 40</dt><dd>All automatic tests passed. 33 check the driver and 7 check the simulated camera.</dd>
+        <dt>5.97 s</dt><dd>The moment the fall was confirmed in the video, with the person about 1.4 m from the camera. They got back up at 17.0 s.</dd>
+        <dt>94%</dt><dd>In Mock replay, the robot spent almost the whole run turning, because the video never turns.</dd>
+        <dt>&minus;758&deg; &rarr; &minus;53&deg;</dt><dd>Total turning. That is two full spins in Mock replay, and only 53&deg; with the simulated camera.</dd>
+        <dt>0.30 m/s</dt><dd>In Mock replay, the fastest forward speed sent. It only moved 7 cm forward because it was busy turning.</dd>
       </dl>
     </div>
     <div class="ov nmode" id="nModeInfo" aria-live="polite"><b></b><span></span></div>
