@@ -2403,7 +2403,7 @@ function initNoriJetson(){
       joints[J.getAttribute('name')]={type:J.getAttribute('type'),m,ax:new THREE.Vector3(...nums(ax?ax.getAttribute('xyz'):'1 0 0')).normalize()};}
     zUp.add(links[Object.keys(links).find(n=>!kids.has(n))]);
     for(const[k,x]of Object.entries({left_shoulder_roll_joint:1.45,right_shoulder_roll_joint:-1.45,left_elbow_pitch_joint:0.35,right_elbow_pitch_joint:0.35,lift_extension_joint:0.3,lift_middle_joint:0.15}))setJ(k,x);
-    const fc=links.front_camera_mount_frame;if(fc){const t=tag('Cameras: frames go to the Pi','lbl njl');t.position.set(0.05,0,0.06);fc.add(t);items.push({step:5,lab:t,p:0});}
+    const fc=links.front_camera_mount_frame;if(fc){const t=tag('Cameras: frames go to the Pi','lbl njl');t.position.set(0.05,0,0.12);fc.add(t);items.push({step:5,lab:t,p:0});}
   }
   /* the add-on parts, in metres, sitting on the rear deck (deck top 0.201 m) */
   const DECK=0.201,items=[];
@@ -2438,7 +2438,7 @@ function initNoriJetson(){
   const pr=tube(pw,0.0026,0xd23f27),pb=tube(pw.map(([x,y,z])=>[x,y,z+0.006]),0.0026,0x22282e);
   const pj=tube([[-0.188,0.224,0.085],[-0.17,0.235,0.07],[-0.2,0.245,0.05],[-0.29,0.24,0.045],[-0.302,0.231,0.043]],0.0028,0x22282e);
   items.push({step:3,g:conv,y0:DECK+0.018,p:0,cables:[pr,pb,pj],tapG:tap,lab:L('DC-DC converter to 19 V',-0.17,DECK+0.075,0.16,3)});
-  items.push({step:3,lab:L('Battery power tap (ask Nori)',-0.4,0.1,0.13,3),p:0});
+  items.push({step:3,lab:L('Battery power tap (ask Nori)',-0.42,0.2,0.16,3),p:0});
   /* 4. Ethernet: Jetson port -> robot computer (Raspberry Pi 5) inside the base */
   const eport=grp(kit,-0.163,0.262,-0.03);box(0.006,0.016,0.018,M(0xd5dadf,{metalness:.7,roughness:.3}),eport,0,0,0);
   const eth=tube([[-0.298,0.229,-0.034],[-0.32,0.245,-0.05],[-0.315,0.29,-0.065],[-0.24,0.31,-0.06],[-0.185,0.28,-0.04],[-0.167,0.262,-0.03]],0.0032,0x3b7fc4);
@@ -2449,7 +2449,7 @@ function initNoriJetson(){
   /* steps, camera and UI */
   const ui={steps:[...document.querySelectorAll('#njSteps button')],now:$('#njNow'),play:$('#njPlay'),reset:$('#njReset'),load:$('#njLoad')};
   const NOW=['Step 0 of 5: the A3 as it ships','Step 1 of 5: mounting plate','Step 2 of 5: Jetson on the plate','Step 3 of 5: power','Step 4 of 5: Ethernet to the Pi','Step 5 of 5: software running'];
-  const VIEW=[{t:[0,0.6,0],d:2.7,az:0.75,el:0.3},{t:[0,0.23,0.24],d:0.9,az:0.55,el:0.55},{t:[0,0.24,0.25],d:0.8,az:0.5,el:0.5},{t:[-0.02,0.22,0.27],d:0.85,az:0.85,el:0.42},{t:[0.02,0.26,0.24],d:0.9,az:0.2,el:0.38},{t:[0,0.42,0.1],d:1.6,az:0.55,el:0.32}];
+  const VIEW=[{t:[0,0.6,0],d:2.7,az:0.75,el:0.3},{t:[0,0.23,0.24],d:1.0,az:0.55,el:0.55},{t:[0,0.24,0.25],d:0.95,az:0.5,el:0.5},{t:[-0.02,0.2,0.27],d:1.05,az:0.85,el:0.38},{t:[0.02,0.27,0.22],d:1.15,az:0.25,el:0.36},{t:[0,0.62,0.05],d:2.3,az:0.6,el:0.28}];
   let S=0,playing=false,pt=0,tw=null;const ctl=v.controls,cam=v.camera;
   ctl.enablePan=true;ctl.screenSpacePanning=true;ctl.minPolarAngle=0.15;ctl.maxPolarAngle=1.5;
   const camFor=(w)=>{const a=host.clientWidth/Math.max(1,host.clientHeight),k=a<1?1.25:1;return{t:new V3(...w.t),p:new V3(...w.t).add(new V3(Math.sin(w.az)*Math.cos(w.el),Math.sin(w.el),Math.cos(w.az)*Math.cos(w.el)).multiplyScalar(w.d*k))};};
@@ -2472,7 +2472,7 @@ function initNoriJetson(){
       if(it.g){it.g.visible=it.p>0.001;it.g.position.y=it.y0+(1-e)*0.22;}
       if(it.tapG)it.tapG.visible=it.p>0.001;
       if(it.cables){const c=it.step===3?clamp((it.p-0.45)/0.55,0,1):it.p;for(const cb of it.cables)cb.g.setDrawRange(0,Math.floor(cb.n*c/30)*30);}
-      if(it.lab)it.lab.visible=it.p>0.95;}
+      if(it.lab)it.lab.visible=it.p>0.95&&it.step===S;}
     led.material.emissiveIntensity=S>=3?1.6+0.8*Math.sin(t*4):0;
     const on=S>=5;for(const q of pk){q.m.visible=on;if(!on)continue;q.u=(q.u+dt*0.35)%1;const u=q.dir>0?q.u:1-q.u;q.m.position.copy(eth.c.getPointAt(u));}
   };
@@ -2574,7 +2574,7 @@ function initNoriArch(){
   const C={vp:link('video','pose'),pd:link('pose','decide'),dd:link('decide','driver'),ds:link('driver','sdk'),sm:link('sdk','mock'),ms:link('mock','sim'),sv:link('sim','video'),td:link('tests','driver',0.25),ts:link('tests','sdk',0.25)};
   {const a=P3('sdk'),b=P3('real'),d=b.clone().sub(a).normalize();const p0=a.clone().addScaledVector(d,0.6).setY(0.2),p2=b.clone().addScaledVector(d,-0.6).setY(0.2),mid=p0.clone().add(p2).multiplyScalar(0.5).setY(0.95);C.sr=new THREE.CatmullRomCurve3([p0,mid,p2]);C.sr.L=C.sr.getLength();
    const cl=grp(sc,mid.x,mid.y+0.08,mid.z);const cm=M(dark?0x9aa5a0:0xffffff,{roughness:.7,transparent:true,opacity:.75});for(const[x,y,r]of[[-0.16,0,0.13],[0,0.06,0.17],[0.17,0,0.12]])sph(r,cm,cl,x,y,0);
-   const t=tag('WebRTC · cloud signaling','lbl nxsm');t.position.set(0,0.32,0);cl.add(t);}
+   const t=tag('WebRTC · cloud signaling','lbl nxsm');t.position.set(0.9,-0.1,0.2);cl.add(t);}
   tubeOf(C.vp,GREEN,.5);tubeOf(C.pd,GREEN,.5);tubeOf(C.dd,AMBER,.55);tubeOf(C.ds,AMBER,.55);tubeOf(C.sm,AMBER,.55);
   dashes(C.ms,0x4f8fd0,.8,16);dashes(C.sv,0x4f8fd0,.8,16);dashes(C.sr,0x9aa5a0,.7,22);tubeOf(C.td,0x9aa5a0,.35,0.01);tubeOf(C.ts,0x9aa5a0,.35,0.01);
   /* packets */
@@ -2595,8 +2595,8 @@ function initNoriArch(){
   ui.test.addEventListener('click',runTests);
   v.onVisible=vis=>{if(vis&&!ran&&!reduce)setTimeout(runTests,900);};
   /* camera */
-  const tgt=new V3(CX,0.3,CZ+0.15);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.35;v.controls.maxPolarAngle=1.2;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
-  v.onResize=(wd,ht)=>{const a=wd/ht,d=Math.max(13.5,5.9/(0.268*a));v.camera.position.copy(tgt).add(new V3(0,0.7,0.72).normalize().multiplyScalar(d));v.controls.update();};v.fit();
+  const tgt=new V3(CX+0.2,0.2,CZ+0.45);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.35;v.controls.maxPolarAngle=1.2;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
+  v.onResize=(wd,ht)=>{const a=wd/ht,d=Math.max(10,4.3/(0.268*a));v.camera.position.copy(tgt).add(new V3(0,0.7,0.72).normalize().multiplyScalar(d));v.controls.update();};v.fit();
   /* panel */
   const KEYS=NXS.map(s=>s.key),cF=$('#nxFile'),cT=$('#nxTitle'),cX=$('#nxText'),cC=$('#nxChips'),cCode=$('#nxCode');
   function show(k){sel=k;const s=NXS.find(z=>z.key===k);if(!s)return;cF.textContent=s.file;cT.textContent=s.title;cX.textContent=s.text;cC.innerHTML=s.chips.map(c=>`<span>${c}</span>`).join('');
