@@ -2984,7 +2984,7 @@ function initG1Live(){
     let pose=mixPose(PSTAND,personWalk(reduce?0:P.ph),P.gait);
     if(P.sit>0)pose=mixPose(pose,SIT,ease(P.sit));
     if(P.fall>0){const a=clamp(P.fall/0.35,0,1),b=clamp((P.fall-0.35)/0.65,0,1);pose=b>0?mixPose(STUMBLE,SIDE,ease(b)):mixPose(pose,STUMBLE,ease(a));}
-    applyPerson(per,pose);per.root.position.copy(P.pos);per.root.rotation.y=P.head;
+    applyPerson(per,pose);per.root.position.copy(P.pos);per.root.position.x+=0.8*ease(P.fall);per.root.rotation.y=P.head;
     perTag.position.set(P.pos.x,P.fall>0.5?0.85:P.sit>0.5?1.5:1.95,P.pos.z);
     fallRing.visible=R.led&&P.fall>0.7;if(fallRing.visible){fallRing.position.x=P.pos.x;fallRing.position.z=P.pos.z;fallRing.material.opacity=0.5+0.4*Math.sin(t*6);}
     /* the robot */
@@ -3083,8 +3083,8 @@ function initG1LiveArch(){
   const dark=isDark();
   sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,1.0));
   const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(3,9,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8});sc.add(key);
-  box(12.4,0.08,7.4,M(dark?0x1a2329:0xe4ebe8,{roughness:.9}),sc,0,-0.04,0.6,0.03);
-  const POS={cam:[-4.5,-1.4],pose:[-1.5,-1.4],floor:[1.5,-1.4],rules:[4.5,-1.4],voice:[4.5,1.4],follow:[1.5,1.4],driver:[-1.5,1.4],loco:[-4.5,1.4],view:[4.5,3.5],next:[1.5,3.5]};
+  box(10.2,0.08,7.6,M(dark?0x1a2329:0xe4ebe8,{roughness:.9}),sc,0,-0.04,0.9,0.03);
+  const POS={cam:[-3.6,-1.4],pose:[-1.2,-1.4],floor:[1.2,-1.4],rules:[3.6,-1.4],voice:[3.6,1.4],follow:[1.2,1.4],driver:[-1.2,1.4],loco:[-3.6,1.4],view:[3.6,3.6],next:[1.2,3.6]};
   const ORDER=GAS.map(s=>s.key);
   const plM=M(dark?0x26323b:0xffffff,{roughness:.45}),metal=M(0x8a949c,{metalness:.7,roughness:.35}),dk=M(0x15191d,{roughness:.4}),actM=new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:1.2});
   const st={};let sel='cam';
@@ -3141,8 +3141,8 @@ function initG1LiveArch(){
     const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,v.camera);
     let best=null,bd=1e9;for(const k of ORDER){const h=ray.intersectObject(st[k].g,true)[0];if(h&&h.distance<bd){bd=h.distance;best=k;}}if(best)show(best);});
   show('cam');
-  const tgt=new V3(0,0.2,0.75);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.35;v.controls.maxPolarAngle=1.2;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
-  v.onResize=(wd,ht)=>{const a=wd/ht,d=Math.max(11.5,5.9/(0.268*a));v.camera.position.copy(tgt).add(new V3(0,0.74,0.68).normalize().multiplyScalar(d));v.controls.update();};v.fit();
+  const tgt=new V3(0,0.2,0.55);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.35;v.controls.maxPolarAngle=1.2;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
+  v.onResize=(wd,ht)=>{const a=wd/ht,d=Math.max(11.5,5.6/(0.268*a));v.camera.position.copy(tgt).add(new V3(0,0.74,0.68).normalize().multiplyScalar(d));v.controls.update();};v.fit();
   let tG=0,tA=0,tV=0,tW=0;
   v.update=(dt,t)=>{
     const fall=(t%14)>5;
