@@ -2715,7 +2715,7 @@ function initPlan(){
   /* ---- how it fits: Grace core in the middle, robots on drivers around it ---- */
   {const sc=mk('plat');const core=grp(sc,0,0,0.1);cyl(0.95,1.0,0.12,plM,core,0,0.06,0,60);
    [[GREEN,'Vision'],[0xff6a4d,'Fall rules'],[0x4f8fd0,'Voice'],[AMBER,'Alerts']].forEach(([c,n],k)=>{box(0.9-k*0.08,0.12,0.6-k*0.05,M(c,{roughness:.45}),core,0,0.2+k*0.14,0,0.03);});
-   lab(core,'<b>Grace core</b> on a Jetson: vision, fall rules, voice, alerts',0,1.05,0,'lbl qal g');
+   lab(core,'<b>Grace core</b> on a Jetson: vision, fall rules, voice, alerts',0,1.3,-0.2,'lbl qal g');
    const ph=phone(sc,0,0.55,2.2);ph.rotation.x=-0.2;lab(sc,'Caregiver app',0,1.0,2.2);
    const RB=[['Nori A3','nori_link driver: tested on the mock',-2.9,1.2],['Unitree Go2','Go2 driver: runs today',2.9,1.2],['UR5e arm','UR5e driver: runs today',2.9,-1.6],['Next robot','only a new driver',-2.9,-1.6]];
    const lines=[];
@@ -2731,7 +2731,7 @@ function initPlan(){
      const dg=grp(sc,mid.x,0.2,mid.z);box(0.36,0.1,0.26,M(i===3?0x9aa5a0:0x1b2328,{roughness:.5}),dg,0,0.05,0,0.02);box(0.26,0.012,0.04,glow(i===3?0x9aa5a0:GREEN),dg,0,0.106,0.06);
      lab(dg,d,0,0.38,0,'lbl qal'+(i===3?'':' g'));lines.push(cv);});
    const dots=[];for(let i=0;i<12;i++)dots.push(sph(0.045,glow(i%2?AMBER:GREEN),sc,0,0,0));
-   L.plat={sc,t:[0,0.4,0.2],o:[0,5.6,7.8],up:(dt,t)=>{dots.forEach((d,i)=>{const cv=lines[i%3],u=((t*0.35)+i*0.17)%1;d.position.copy(cv.getPointAt(i%2?u:1-u));});ph.scr.material.color.set(Math.sin(t*2)>0.8?0xff6a4d:GREEN);}};}
+   L.plat={sc,t:[0,0.3,0.0],o:[0,7.6,10.2],up:(dt,t)=>{dots.forEach((d,i)=>{const cv=lines[i%3],u=((t*0.35)+i*0.17)%1;d.position.copy(cv.getPointAt(i%2?u:1-u));});ph.scr.material.color.set(Math.sin(t*2)>0.8?0xff6a4d:GREEN);}};}
   /* ---- use case 1: fall response ---- */
   {const sc=mk('fall',8,6);const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});sc.add(per.root);const b=bot(sc,0.9);
    const rg=ring(sc,1.5,dark?0xeef2f4:0x101418,.4);const rl=lab(sc,'1.5 m while following',0,0.05,0);
@@ -2770,13 +2770,13 @@ function initPlan(){
    lab(sc,'Walking path',1.2,0.05,1.0,'lbl qal');const path=new THREE.Mesh(new THREE.PlaneGeometry(4.2,0.5),new THREE.MeshBasicMaterial({color:AMBER,transparent:true,opacity:.18}));path.rotation.x=-PI/2;path.rotation.z=0.25;path.position.set(0.2,0.011,0.8);sc.add(path);
    const cap=lab(sc,'',0,1.95,-0.4,'lbl qal sb');
    const P0=new V3(0.3,0,0.5);
-   L.tidy={sc,t:[0,0.4,0],o:[0,4.0,6.0],up:(dt,t)=>{const c=t%13;let msg='';const reach=k=>{b.arms.forEach(a=>a.rotation.x=-k*1.1);};
+   L.tidy={sc,t:[0,0.4,0],o:[0,4.8,7.2],up:(dt,t)=>{const c=t%13;let msg='';const reach=k=>{b.arms.forEach(a=>a.rotation.x=-k*1.1);};
      const near=P0.clone().add(new V3(-0.62,0,0.1));
-     if(c<2){msg='1. Detect: YOLO finds a box in the walking path';b.position.copy(home);bx.position.copy(P0);reach(0);det.visible=Math.sin(t*8)>-0.3;dl.visible=true;}
+     if(c<2){msg='1. Detect: YOLO finds a box in the walking path';b.position.copy(home);bx.position.copy(P0);bx.rotation.y=0;reach(0);det.visible=Math.sin(t*8)>-0.3;dl.visible=true;}
      else if(c<5){msg='2. Drive: turn, then stop about half a metre away';const u=ease((c-2)/3);b.position.lerpVectors(home,near,u);det.visible=true;dl.visible=true;}
      else if(c<6.5){msg='3. Pick: arm targets through the SDK, under 1.5 kg per arm';b.position.copy(near);reach(ease((c-5)/1.5));dl.visible=false;det.visible=false;}
-     else if(c<9.5){msg='4. Carry it to the wall';const u=ease((c-6.5)/3);const p=near.clone().lerp(spot.clone().add(new V3(-0.62,0,0.25)),u);b.position.copy(p);reach(1);bx.position.set(p.x+0.55,0.32,p.z-0.08);}
-     else if(c<10.5){msg='5. Put it down, out of the way';reach(1-ease((c-9.5)/1));const p=b.position;bx.position.set(p.x+0.55,0.32*(1-ease((c-9.5)/1)),p.z-0.08);}
+     else if(c<9.5){msg='4. Carry it to the wall';const u=ease((c-6.5)/3);const p=near.clone().lerp(spot.clone().add(new V3(-0.62,0,0.25)),u);b.position.copy(p);reach(1);const h=Math.atan2(spot.x-p.x,spot.z-p.z);bx.position.set(p.x+0.5*Math.sin(h),0.32,p.z+0.5*Math.cos(h));bx.rotation.y=h;}
+     else if(c<10.5){msg='5. Put it down, out of the way';reach(1-ease((c-9.5)/1));const p=b.position,h=b.rotation.y;bx.position.set(p.x+0.5*Math.sin(h),0.32*(1-ease((c-9.5)/1)),p.z+0.5*Math.cos(h));}
      else{msg='6. Back to watching';const u=ease((c-10.5)/2.5);b.position.lerpVectors(spot.clone().add(new V3(-0.62,0,0.25)),home,u);reach(0);}
      const tgt=c<6.5?P0:spot;b.rotation.y=Math.atan2(tgt.x-b.position.x,tgt.z-b.position.z);if(c>=10.5)b.rotation.y=Math.atan2(home.x-b.position.x,home.z-b.position.z)+PI;
      if(cap.element.textContent!==msg)cap.element.textContent=msg;}};}
