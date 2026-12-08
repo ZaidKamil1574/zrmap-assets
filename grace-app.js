@@ -2452,7 +2452,7 @@ function initNoriJetson(){
   const VIEW=[{t:[0,0.6,0],d:2.7,az:0.75,el:0.3},{t:[0,0.23,0.24],d:1.0,az:0.55,el:0.55},{t:[0,0.24,0.25],d:0.95,az:0.5,el:0.5},{t:[-0.02,0.2,0.27],d:1.05,az:0.85,el:0.38},{t:[0.02,0.27,0.22],d:1.15,az:0.25,el:0.36},{t:[0,0.62,0.05],d:2.3,az:0.6,el:0.28}];
   let S=0,playing=false,pt=0,tw=null;const ctl=v.controls,cam=v.camera;
   ctl.enablePan=true;ctl.screenSpacePanning=true;ctl.minPolarAngle=0.15;ctl.maxPolarAngle=1.5;
-  const camFor=(w)=>{const a=host.clientWidth/Math.max(1,host.clientHeight),k=a<1?1.25:1;return{t:new V3(...w.t),p:new V3(...w.t).add(new V3(Math.sin(w.az)*Math.cos(w.el),Math.sin(w.el),Math.cos(w.az)*Math.cos(w.el)).multiplyScalar(w.d*k))};};
+  const camFor=(w)=>{const a=host.clientWidth/Math.max(1,host.clientHeight),k=a<1?1.7:1;return{t:new V3(...w.t),p:new V3(...w.t).add(new V3(Math.sin(w.az)*Math.cos(w.el),Math.sin(w.el),Math.cos(w.az)*Math.cos(w.el)).multiplyScalar(w.d*k))};};
   const go=(instant)=>{const g=camFor(VIEW[S]);if(instant||reduce){ctl.target.copy(g.t);cam.position.copy(g.p);ctl.update();tw=null;return;}tw={t0:ctl.target.clone(),p0:cam.position.clone(),t1:g.t,p1:g.p,u:0};};
   const setStep=(s,instant)=>{S=clamp(s,0,5);ui.now.textContent=NOW[S];ui.steps.forEach((b,k)=>b.classList.toggle('on',k+1===S));go(instant);};
   const setPlay=p=>{playing=p;pt=0;ui.play.setAttribute('aria-pressed',p);ui.play.textContent=p?'Pause':'Play the install';};
@@ -2595,8 +2595,8 @@ function initNoriArch(){
   ui.test.addEventListener('click',runTests);
   v.onVisible=vis=>{if(vis&&!ran&&!reduce)setTimeout(runTests,900);};
   /* camera */
-  const tgt=new V3(CX+0.2,0.2,CZ+0.45);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.35;v.controls.maxPolarAngle=1.2;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
-  v.onResize=(wd,ht)=>{const a=wd/ht,d=Math.max(10,4.3/(0.268*a));v.camera.position.copy(tgt).add(new V3(0,0.7,0.72).normalize().multiplyScalar(d));v.controls.update();};v.fit();
+  const tgt=new V3(CX-0.25,0.2,CZ+0.3);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.35;v.controls.maxPolarAngle=1.2;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
+  v.onResize=(wd,ht)=>{const a=wd/ht,d=Math.max(11,5.2/(0.268*a));v.camera.position.copy(tgt).add(new V3(0,0.7,0.72).normalize().multiplyScalar(d));v.controls.update();};v.fit();
   /* panel */
   const KEYS=NXS.map(s=>s.key),cF=$('#nxFile'),cT=$('#nxTitle'),cX=$('#nxText'),cC=$('#nxChips'),cCode=$('#nxCode');
   function show(k){sel=k;const s=NXS.find(z=>z.key===k);if(!s)return;cF.textContent=s.file;cT.textContent=s.title;cX.textContent=s.text;cC.innerHTML=s.chips.map(c=>`<span>${c}</span>`).join('');
