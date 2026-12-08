@@ -475,6 +475,20 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .ncamlbl{position:absolute;left:10px;bottom:10px;background:rgba(13,18,22,.85);color:#fff;font-size:12px;font-weight:800;border-radius:8px;padding:4px 8px}
 .nside .nstage{flex:1;min-width:0}
 .nrsub{color:var(--mute);margin:4px 0 8px;max-width:80ch}
+.qapick{margin:4px 0 12px}
+.qacard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.qacard .qan{margin:0;font:700 12px 'JetBrains Mono',ui-monospace,monospace;color:var(--green)}
+.qacard h4{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.qacard p{margin:4px 0;font-size:16px;line-height:1.5}
+.qacard ul{margin:4px 0 0;padding-left:20px;color:var(--mute);font-size:15px;line-height:1.5}
+.qacard li{margin:5px 0}
+.lbl.qal{font-size:12px}
+.lbl.qal b{font-weight:800}
+.lbl.qal.g{border-color:#2fbf8f;color:#1f9e74}
+.lbl.qal.r,.lbl.qal[data-s=bad]{border-color:#ff3b30;color:#d0342c}
+.lbl.qal[data-s=ok]{border-color:#2fbf8f;color:#1f9e74}
+.lbl.qal.sb{font-size:14px;padding:5px 10px}
+@media(max-width:760px){.lbl.qal{font-size:11px;white-space:normal;max-width:140px}.lbl.qal.sb{max-width:220px}}
 .njzoom{right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
 .njzoom button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--lbl);color:var(--ink);font:800 20px/1 Manrope,system-ui,sans-serif;cursor:pointer}
 .lbl.njl{font-size:12px;padding:3px 7px;border-color:#2fbf8f}
@@ -508,7 +522,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#nori">Nori A3</a><a href="#nori-mock">Mock run</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
+  <div><a href="#nori">Nori A3</a><a href="#nori-mock">Mock run</a><a href="#nori-qa">Questions</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
 <section class="band pad" id="nori" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
@@ -652,6 +666,16 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
     </div>
   </div>
 
+</div></section>
+
+<section class="band pad" id="nori-qa" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Five questions, answered in 3D</h2>
+  <p class="sub">The questions I would want answered before a robot works next to an older adult. Pick one, then drag to turn the view.</p>
+  <div class="chips qapick" id="qaPick" role="group" aria-label="Questions"><button class="chip" type="button" aria-pressed="true">Nori or Unitree?</button><button class="chip" type="button" aria-pressed="false">Biggest risk</button><button class="chip" type="button" aria-pressed="false">First week</button><button class="chip" type="button" aria-pressed="false">Training</button><button class="chip" type="button" aria-pressed="false">What did not work</button></div>
+  <div class="archgrid">
+    <div class="stage flstage" id="qaStage"><div class="cv" id="qaCv"></div></div>
+    <div class="qacard" aria-live="polite"><p class="qan" id="qaN">Question 1 of 5</p><h4 id="qaQ"></h4><p id="qaA"></p><ul id="qaL"></ul></div>
+  </div>
 </div></section>
 
 <section class="band pad" id="falls" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
@@ -882,7 +906,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@b6eadc1e59198f34bbe1fc68e8d78001c55ae91a/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@2b61435c54b153cc2019a2181aac9bca64eb9288/grace-app.js"></script>
 
 <script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@97cc1bc7f0756ca16d58f3b6fad26e964bd4bb65/grace-nori.js"></script>
 
