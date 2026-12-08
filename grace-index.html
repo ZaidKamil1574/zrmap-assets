@@ -475,6 +475,8 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .ncamlbl{position:absolute;left:10px;bottom:10px;background:rgba(13,18,22,.85);color:#fff;font-size:12px;font-weight:800;border-radius:8px;padding:4px 8px}
 .nside .nstage{flex:1;min-width:0}
 .nrsub{color:var(--mute);margin:4px 0 8px;max-width:80ch}
+.plgate{margin-top:8px!important;padding:8px 12px;border-radius:10px;border:1px solid #f2a93b;background:rgba(242,169,59,.12);font-weight:800;font-size:15px!important}
+.lbl.qal.gate{border-color:#f2a93b;color:#b9770e;font-size:11px}
 .qapick{margin:4px 0 12px}
 .qacard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .qacard .qan{margin:0;font:700 12px 'JetBrains Mono',ui-monospace,monospace;color:var(--green)}
@@ -522,7 +524,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#nori">Nori A3</a><a href="#nori-mock">Mock run</a><a href="#nori-qa">Questions</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
+  <div><a href="#nori">Nori A3</a><a href="#nori-mock">Mock run</a><a href="#nori-qa">Questions</a><a href="#nori-plan">Plan</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
 <section class="band pad" id="nori" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
@@ -675,6 +677,16 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   <div class="archgrid">
     <div class="stage flstage" id="qaStage"><div class="cv" id="qaCv"></div></div>
     <div class="qacard" aria-live="polite"><p class="qan" id="qaN">Question 1 of 5</p><h4 id="qaQ"></h4><p id="qaA"></p><ul id="qaL"></ul></div>
+  </div>
+</div></section>
+
+<section class="band pad" id="nori-plan" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Plan: a Nori A3 for Grace's fall response</h2>
+  <p class="sub">From the mock robot to one supervised pilot in about 10 weeks, with a go or no-go gate after each phase. Tap a phase or press Play, then drag to turn the view. The timing is my estimate and depends on Nori's answers.</p>
+  <div class="chips qapick" id="plPick" role="group" aria-label="Phases"><button class="chip" type="button" data-p="0" aria-pressed="true">Overview</button><button class="chip" type="button" data-p="1" aria-pressed="false">1. Week 1</button><button class="chip" type="button" data-p="2" aria-pressed="false">2. Weeks 2-3</button><button class="chip" type="button" data-p="3" aria-pressed="false">3. Weeks 4-6</button><button class="chip" type="button" data-p="4" aria-pressed="false">4. Weeks 7-10</button><button class="chip" type="button" id="plPlay" aria-pressed="false">Play</button></div>
+  <div class="archgrid">
+    <div class="stage flstage" id="plStage"><div class="cv" id="plCv"></div></div>
+    <div class="qacard" aria-live="polite"><p class="qan" id="plN"></p><h4 id="plT"></h4><p id="plA"></p><ul id="plL"></ul><p class="plgate" id="plG"></p></div>
   </div>
 </div></section>
 
@@ -906,7 +918,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@2b61435c54b153cc2019a2181aac9bca64eb9288/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@9939db8b2a59db4339d1c56e2e7266f3beaed809/grace-app.js"></script>
 
 <script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@97cc1bc7f0756ca16d58f3b6fad26e964bd4bb65/grace-nori.js"></script>
 
