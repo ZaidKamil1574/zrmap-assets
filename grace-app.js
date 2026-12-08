@@ -2855,5 +2855,14 @@ function initPlan(){
   v.fit();
 }
 
-for(const f of[initNori,initNoriJetson,initNoriArch,initPlan,initEquip,initSim,initBuild,initArch,initFollow,initG1,initGuiClips,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
+/* mock run: a short panel in the 3D view explains the selected mode */
+function initNoriModeInfo(){
+  const el=$('#nModeInfo');if(!el)return;
+  const T={sim:['Simulated camera (--sim-camera)','Moves the people in each video frame to where the robot\'s camera would see them after the moves the mock received, so turning re-centres the person.'],
+    replay:['Mock replay','Uses the recorded video as the camera. That camera never turned, so the program kept seeing the person about 30° off to the side and kept turning.']};
+  const set=m=>{const d=T[m];if(!d)return;el.dataset.m=m;el.querySelector('b').textContent=d[0];el.querySelector('span').textContent=d[1];};
+  document.querySelectorAll('[data-nmode]').forEach(b=>b.addEventListener('click',()=>set(b.dataset.v)));
+  const on=document.querySelector('[data-nmode][aria-pressed="true"]');set(on?on.dataset.v:'sim');
+}
+for(const f of[initNori,initNoriModeInfo,initNoriJetson,initNoriArch,initPlan,initEquip,initSim,initBuild,initArch,initFollow,initG1,initGuiClips,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
 requestAnimationFrame(loop);
