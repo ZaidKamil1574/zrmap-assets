@@ -2275,7 +2275,7 @@ function initNori(){
   mesh(new THREE.CylinderGeometry(0.17,0.13,0.36,24),potM,2.95,0.18,-2.55);
   for(const[x,y,z,r]of[[0,0.62,0,0.26],[0.12,0.8,0.05,0.2],[-0.1,0.78,-0.06,0.19]])mesh(new THREE.SphereGeometry(r,20,14),leaf,2.95+x,y,-2.55+z);
   /* partner check: six 3D buttons on a board above the back wall; pressing one opens a panel */
-  const PC=[['Integration ease','Open Python SDK, published protocol and a mock robot. I tested a driver on it, and it passes all 33 tests.'],
+  const PC=[['Integration ease','Open Python SDK, published protocol and a mock robot. Tested a driver and it passes all 33 tests.'],
     ['Hardware and tech','Wheels, 19 joints, two 1.5 kg arms, a lift rated to 55 kg, four cameras, lidar, microphones and a speaker. The computer is a Raspberry Pi 5: fine for light vision models, while heavier ones need an add-on Jetson.'],
     ['Affordability','Listed at $1,688 with no deposit, and repair parts are open source. An add-on Jetson adds a few hundred dollars. Fleet pricing to confirm.'],
     ['Customer service quality','Support today is Discord and the founder. The SDK docs are clear and come with a mock robot. No warranty or response time posted yet.'],
