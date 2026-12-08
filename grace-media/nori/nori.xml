@@ -1,0 +1,659 @@
+<?xml version="1.0"?>
+<!-- Nori A3, simplified from Nori Robotics nori_description v0.2.0 (CC BY-NC-SA 4.0): visuals and joints only, meshes decimated for the web. -->
+<robot name="nori">
+  <material name="nori_arm_plastic">
+    <color rgba="0.16 0.17 0.18 1" />
+  </material>
+  <material name="nori_gripper_tpu">
+    <color rgba="0.14 0.14 0.15 1" />
+  </material>
+  <material name="nori_chassis">
+    <color rgba="0.11 0.12 0.13 1" />
+  </material>
+  <material name="nori_lift_metal">
+    <color rgba="0.34 0.35 0.37 1" />
+  </material>
+  <material name="nori_tyre">
+    <color rgba="0.07 0.07 0.08 1" />
+  </material>
+  <material name="nori_sensor">
+    <color rgba="0.18 0.19 0.21 1" />
+  </material>
+  <material name="nori_screen">
+    <color rgba="0.05 0.06 0.08 1" />
+  </material>
+  <material name="nori_eye">
+    <color rgba="0.99 0.99 0.99 1" />
+  </material>
+  <material name="nori_white">
+    <color rgba="0.93 0.94 0.95 1" />
+  </material>
+  <material name="nori_shell">
+    <color rgba="0.8 0.81 0.83 1" />
+  </material>
+  <link name="base_footprint" />
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="base__chassis.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_chassis" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="base__shell.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_shell" />
+    </visual>
+  </link>
+  <link name="left_wheel_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="left_wheel__tyre.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_tyre" />
+    </visual>
+  </link>
+  <link name="right_wheel_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="right_wheel__tyre.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_tyre" />
+    </visual>
+  </link>
+  <link name="caster_link" />
+  <link name="left_caster_wheel_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="left_caster_wheel__chassis.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_chassis" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="left_caster_wheel__tyre.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_tyre" />
+    </visual>
+  </link>
+  <link name="right_caster_wheel_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="right_caster_wheel__chassis.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_chassis" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="right_caster_wheel__tyre.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_tyre" />
+    </visual>
+  </link>
+  <link name="lift_bottom_link">
+    <visual>
+      <geometry>
+        <box size="0.0387525 0.0689025 0.515" />
+      </geometry>
+      <material name="nori_lift_metal" />
+    </visual>
+  </link>
+  <link name="lift_top_link">
+    <visual>
+      <geometry>
+        <box size="0.0507525 0.0809025 0.515" />
+      </geometry>
+      <material name="nori_lift_metal" />
+    </visual>
+  </link>
+  <link name="lift_middle_link">
+    <visual>
+      <geometry>
+        <box size="0.0447525 0.0749025 0.515" />
+      </geometry>
+      <material name="nori_lift_metal" />
+    </visual>
+  </link>
+  <link name="left_shoulder_pitch_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="left_shoulder_pitch__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="left_shoulder_roll_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="left_shoulder_roll__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="left_bicep_yaw_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="left_bicep_yaw__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="left_elbow_pitch_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="left_elbow_pitch__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="left_forearm_yaw_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="left_forearm_yaw__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="left_wrist_pitch_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="left_wrist_pitch__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="left_wrist_roll_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="left_wrist_roll__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="left_gripper_tcp_link" />
+  <link name="left_gripper_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="left_gripper__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="left_gripper_camera_mount_link" />
+  <link name="left_gripper_idler_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="left_gripper_idler__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="right_shoulder_pitch_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="right_shoulder_pitch__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="right_shoulder_roll_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="right_shoulder_roll__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="right_bicep_yaw_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="right_bicep_yaw__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="right_elbow_pitch_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="right_elbow_pitch__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="right_forearm_yaw_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="right_forearm_yaw__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="right_wrist_pitch_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="right_wrist_pitch__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="right_wrist_roll_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="right_wrist_roll__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="right_gripper_tcp_link" />
+  <link name="right_gripper_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="right_gripper__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="right_gripper_camera_mount_link" />
+  <link name="right_gripper_idler_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="right_gripper_idler__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+  </link>
+  <link name="left_wrist_camera_mount_frame" />
+  <link name="left_wrist_camera_optical_frame">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder length="0.02" radius="0.007" />
+      </geometry>
+      <material name="nori_sensor" />
+    </visual>
+  </link>
+  <link name="right_wrist_camera_mount_frame" />
+  <link name="right_wrist_camera_optical_frame">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder length="0.02" radius="0.007" />
+      </geometry>
+      <material name="nori_sensor" />
+    </visual>
+  </link>
+  <link name="front_camera_mount_frame" />
+  <link name="front_camera_optical_frame">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder length="0.02" radius="0.007" />
+      </geometry>
+      <material name="nori_sensor" />
+    </visual>
+  </link>
+  <link name="overhead_camera_mount_frame" />
+  <link name="overhead_camera_optical_frame">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder length="0.02" radius="0.007" />
+      </geometry>
+      <material name="nori_sensor" />
+    </visual>
+  </link>
+  <link name="lidar_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="lidar__sensor.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_sensor" />
+    </visual>
+  </link>
+  <link name="lidar_scan_link" />
+  <link name="imu_link">
+    <visual>
+      <geometry>
+        <box size="0.00525 0.00385 0.0012" />
+      </geometry>
+      <material name="nori_sensor" />
+    </visual>
+  </link>
+  <link name="torso_shell_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="torso_shell__arm_plastic.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_arm_plastic" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="torso_shell__chassis.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_chassis" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="torso_shell__shell.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_shell" />
+    </visual>
+  </link>
+  <link name="neck_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="neck__chassis.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_chassis" />
+    </visual>
+  </link>
+  <link name="head_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="head__chassis.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_chassis" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="head__screen.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_screen" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="head__sensor.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_sensor" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="head__shell.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="nori_shell" />
+    </visual>
+  </link>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint" />
+    <child link="base_link" />
+    <origin xyz="0 0 0.0762" rpy="0 0 0" />
+  </joint>
+  <joint name="left_wheel_joint" type="continuous">
+    <parent link="base_link" />
+    <child link="left_wheel_link" />
+    <origin xyz="0 0.15 0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="right_wheel_joint" type="continuous">
+    <parent link="base_link" />
+    <child link="right_wheel_link" />
+    <origin xyz="0 -0.15 0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="caster_link" />
+    <origin xyz="-0.30195 0 -0.05085" rpy="0 0 0" />
+  </joint>
+  <joint name="left_caster_wheel_joint" type="fixed">
+    <parent link="caster_link" />
+    <child link="left_caster_wheel_link" />
+    <origin xyz="0 0.0875 0" rpy="0 0 0" />
+  </joint>
+  <joint name="right_caster_wheel_joint" type="fixed">
+    <parent link="caster_link" />
+    <child link="right_caster_wheel_link" />
+    <origin xyz="0 -0.0875 0" rpy="0 0 0" />
+  </joint>
+  <joint name="lift_bottom_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="lift_bottom_link" />
+    <origin xyz="-0.130003 0 0.352728" rpy="0 0 0" />
+  </joint>
+  <joint name="lift_extension_joint" type="prismatic">
+    <parent link="base_link" />
+    <child link="lift_top_link" />
+    <origin xyz="-0.130003 0 0.352728" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="lift_middle_joint" type="prismatic">
+    <parent link="base_link" />
+    <child link="lift_middle_link" />
+    <origin xyz="-0.130003 0 0.352728" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="left_shoulder_pitch_joint" type="revolute">
+    <parent link="lift_top_link" />
+    <child link="left_shoulder_pitch_link" />
+    <origin xyz="-2.23e-06 0.123562 0.0911844" rpy="0 0 3.14159" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="left_shoulder_roll_joint" type="revolute">
+    <parent link="left_shoulder_pitch_link" />
+    <child link="left_shoulder_roll_link" />
+    <origin xyz="0 -0.0567 0" rpy="-1.5708 0 0" />
+    <axis xyz="1 0 0" />
+  </joint>
+  <joint name="left_bicep_yaw_joint" type="revolute">
+    <parent link="left_shoulder_roll_link" />
+    <child link="left_bicep_yaw_link" />
+    <origin xyz="0 0 -0.115" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="left_elbow_pitch_joint" type="revolute">
+    <parent link="left_bicep_yaw_link" />
+    <child link="left_elbow_pitch_link" />
+    <origin xyz="0 0 -0.069864" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="left_forearm_yaw_joint" type="revolute">
+    <parent link="left_elbow_pitch_link" />
+    <child link="left_forearm_yaw_link" />
+    <origin xyz="0 0 -0.115" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="left_wrist_pitch_joint" type="revolute">
+    <parent link="left_forearm_yaw_link" />
+    <child link="left_wrist_pitch_link" />
+    <origin xyz="0 0 -0.053004" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="left_wrist_roll_joint" type="revolute">
+    <parent link="left_wrist_pitch_link" />
+    <child link="left_wrist_roll_link" />
+    <origin xyz="0 0.00074 -0.06227" rpy="0 0 3.14159" />
+    <axis xyz="-1 0 0" />
+  </joint>
+  <joint name="left_gripper_tcp_joint" type="fixed">
+    <parent link="left_wrist_roll_link" />
+    <child link="left_gripper_tcp_link" />
+    <origin xyz="-0.00014 -0.0089 -0.11935" rpy="0 3.14159 3.14159" />
+  </joint>
+  <joint name="left_gripper_joint" type="revolute">
+    <parent link="left_wrist_roll_link" />
+    <child link="left_gripper_link" />
+    <origin xyz="0.01486 -0.0089 -0.03935" rpy="0 0 3.14159" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="left_gripper_camera_mount_joint" type="fixed">
+    <parent link="left_wrist_roll_link" />
+    <child link="left_gripper_camera_mount_link" />
+    <origin xyz="0.0024 0.0311 -0.03935" rpy="0 0 3.14159" />
+  </joint>
+  <joint name="left_gripper_idler_joint" type="revolute">
+    <parent link="left_wrist_roll_link" />
+    <child link="left_gripper_idler_link" />
+    <origin xyz="-0.01514 -0.0089 -0.03935" rpy="0 0 3.14159" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="right_shoulder_pitch_joint" type="revolute">
+    <parent link="lift_top_link" />
+    <child link="right_shoulder_pitch_link" />
+    <origin xyz="-2.23e-06 -0.123562 0.0911844" rpy="0 0 3.14159" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="right_shoulder_roll_joint" type="revolute">
+    <parent link="right_shoulder_pitch_link" />
+    <child link="right_shoulder_roll_link" />
+    <origin xyz="0 0.0567 0" rpy="1.5708 0 0" />
+    <axis xyz="1 0 0" />
+  </joint>
+  <joint name="right_bicep_yaw_joint" type="revolute">
+    <parent link="right_shoulder_roll_link" />
+    <child link="right_bicep_yaw_link" />
+    <origin xyz="0 0 -0.115" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="right_elbow_pitch_joint" type="revolute">
+    <parent link="right_bicep_yaw_link" />
+    <child link="right_elbow_pitch_link" />
+    <origin xyz="0 0 -0.069864" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="right_forearm_yaw_joint" type="revolute">
+    <parent link="right_elbow_pitch_link" />
+    <child link="right_forearm_yaw_link" />
+    <origin xyz="0 0 -0.115" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="right_wrist_pitch_joint" type="revolute">
+    <parent link="right_forearm_yaw_link" />
+    <child link="right_wrist_pitch_link" />
+    <origin xyz="0 0 -0.053004" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="right_wrist_roll_joint" type="revolute">
+    <parent link="right_wrist_pitch_link" />
+    <child link="right_wrist_roll_link" />
+    <origin xyz="0 -0.00074 -0.06227" rpy="0 0 3.14159" />
+    <axis xyz="-1 0 0" />
+  </joint>
+  <joint name="right_gripper_tcp_joint" type="fixed">
+    <parent link="right_wrist_roll_link" />
+    <child link="right_gripper_tcp_link" />
+    <origin xyz="-0.00014 0.0089 -0.11935" rpy="0 3.14159 3.14159" />
+  </joint>
+  <joint name="right_gripper_joint" type="revolute">
+    <parent link="right_wrist_roll_link" />
+    <child link="right_gripper_link" />
+    <origin xyz="0.01486 0.0089 -0.03935" rpy="0 0 3.14159" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="right_gripper_camera_mount_joint" type="fixed">
+    <parent link="right_wrist_roll_link" />
+    <child link="right_gripper_camera_mount_link" />
+    <origin xyz="0.0034 -0.0311 -0.03935" rpy="0 0 3.14159" />
+  </joint>
+  <joint name="right_gripper_idler_joint" type="revolute">
+    <parent link="right_wrist_roll_link" />
+    <child link="right_gripper_idler_link" />
+    <origin xyz="-0.01514 0.0089 -0.03935" rpy="0 0 3.14159" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="left_wrist_camera_mount_joint" type="fixed">
+    <parent link="left_gripper_camera_mount_link" />
+    <child link="left_wrist_camera_mount_frame" />
+    <origin xyz="0.002744 -0.019435 -0.00849" rpy="3.14159 1.13446 1.5708" />
+  </joint>
+  <joint name="left_wrist_camera_optical_joint" type="fixed">
+    <parent link="left_wrist_camera_mount_frame" />
+    <child link="left_wrist_camera_optical_frame" />
+    <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708" />
+  </joint>
+  <joint name="right_wrist_camera_mount_joint" type="fixed">
+    <parent link="right_gripper_camera_mount_link" />
+    <child link="right_wrist_camera_mount_frame" />
+    <origin xyz="0.003744 0.019435 -0.00849" rpy="3.14159 1.13446 -1.5708" />
+  </joint>
+  <joint name="right_wrist_camera_optical_joint" type="fixed">
+    <parent link="right_wrist_camera_mount_frame" />
+    <child link="right_wrist_camera_optical_frame" />
+    <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708" />
+  </joint>
+  <joint name="front_camera_mount_joint" type="fixed">
+    <parent link="lift_top_link" />
+    <child link="front_camera_mount_frame" />
+    <origin xyz="0.070963 0 0.066175" rpy="0 0.349066 0" />
+  </joint>
+  <joint name="front_camera_optical_joint" type="fixed">
+    <parent link="front_camera_mount_frame" />
+    <child link="front_camera_optical_frame" />
+    <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708" />
+  </joint>
+  <joint name="overhead_camera_mount_joint" type="fixed">
+    <parent link="lift_top_link" />
+    <child link="overhead_camera_mount_frame" />
+    <origin xyz="0.096758 0 0.305828" rpy="0 0.959931 0" />
+  </joint>
+  <joint name="overhead_camera_optical_joint" type="fixed">
+    <parent link="overhead_camera_mount_frame" />
+    <child link="overhead_camera_optical_frame" />
+    <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708" />
+  </joint>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="lidar_link" />
+    <origin xyz="-0.0045009 0 0.132432" rpy="0 0 0" />
+  </joint>
+  <joint name="lidar_scan_joint" type="fixed">
+    <parent link="lidar_link" />
+    <child link="lidar_scan_link" />
+    <origin xyz="0 0 0" rpy="0 0 3.14159" />
+  </joint>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="imu_link" />
+    <origin xyz="-0.107939 0.059686 0.054122" rpy="0 0 -1.5708" />
+  </joint>
+  <joint name="torso_shell_joint" type="fixed">
+    <parent link="lift_top_link" />
+    <child link="torso_shell_link" />
+    <origin xyz="0 0 0.0411844" rpy="0 0 0" />
+  </joint>
+  <joint name="neck_joint" type="fixed">
+    <parent link="torso_shell_link" />
+    <child link="neck_link" />
+    <origin xyz="0 0 0.09" rpy="0 0 0" />
+  </joint>
+  <joint name="head_joint" type="fixed">
+    <parent link="neck_link" />
+    <child link="head_link" />
+    <origin xyz="0 0 0.0985" rpy="0 -0.0872665 0" />
+  </joint>
+</robot>
