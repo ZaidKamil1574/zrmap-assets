@@ -475,9 +475,14 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .ncamlbl{position:absolute;left:10px;bottom:10px;background:rgba(13,18,22,.85);color:#fff;font-size:12px;font-weight:800;border-radius:8px;padding:4px 8px}
 .nside .nstage{flex:1;min-width:0}
 .nrsub{color:var(--mute);margin:4px 0 8px;max-width:80ch}
+.plpick{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}
+.plgrp{font:700 12px 'JetBrains Mono',ui-monospace,monospace;color:var(--mute);align-self:center;min-width:96px}
 .plgate{margin-top:8px!important;padding:8px 12px;border-radius:10px;border:1px solid #f2a93b;background:rgba(242,169,59,.12);font-weight:800;font-size:15px!important}
 .lbl.qal.gate{border-color:#f2a93b;color:#b9770e;font-size:11px}
 .qapick{margin:4px 0 12px}
+.ncols.one{grid-template-columns:minmax(0,1fr)}
+.nxcap{left:50%;transform:translateX(-50%);bottom:52px;margin:0;max-width:min(560px,calc(100% - 24px));background:#101418;color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:700;line-height:1.35;text-align:center}
+.nxcap[hidden]{display:none}
 .qacard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .qacard .qan{margin:0;font:700 12px 'JetBrains Mono',ui-monospace,monospace;color:var(--green)}
 .qacard h4{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
@@ -524,7 +529,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#nori">Nori A3</a><a href="#nori-mock">Mock run</a><a href="#nori-qa">Questions</a><a href="#nori-plan">Plan</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
+  <div><a href="#nori">Nori A3</a><a href="#nori-mock">Mock run</a><a href="#nori-plan">Nori plan</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
 <section class="band pad" id="nori" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
@@ -620,12 +625,14 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   </div>
 
   <h3 class="h3">What I built, in 3D</h3>
-  <p class="nxlead">A <b>driver</b> is a translator. My fall-follow program says move, stop or close. The driver turns that into Nori's own commands. <b>33 tests passed</b> means 33 small automatic checks ran the driver against Nori's mock robot, and every one came out right. Tap a block, or try the buttons.</p>
+  <p class="nxlead">A <b>driver</b> is a translator between my fall-follow program and Nori's robot. Press <b>Play</b> to walk through how I built it in 7 steps, or tap any block. Green dots are what the camera sees; amber dots are the commands, 20 a second.</p>
+  <div class="chips qapick" id="nxSteps" role="group" aria-label="How I built it"><span class="plgrp">How I built it</span><button class="chip" type="button" data-s="0" aria-pressed="false">1. Rules</button><button class="chip" type="button" data-s="1" aria-pressed="false">2. Read the SDK</button><button class="chip" type="button" data-s="2" aria-pressed="false">3. Driver</button><button class="chip" type="button" data-s="3" aria-pressed="false">4. 33 tests</button><button class="chip" type="button" data-s="4" aria-pressed="false">5. Video in</button><button class="chip" type="button" data-s="5" aria-pressed="false">6. Bug found</button><button class="chip" type="button" data-s="6" aria-pressed="false">7. Sim camera</button><button class="chip" type="button" id="nxPlay" aria-pressed="false">Play</button></div>
   <div class="archgrid">
     <div class="stage flstage" id="nxStage"><div class="cv" id="nxCv"></div>
       <div class="ov nxlgd" aria-hidden="true"><span class="g">What the camera sees</span><span class="a">Commands, 20 a second</span><span class="b">Simulated camera loop</span><span class="x">Real A3: not tested yet</span></div>
       <div class="ov nxctl"><button class="chip" type="button" id="nxStall" aria-pressed="false">Stall the sender</button><button class="chip nxe" type="button" id="nxStop">E-STOP</button><button class="chip" type="button" id="nxTest">Run the tests</button></div>
       <p class="ov nxwd" id="nxWd" aria-live="polite">Mock A3: moving</p>
+      <p class="ov nxcap" id="nxCap" hidden></p>
     </div>
     <div class="code" id="nxPanel" aria-live="polite">
       <div class="chead"><span class="cfile" id="nxFile"></span><span class="cnavs"><button type="button" id="nxPrev" aria-label="Previous block">‹</button><button type="button" id="nxNext" aria-label="Next block">›</button></span></div>
@@ -633,19 +640,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
       <pre><code id="nxCode"></code></pre>
     </div>
   </div>
-  <div class="ncols">
-    <div>
-      <h3 class="h3">How I built it</h3>
-      <ol class="nsteps">
-        <li><b>Ground rules first.</b> A project rule file says no Nori robot is connected: use only the SDK's mock robot, and never connect to a real robot or to its cloud signaling.</li>
-        <li><b>Read the SDK.</b> nori-sdk 1.1.0 from PyPI. Base driving is a normalized jog, <code>{"base": {"linear", "angular"}}</code> from −1 to 1, with positive angular turning left. The robot stops if commands stop for 150 ms (warning) or 500 ms (stop) on a LAN.</li>
-        <li><b>A driver with the same shape as my Go2 links.</b> <code>nori_link.py</code> has <code>read</code>, <code>move</code>, <code>stop</code> and <code>close</code>, plus E-STOP, arm pose and telemetry. The SDK resends the latest command every 50 ms. A command older than 0.5 s becomes a stop. Unarmed, it sends nothing at all.</li>
-        <li><b>Tests against the mock.</b> 33 pytest tests: every frame validates against the Nori protocol's JSON Schema, resends always arrive within 150 ms, stop and E-STOP work, and motion stops on close, on a crash and on Ctrl-C.</li>
-        <li><b>A video as the camera.</b> The mock has no camera, so a phone video of a fall goes through the same YOLO pose model and fall rule, and the follow and fall commands go to the mock. <code>go2_fall_follow.py --robot nori</code> stays a dry run unless <code>--armed</code> is given.</li>
-        <li><b>A bug the mock caught.</b> On the first run the model download held up the resend thread for 9.8 s. Loading the models before opening the robot link brought the worst gap down to 59 ms.</li>
-        <li><b>A simulated camera to close the loop.</b> The video cannot turn with the robot, so the follower turned for the whole run. <code>sim_camera.py</code> tracks the robot's pose from the commands the mock received and re-projects each detected person into that view: turning shifts them across the image, driving closer makes them bigger, and leaving the 120° view drops them. It runs as <code>--sim-camera</code>, and the detection and control code are unchanged.</li>
-      </ol>
-    </div>
+  <div class="ncols one">
     <div>
       <h3 class="h3">Will the real A3 do what the mock did?</h3>
       <p class="nlead">The logic and the safety behaviour carry over. The speeds and distances will not match until they are measured on the robot.</p>
@@ -670,20 +665,13 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 
 </div></section>
 
-<section class="band pad" id="nori-qa" style="padding-top:0"><div class="wrap">
-  <h2 class="sec">Five questions, answered in 3D</h2>
-  <p class="sub">The questions I would want answered before a robot works next to an older adult. Pick one, then drag to turn the view.</p>
-  <div class="chips qapick" id="qaPick" role="group" aria-label="Questions"><button class="chip" type="button" aria-pressed="true">Nori or Unitree?</button><button class="chip" type="button" aria-pressed="false">Biggest risk</button><button class="chip" type="button" aria-pressed="false">First week</button><button class="chip" type="button" aria-pressed="false">Training</button><button class="chip" type="button" aria-pressed="false">What did not work</button></div>
-  <div class="archgrid">
-    <div class="stage flstage" id="qaStage"><div class="cv" id="qaCv"></div></div>
-    <div class="qacard" aria-live="polite"><p class="qan" id="qaN">Question 1 of 5</p><h4 id="qaQ"></h4><p id="qaA"></p><ul id="qaL"></ul></div>
-  </div>
-</div></section>
-
 <section class="band pad" id="nori-plan" style="padding-top:0"><div class="wrap">
-  <h2 class="sec">Plan: a Nori A3 for Grace's fall response</h2>
-  <p class="sub">From the mock robot to one supervised pilot in about 10 weeks, with a go or no-go gate after each phase. Tap a phase or press Play, then drag to turn the view. The timing is my estimate and depends on Nori's answers.</p>
-  <div class="chips qapick" id="plPick" role="group" aria-label="Phases"><button class="chip" type="button" data-p="0" aria-pressed="true">Overview</button><button class="chip" type="button" data-p="1" aria-pressed="false">1. Week 1</button><button class="chip" type="button" data-p="2" aria-pressed="false">2. Weeks 2-3</button><button class="chip" type="button" data-p="3" aria-pressed="false">3. Weeks 4-6</button><button class="chip" type="button" data-p="4" aria-pressed="false">4. Weeks 7-10</button><button class="chip" type="button" id="plPlay" aria-pressed="false">Play</button></div>
+  <h2 class="sec">Nori in the Grace platform</h2>
+  <p class="sub">How a Nori A3 plugs into Grace, three things it could do in a home, and a 10-week path to a supervised pilot. Tap a chip or press Play all, then drag to turn the view.</p>
+  <div class="plpick" id="plPick">
+    <div class="chips" role="group" aria-label="How it fits"><span class="plgrp">How it fits</span><button class="chip" type="button" data-k="plat" aria-pressed="true">Platform</button><button class="chip" type="button" data-k="fall" aria-pressed="false">Fall response</button><button class="chip" type="button" data-k="talk" aria-pressed="false">Companion voice</button><button class="chip" type="button" data-k="tidy" aria-pressed="false">Clear trip hazards</button></div>
+    <div class="chips" role="group" aria-label="Roadmap"><span class="plgrp">Roadmap</span><button class="chip" type="button" data-k="r0" aria-pressed="false">Overview</button><button class="chip" type="button" data-k="r1" aria-pressed="false">Week 1</button><button class="chip" type="button" data-k="r2" aria-pressed="false">Weeks 2-3</button><button class="chip" type="button" data-k="r3" aria-pressed="false">Weeks 4-6</button><button class="chip" type="button" data-k="r4" aria-pressed="false">Weeks 7-10</button><button class="chip" type="button" id="plPlay" aria-pressed="false">Play all</button></div>
+  </div>
   <div class="archgrid">
     <div class="stage flstage" id="plStage"><div class="cv" id="plCv"></div></div>
     <div class="qacard" aria-live="polite"><p class="qan" id="plN"></p><h4 id="plT"></h4><p id="plA"></p><ul id="plL"></ul><p class="plgate" id="plG"></p></div>
@@ -918,7 +906,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@9939db8b2a59db4339d1c56e2e7266f3beaed809/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@b23a5c759079118abf5cf3b65a103d1bd2b51965/grace-app.js"></script>
 
 <script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@97cc1bc7f0756ca16d58f3b6fad26e964bd4bb65/grace-nori.js"></script>
 
