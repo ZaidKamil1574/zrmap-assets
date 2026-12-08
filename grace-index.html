@@ -413,7 +413,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 @media(max-width:900px){.wfcalc{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:86%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.wfcalc .cc{scroll-snap-align:start}}
 @media(max-width:760px){.clips{grid-auto-columns:80%}.cnav{display:none}.fwcam{width:50%}.fwstage{height:500px}.eqstage{height:280px}}
 
-#nori [hidden]{display:none!important}
+#nori [hidden],#nori-jetson [hidden],#nori-fit [hidden],.nrload[hidden]{display:none!important}
 .nrstage{height:clamp(460px,64vh,620px)}
 .nrhud{left:12px;top:12px;background:var(--lbl);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.35;min-width:210px;pointer-events:none}
 .nrpill{display:inline-block;font-weight:800;font-size:12px;letter-spacing:.04em;padding:3px 9px;border-radius:6px;background:var(--ink);color:var(--bg);margin-bottom:6px}
@@ -579,7 +579,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#nori">Nori A3</a><a href="#nori-mock">Mock run</a><a href="#nori-plan">Nori plan</a><a href="#nori-jetson">Jetson</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
+  <div><a href="#nori">Nori A3</a><a href="#nori-fit">Grace platform</a><a href="#nori-mock">Mock run</a><a href="#nori-plan">Roadmap</a><a href="#nori-jetson">Jetson</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
 <section class="band pad" id="nori" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
@@ -615,6 +615,44 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   </div>
 <!--NORI_VIDEO-->
   <p class="note">Still needs a real A3: its top speed (the driver assumes 1.0&nbsp;m/s and 1.0&nbsp;rad/s), the camera, following in a real room, and e-stop over the network. The simulation plays the controller's commands on the model with placeholder speeds and no physics. Robot model: <a href="https://github.com/Nori-Robotics/nori_description">Nori Robotics, nori_description</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, meshes simplified. Non-commercial demo.</p>
+</div></section>
+
+<section class="band pad" id="nori-fit" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Nori in the Grace platform</h2>
+  <p class="sub">How a Nori A3 plugs into Grace Core, and three things it could do in a home. Tap a chip or press Play all, then drag to turn the view.</p>
+  <div class="plpick" id="pfPick">
+    <div class="chips" role="group" aria-label="How it fits"><span class="plgrp">How it fits</span><button class="chip" type="button" data-k="plat" aria-pressed="true">Platform</button><button class="chip" type="button" data-k="fall" aria-pressed="false">Fall response</button><button class="chip" type="button" data-k="talk" aria-pressed="false">Companion voice</button><button class="chip" type="button" data-k="tidy" aria-pressed="false">Clear trip hazards</button><button class="chip" type="button" id="pfPlay" aria-pressed="false">Play all</button></div>
+  </div>
+  <div class="archgrid">
+    <div class="stage flstage" id="pfStage"><div class="cv" id="pfCv"></div></div>
+    <div class="qacard" aria-live="polite"><p class="qan" id="pfN"></p><h4 id="pfT"></h4><p id="pfA"></p><ul id="pfL"></ul><p class="plgate" id="pfG"></p></div>
+  </div>
+</div></section>
+
+<section class="band pad" id="nori-jetson" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Adding a Jetson for vision</h2>
+  <p class="nrsub">The A3's computer is a Raspberry Pi 5. It can run light vision models, like a small YOLO or MediaPipe pose, but heavier vision models need an add-on Jetson. Tap a step on the left, or play the whole install. Drag to turn, right-drag or two fingers to pan, and use + and − to zoom.</p>
+  <div class="stage nrstage" id="njStage"><div class="cv" id="njCv"></div>
+    <div class="ov njzoom"><button type="button" id="njIn" aria-label="Zoom in">+</button><button type="button" id="njOut" aria-label="Zoom out">−</button></div>
+    <div class="ov njside">
+      <p class="njsh">Install steps · tap one</p>
+      <div class="njsteps" id="njSteps">
+        <button type="button" data-s="1"><b>1. Plate</b><span>Bolt a mounting plate on 4 standoffs to the rear deck, behind the lift.</span></button>
+        <i class="njarr" aria-hidden="true"></i>
+        <button type="button" data-s="2"><b>2. Jetson</b><span>Fix a Jetson Orin Nano to the plate, ports facing back.</span></button>
+        <i class="njarr" aria-hidden="true"></i>
+        <button type="button" data-s="3"><b>3. Power</b><span>Tap the robot battery through a DC-DC converter set to 19&nbsp;V.</span></button>
+        <i class="njarr" aria-hidden="true"></i>
+        <button type="button" data-s="4"><b>4. Ethernet</b><span>Cable the Jetson to the robot's computer, a Raspberry Pi 5.</span></button>
+        <i class="njarr" aria-hidden="true"></i>
+        <button type="button" data-s="5"><b>5. Software</b><span>Camera frames come in over Ethernet, YOLO runs on the Jetson, and move and stop go back through nori-sdk.</span></button>
+      </div>
+      <div class="njbar"><button type="button" id="njPlay" aria-pressed="false">Play the install</button><button type="button" id="njReset">Start over</button></div>
+      <span class="njnow" id="njNow">Step 0 of 5: the A3 as it ships</span>
+    </div>
+    <p class="ov nrload" id="njLoad">Loading the Nori A3 model…</p>
+  </div>
+  <p class="note">A proposed install, not from Nori's documentation. Nori has not published an add-on bay, a power tap or a spare Ethernet port, so all three are questions for Nori. The robot is Nori's published model (CC BY-NC-SA 4.0). The Jetson is drawn at its real size, about 100 × 79&nbsp;mm.</p>
 </div></section>
 
 <section class="band pad" id="nori-mock" style="padding-top:0"><div class="wrap">
@@ -672,42 +710,15 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 </div></section>
 
 <section class="band pad" id="nori-plan" style="padding-top:0"><div class="wrap">
-  <h2 class="sec">Nori in the Grace platform</h2>
-  <p class="sub">How a Nori A3 plugs into Grace, three things it could do in a home, and a 10-week path to a supervised pilot. Tap a chip or press Play all, then drag to turn the view.</p>
+  <h2 class="sec">Roadmap: Nori A3 to a supervised pilot</h2>
+  <p class="sub">About 10 weeks from the mock robot to one supervised pilot, with a go or no-go gate after each phase. The timing is my estimate and depends on Nori's answers.</p>
   <div class="plpick" id="plPick">
-    <div class="chips" role="group" aria-label="How it fits"><span class="plgrp">How it fits</span><button class="chip" type="button" data-k="plat" aria-pressed="true">Platform</button><button class="chip" type="button" data-k="fall" aria-pressed="false">Fall response</button><button class="chip" type="button" data-k="talk" aria-pressed="false">Companion voice</button><button class="chip" type="button" data-k="tidy" aria-pressed="false">Clear trip hazards</button></div>
-    <div class="chips" role="group" aria-label="Roadmap"><span class="plgrp">Roadmap</span><button class="chip" type="button" data-k="r0" aria-pressed="false">Overview</button><button class="chip" type="button" data-k="r1" aria-pressed="false">Week 1</button><button class="chip" type="button" data-k="r2" aria-pressed="false">Weeks 2-3</button><button class="chip" type="button" data-k="r3" aria-pressed="false">Weeks 4-6</button><button class="chip" type="button" data-k="r4" aria-pressed="false">Weeks 7-10</button><button class="chip" type="button" id="plPlay" aria-pressed="false">Play all</button></div>
+    <div class="chips" role="group" aria-label="Roadmap"><span class="plgrp">Roadmap</span><button class="chip" type="button" data-k="r0" aria-pressed="true">Overview</button><button class="chip" type="button" data-k="r1" aria-pressed="false">Week 1</button><button class="chip" type="button" data-k="r2" aria-pressed="false">Weeks 2-3</button><button class="chip" type="button" data-k="r3" aria-pressed="false">Weeks 4-6</button><button class="chip" type="button" data-k="r4" aria-pressed="false">Weeks 7-10</button><button class="chip" type="button" id="plPlay" aria-pressed="false">Play all</button></div>
   </div>
   <div class="archgrid">
     <div class="stage flstage" id="plStage"><div class="cv" id="plCv"></div></div>
     <div class="qacard" aria-live="polite"><p class="qan" id="plN"></p><h4 id="plT"></h4><p id="plA"></p><ul id="plL"></ul><p class="plgate" id="plG"></p></div>
   </div>
-</div></section>
-
-<section class="band pad" id="nori-jetson" style="padding-top:0"><div class="wrap">
-  <h2 class="sec">Adding a Jetson for vision</h2>
-  <p class="nrsub">The A3's computer is a Raspberry Pi 5. It can run light vision models, like a small YOLO or MediaPipe pose, but heavier vision models need an add-on Jetson. Tap a step on the left, or play the whole install. Drag to turn, right-drag or two fingers to pan, and use + and − to zoom.</p>
-  <div class="stage nrstage" id="njStage"><div class="cv" id="njCv"></div>
-    <div class="ov njzoom"><button type="button" id="njIn" aria-label="Zoom in">+</button><button type="button" id="njOut" aria-label="Zoom out">−</button></div>
-    <div class="ov njside">
-      <p class="njsh">Install steps · tap one</p>
-      <div class="njsteps" id="njSteps">
-        <button type="button" data-s="1"><b>1. Plate</b><span>Bolt a mounting plate on 4 standoffs to the rear deck, behind the lift.</span></button>
-        <i class="njarr" aria-hidden="true"></i>
-        <button type="button" data-s="2"><b>2. Jetson</b><span>Fix a Jetson Orin Nano to the plate, ports facing back.</span></button>
-        <i class="njarr" aria-hidden="true"></i>
-        <button type="button" data-s="3"><b>3. Power</b><span>Tap the robot battery through a DC-DC converter set to 19&nbsp;V.</span></button>
-        <i class="njarr" aria-hidden="true"></i>
-        <button type="button" data-s="4"><b>4. Ethernet</b><span>Cable the Jetson to the robot's computer, a Raspberry Pi 5.</span></button>
-        <i class="njarr" aria-hidden="true"></i>
-        <button type="button" data-s="5"><b>5. Software</b><span>Camera frames come in over Ethernet, YOLO runs on the Jetson, and move and stop go back through nori-sdk.</span></button>
-      </div>
-      <div class="njbar"><button type="button" id="njPlay" aria-pressed="false">Play the install</button><button type="button" id="njReset">Start over</button></div>
-      <span class="njnow" id="njNow">Step 0 of 5: the A3 as it ships</span>
-    </div>
-    <p class="ov nrload" id="njLoad">Loading the Nori A3 model…</p>
-  </div>
-  <p class="note">A proposed install, not from Nori's documentation. Nori has not published an add-on bay, a power tap or a spare Ethernet port, so all three are questions for Nori. The robot is Nori's published model (CC BY-NC-SA 4.0). The Jetson is drawn at its real size, about 100 × 79&nbsp;mm.</p>
 </div></section>
 
 <section class="band pad" id="falls" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
@@ -938,7 +949,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@f2a6dd2bec368afe298f2cd25534fea63214fc74/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@4b7047b0f55588ae24b3059745288599ffb13034/grace-app.js"></script>
 
 <script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@2b03b296a0c39d03c9a525b470ab6dd1baf2a693/grace-nori.js"></script>
 
