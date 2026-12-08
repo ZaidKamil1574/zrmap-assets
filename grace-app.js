@@ -2705,7 +2705,7 @@ function initNoriArch(){
 /* ---------- Nori in the Grace platform: how it fits, use cases, roadmap (3D) ---------- */
 const PLAN={
  plat:{n:'How it fits',t:'Grace Core works with any robot',a:'Grace Core is the care software, and it runs once: vision, fall rules, voice and alerts. Any robot plugs in through a small driver, so adding Nori means writing its driver, not rebuilding the care features.',
-  l:['Nori A3: a driver on Nori\'s SDK, tested on their mock robot (33 tests).','Unitree Go2 and UR5e arm: each has its own driver to the same Grace Core.','Any new robot: write its driver, and it passes the same safety tests.'],g:'Every driver: dry run by default, E-STOP always works.'},
+  l:['Nori A3: a driver on Nori\'s SDK, tested on their mock robot (33 tests).','Unitree Go2 and G1: each has its own driver to the same Grace Core.','Any new robot: write its driver, and it passes the same safety tests.'],g:'Every driver: dry run by default, E-STOP always works.'},
  fall:{n:'Use case 1',t:'Fall response',a:'The camera sees a fall, the caregiver is alerted first, and the A3 goes to the person and checks in.',
   l:['Follows at 1.5 m while the person walks.','Confirms the fall over about a second, then alerts the caregiver with a skeleton image, no face.','Drives to about 1 m, lowers its lift to eye level, and asks if they are okay.'],g:'The alert never depends on the robot.'},
  talk:{n:'Use case 2',t:'Companion and two-way voice',a:'The A3 has a microphone array and a speaker, so it can talk with the person: reminders, check-ins and simple conversation.',
@@ -2723,8 +2723,8 @@ const PLAN={
  r4:{n:'Phase 4 · Weeks 7 to 10',t:'One supervised pilot',a:'One care-home room or a staff area, with staff present. The caregiver alert stays the main safety net, and the robot is the second.',
   l:['Weekly review of every alert.','Each caregiver confirm or dismiss becomes a new training label.','Report: what worked, the real numbers, what Nori must change.'],g:'Gate: go to more rooms, keep testing in the lab, or pause.'}
 };
-function initPlan(){
-  const host=$('#plCv');if(!host)return;
+function initPlanView(C){
+  const host=$(C.cv);if(!host)return;const want=k=>C.keys.includes(k);
   const v=makeView(host,{env:true,fov:30}),dark=isDark(),env=v.envTex;
   const glow=c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.4});
   const plM=M(dark?0x26323b:0xffffff,{roughness:.45}),metal=M(0x8a949c,{metalness:.7,roughness:.35}),floorM=M(dark?0x1a2329:0xe4ebe8,{roughness:.9});
@@ -2740,19 +2740,19 @@ function initPlan(){
   const ring=(par,r,c,op=.7)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r-0.025,r+0.025,80),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op}));m.rotation.x=-PI/2;m.position.y=0.012;par.add(m);return m;};
   const L={};
   /* ---- how it fits: Grace core in the middle, robots on drivers around it ---- */
-  {const sc=mk('plat');const core=grp(sc,0,0,0.1);cyl(0.95,1.0,0.12,plM,core,0,0.06,0,60);
+  if(want('plat')){const sc=mk('plat');const core=grp(sc,0,0,0.1);cyl(0.95,1.0,0.12,plM,core,0,0.06,0,60);
    [[GREEN,'Vision'],[0xff6a4d,'Fall rules'],[0x4f8fd0,'Voice'],[AMBER,'Alerts']].forEach(([c,n],k)=>{box(0.9-k*0.08,0.12,0.6-k*0.05,M(c,{roughness:.45}),core,0,0.2+k*0.14,0,0.03);});
    lab(core,'<b>Grace Core</b><span>vision · fall rules · voice · alerts<br>plugs into any robot through a driver</span>',0,1.55,-0.2,'lbl qal g plcore');
    const ph=phone(sc,0,0.55,2.2);ph.rotation.x=-0.2;lab(sc,'Caregiver app',0,1.0,2.2);
-   const RB=[['Nori A3','Nori A3 driver',-2.9,1.2],['Unitree Go2','Go2 driver',2.9,1.2],['UR5e arm','UR5e driver',2.9,-1.6],['Any robot','New driver',-2.9,-1.6]];
+   const RB=[['Nori A3','Nori A3 driver',-2.9,1.2],['Unitree Go2','Go2 driver',2.9,1.2],['Unitree G1','G1 driver',2.9,-1.6],['Any robot','New driver',-2.9,-1.6]];
    const lines=[];
    RB.forEach(([n,d,x,z],i)=>{const g=grp(sc,x,0,z);cyl(0.62,0.66,0.1,plM,g,0,0.05,0,48);
      if(i===0){const b=bot(g,0.8);b.position.y=0.1;b.rotation.y=Math.atan2(-x,-z+0.1);}
      if(i===1){const go=grp(g,0,0.1,0);go.rotation.y=Math.atan2(-x,-z);const gy=M(dark?0x9aa5a0:0x5b6066,{roughness:.45}),gk=M(0x1d2226,{roughness:.5});const body=grp(go,0,0.38,0);box(0.62,0.16,0.26,gy,body,0,0,0,0.05);box(0.15,0.13,0.21,gk,body,0,0,0.36,0.04);
        for(const[a,b2]of[[0.15,0.22],[-0.15,0.22],[0.15,-0.22],[-0.15,-0.22]]){const t=cyl(0.03,0.025,0.36,gk,body,a,-0.2,b2,10);}}
-     if(i===2){const arm=makeURArm(env);arm.root.scale.setScalar(0.85);arm.root.position.y=0.1;g.add(arm.root);g.arm=arm;}
+     if(i===2){const g1=makeG1(env);g1.root.scale.setScalar(0.72);g1.root.position.y=0.1;g1.root.rotation.y=Math.atan2(-x,-z+0.1);g.add(g1.root);}
      if(i===3){const b=bot(g,0.75,true);b.position.y=0.1;}
-     lab(g,`<b>${n}</b>`,0,(i===2)?1.35:1.25,0,'lbl qal');
+     lab(g,`<b>${n}</b>`,0,(i===2)?1.4:1.25,0,'lbl qal');
      const a=new V3(x,0.2,z),c=new V3(0,0.25,0.1),mid=a.clone().lerp(c,0.5);const cv=new THREE.LineCurve3(a.clone().lerp(c,0.18),c.clone().lerp(a,0.25));
      sc.add(new THREE.Mesh(new THREE.TubeGeometry(cv,20,0.02,8,false),new THREE.MeshBasicMaterial({color:i===3?0x9aa5a0:GREEN,transparent:true,opacity:.5})));
      const dg=grp(sc,mid.x,0.2,mid.z);box(0.36,0.1,0.26,M(i===3?0x9aa5a0:0x1b2328,{roughness:.5}),dg,0,0.05,0,0.02);box(0.26,0.012,0.04,glow(i===3?0x9aa5a0:GREEN),dg,0,0.106,0.06);
@@ -2760,7 +2760,7 @@ function initPlan(){
    const dots=[];for(let i=0;i<12;i++)dots.push(sph(0.045,glow(i%2?AMBER:GREEN),sc,0,0,0));
    L.plat={sc,t:[0,0.3,0.0],o:[0,7.6,10.2],up:(dt,t)=>{dots.forEach((d,i)=>{const cv=lines[i%3],u=((t*0.35)+i*0.17)%1;d.position.copy(cv.getPointAt(i%2?u:1-u));});ph.scr.material.color.set(Math.sin(t*2)>0.8?0xff6a4d:GREEN);}};}
   /* ---- use case 1: fall response ---- */
-  {const sc=mk('fall',8,6);const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});sc.add(per.root);const b=bot(sc,0.9);
+  if(want('fall')){const sc=mk('fall',8,6);const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});sc.add(per.root);const b=bot(sc,0.9);
    const rg=ring(sc,1.5,dark?0xeef2f4:0x101418,.4);const rl=lab(sc,'1.5 m while following',0,0.05,0);
    const ph=phone(sc,2.6,0.9,0.3);ph.rotation.y=-0.5;const al=lab(sc,'Caregiver alerted first',2.6,1.4,0.3,'lbl qal r');const say=lab(sc,'"Are you okay? I have alerted your caregiver."',0,1.5,0,'lbl qal g');
    const S={x:-1.4,dir:1,ph:0,t:0,f:0,mode:'walk'},bp=new V3(-1.4,0,1.4);
@@ -2775,7 +2775,7 @@ function initPlan(){
      rl.position.set(S.x,0.05,-0.3+r+0.12);rl.element.textContent=S.f>0.5?'1.0 m after a fall':'1.5 m while following';
      const on=S.f>0.9;ph.scr.material.color.set(on?0xff6a4d:GREEN);al.visible=on;say.visible=low;say.position.set(bp.x,1.45,bp.z);}};}
   /* ---- use case 2: companion and two-way voice ---- */
-  {const sc=mk('talk',7,5.4);const chair=grp(sc,-0.9,0,0);const wd=M(dark?0x5a4636:0xb49c7c,{roughness:.7});box(0.6,0.08,0.6,wd,chair,0,0.46,0,0.02);box(0.6,0.6,0.08,wd,chair,0,0.78,-0.28,0.02);for(const[a,c]of[[-0.26,-0.26],[0.26,-0.26],[-0.26,0.26],[0.26,0.26]])box(0.05,0.46,0.05,wd,chair,a,0.23,c);
+  if(want('talk')){const sc=mk('talk',7,5.4);const chair=grp(sc,-0.9,0,0);const wd=M(dark?0x5a4636:0xb49c7c,{roughness:.7});box(0.6,0.08,0.6,wd,chair,0,0.46,0,0.02);box(0.6,0.6,0.08,wd,chair,0,0.78,-0.28,0.02);for(const[a,c]of[[-0.26,-0.26],[0.26,-0.26],[-0.26,0.26],[0.26,0.26]])box(0.05,0.46,0.05,wd,chair,a,0.23,c);
    const per=makePerson({shirt:0x3c6db3,pants:0x2b3038,hair:0xdadada});per.root.position.set(-0.9,0,0.02);per.root.rotation.y=PI/2;sc.add(per.root);
    applyPerson(per,Object.assign({},PSTAND,{ground:0,py:0.55,lhx:-1.5,rhx:-1.5,lkx:1.5,rkx:1.5,lsx:-0.3,rsx:-0.3}));
    const b=bot(sc,1.0);b.position.set(0.9,0,0.1);b.rotation.y=-PI/2;b.top.position.y=-0.18;
@@ -2788,7 +2788,7 @@ function initPlan(){
      waves.forEach(([w1,w2],i)=>{const u=((t*0.9)+i/3)%1;const w=who?w2:w1,o=who?w1:w2;w.visible=true;o.visible=false;w.scale.setScalar(1+u*2.2);w.material.opacity=0.6*(1-u);w.position.x=who?-0.62+u*0.25:0.72-u*0.25;});
      const k=Math.floor(((t%6)/6)*5);steps.forEach((s,i)=>s.t.element.dataset.s=i===k?'ok':'');}};}
   /* ---- use case 3: clear trip hazards ---- */
-  {const sc=mk('tidy',8,6);const wall=box(5.6,0.8,0.08,M(dark?0x222c33:0xf4f1ec,{roughness:.95}),sc,0,0.4,-1.9);
+  if(want('tidy')){const sc=mk('tidy',8,6);const wall=box(5.6,0.8,0.08,M(dark?0x222c33:0xf4f1ec,{roughness:.95}),sc,0,0.4,-1.9);
    const bx=grp(sc,0.3,0,0.5);box(0.34,0.26,0.28,M(0xc79a5b,{roughness:.8}),bx,0,0.13,0,0.01);box(0.345,0.02,0.06,M(0xe2c48f),bx,0,0.265,0);
    const det=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.46,0.38,0.4)),new THREE.LineBasicMaterial({color:GREEN}));det.position.set(0,0.19,0);bx.add(det);
    const dl=lab(bx,'YOLO: box on the floor',0,0.6,0,'lbl qal g');
@@ -2808,7 +2808,7 @@ function initPlan(){
      const tgt=c<6.5?P0:spot;b.rotation.y=Math.atan2(tgt.x-b.position.x,tgt.z-b.position.z);if(c>=10.5)b.rotation.y=Math.atan2(home.x-b.position.x,home.z-b.position.z)+PI;
      if(cap.element.textContent!==msg)cap.element.textContent=msg;}};}
   /* ---- roadmap: four phases on a road with gates ---- */
-  {const sc=mk('road');const PP=[[-2.3,-1.6],[2.3,-1.6],[2.3,1.9],[-2.3,1.9]],GT=[[0,-1.6],[4.0,0.15],[0,1.9],[-4.3,1.9]];
+  if(want('road')){const sc=mk('road');const PP=[[-2.3,-1.6],[2.3,-1.6],[2.3,1.9],[-2.3,1.9]],GT=[[0,-1.6],[4.0,0.15],[0,1.9],[-4.3,1.9]];
    const rp=[[-4.3,-1.6],PP[0],GT[0],PP[1],[3.7,-1.2],GT[1],[3.7,1.5],PP[2],GT[2],PP[3],GT[3]].map(([x,z])=>new V3(x,0.03,z));
    const road=new THREE.CatmullRomCurve3(rp,false,'catmullrom',0.2);const rm=new THREE.Mesh(new THREE.TubeGeometry(road,200,0.22,10,false),M(dark?0x2f3c45:0xd3dbd8,{roughness:.8}));rm.scale.y=0.12;rm.receiveShadow=true;sc.add(rm);
    const st=[];PP.forEach(([x,z],i)=>{const g=grp(sc,x,0,z);cyl(1.05,1.1,0.12,plM,g,0,0.06,0,60);const hl=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.03,8,80),glow(GREEN));hl.rotation.x=PI/2;hl.position.y=0.12;hl.visible=false;g.add(hl);
@@ -2831,28 +2831,32 @@ function initPlan(){
      {const c=(t%7)/7,f=clamp((c-0.15)/0.12,0,1),e=ease(f);const pose=mixPose(PSTAND,PRONE,e);pose.oy=lerp(0,0.28,e);applyPerson(p3.per,pose);const a=clamp((c-0.4)/0.3,0,1);p3.b.position.set(lerp(1.2,0.55,ease(a)),0.12,lerp(-0.55,-0.1,ease(a)));p3.b.rotation.y=-2.1;p3.rr.visible=c>0.3;}
      {const c=(t%8)/8,x=lerp(-0.15,0.35,0.5+0.5*Math.sin(c*PI*2));applyPerson(p4.per,mixPose(PSTAND,personWalk(t*5),1));p4.per.root.position.x=x;p4.per.root.rotation.y=Math.cos(c*PI*2)>0?PI/2:-PI/2;p4.b.position.x=x+0.6;p4.b.rotation.y=-PI/2;p4.ph.scr.material.color.set(Math.sin(t*3)>0.6?0xff6a4d:GREEN);}}};}
   /* ---- picker ---- */
-  const btns=[...document.querySelectorAll('#plPick button[data-k]')],playB=$('#plPlay'),cN=$('#plN'),cT=$('#plT'),cA=$('#plA'),cL=$('#plL'),cG=$('#plG');
-  let cur='plat',tw=null,playing=false,pt=0;const ctl=v.controls,cam=v.camera;
+  const btns=[...document.querySelectorAll(C.pick+' button[data-k]')],playB=$(C.play),cN=$('#'+C.p+'N'),cT=$('#'+C.p+'T'),cA=$('#'+C.p+'A'),cL=$('#'+C.p+'L'),cG=$('#'+C.p+'G');
+  let cur=C.order[0],tw=null,playing=false,pt=0;const ctl=v.controls,cam=v.camera;
   const view=k=>{const a=host.clientWidth/Math.max(1,host.clientHeight),m=Math.max(1,1.3/a);const lay=k[0]==='r'?L.road:L[k];
     if(k[0]==='r'&&k!=='r0'){const[x,z]=lay.PP[+k.slice(1)-1],t=new V3(x,0.5,z);return{t,p:t.clone().add(new V3(0,2.6,4.2).multiplyScalar(m))};}
     const t=new V3(...lay.t);return{t,p:t.clone().add(new V3(...lay.o).multiplyScalar(m))};};
   const go=inst=>{const w=view(cur);if(inst||reduce){ctl.target.copy(w.t);cam.position.copy(w.p);ctl.update();tw=null;return;}tw={t0:ctl.target.clone(),p0:cam.position.clone(),t1:w.t,p1:w.p,u:0};};
   function pick(k,inst){const was=cur[0]==='r'?'road':cur;cur=k;const lay=k[0]==='r'?'road':k;if(lay!==was)inst=true;v.use(lay);const d=PLAN[k];cN.textContent=d.n;cT.textContent=d.t;cA.textContent=d.a;cL.innerHTML=d.l.map(x=>`<li>${x}</li>`).join('');cG.textContent=d.g;
-    btns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));L.road.st.forEach((s,i)=>{s.hl.visible=k==='r'+(i+1);s.lb.element.classList.toggle('sel',k==='r'+(i+1));});go(inst);}
-  const ORDER=['plat','fall','talk','tidy','r0','r1','r2','r3','r4'];
+    btns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));if(L.road)L.road.st.forEach((s,i)=>{s.hl.visible=k==='r'+(i+1);s.lb.element.classList.toggle('sel',k==='r'+(i+1));});go(inst);}
+  const ORDER=C.order;
   const setPlay=p=>{playing=p;pt=0;playB.setAttribute('aria-pressed',p);playB.textContent=p?'Pause':'Play all';};
   btns.forEach(b=>b.addEventListener('click',()=>{setPlay(false);pick(b.dataset.k);}));
   playB.addEventListener('click',()=>{if(playing){setPlay(false);return;}setPlay(true);const i=ORDER.indexOf(cur);pick(ORDER[i>=ORDER.length-1?0:i+1]);});
   ctl.minPolarAngle=0.3;ctl.maxPolarAngle=1.35;
   host.addEventListener('pointerdown',()=>{tw=null;});
   v.onResize=()=>{if(!tw)go(true);};
-  pick('plat',true);
+  pick(C.order[0],true);
   v.update=(dt,t)=>{
     if(playing){pt+=dt;const hold=['fall','tidy'].includes(cur)?12:7;if(pt>hold){pt=0;const i=ORDER.indexOf(cur);if(i<ORDER.length-1)pick(ORDER[i+1]);else setPlay(false);}}
     if(tw){tw.u=Math.min(1,tw.u+dt/1.0);const e=ease(tw.u);ctl.target.lerpVectors(tw.t0,tw.t1,e);cam.position.lerpVectors(tw.p0,tw.p1,e);if(tw.u>=1)tw=null;}
     const lay=cur[0]==='r'?L.road:L[cur];if(lay&&lay.up)lay.up(reduce?0:dt,t);
   };
   v.fit();
+}
+function initPlan(){
+  initPlanView({cv:'#pfCv',pick:'#pfPick',play:'#pfPlay',p:'pf',keys:['plat','fall','talk','tidy'],order:['plat','fall','talk','tidy']});
+  initPlanView({cv:'#plCv',pick:'#plPick',play:'#plPlay',p:'pl',keys:['road'],order:['r0','r1','r2','r3','r4']});
 }
 
 /* mock run: a short panel in the 3D view explains the selected mode */
