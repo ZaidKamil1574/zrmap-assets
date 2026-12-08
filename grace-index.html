@@ -672,28 +672,6 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
       <pre><code id="nxCode"></code></pre>
     </div>
   </div>
-  <div class="ncols one">
-    <div>
-      <h3 class="h3">Will the real A3 do what the mock did?</h3>
-      <p class="nlead">The logic and the safety behaviour carry over. The speeds and distances will not match until they are measured on the robot.</p>
-      <h4 class="nh4 ok">Carries over as tested</h4>
-      <ul class="nlist">
-        <li>The command format: every frame passed the protocol's own schema.</li>
-        <li>The state machine and timing of decisions: the same video gives the same follow, fall and recovery decisions.</li>
-        <li>Stop, E-STOP and stopping when the program exits.</li>
-        <li>Turn direction: positive angular turns left, which Nori's SDK reports as checked on A3 hardware.</li>
-      </ul>
-      <h4 class="nh4 no">Needs the real robot</h4>
-      <ul class="nlist">
-        <li><b>Speed scale.</b> The mock gives no speed scale, so 1.0 m/s and 1.0 rad/s at full rate are assumptions. If the real full rate differs, every speed above changes by that factor.</li>
-        <li><b>Dynamics.</b> The mock changes speed instantly. A real base accelerates, so turns lag and can overshoot.</li>
-        <li><b>The closed loop.</b> The −758° of turning is a video artifact. With the simulated camera the turning stops after 1.3 s, but that assumes an ideal base and a camera at the robot's centre. The real settling time and any overshoot have to be measured.</li>
-        <li><b>Distance.</b> Distances come from body proportions with a 120° camera assumption. The A3's front camera sits on the lift, pitched 20° down, and its height changes with the lift, so it needs calibrating.</li>
-        <li><b>Network and video.</b> The mock has no WebRTC, no latency and no camera stream, and the timing ran on a laptop, not the robot's computer.</li>
-      </ul>
-      <p class="nlead nsmall">Bring-up order: dry run on the robot, then turn-only with the E-STOP in hand, then distance calibration, then full follow at reduced speed.</p>
-    </div>
-  </div>
 
 </div></section>
 
