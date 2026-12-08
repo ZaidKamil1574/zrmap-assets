@@ -438,12 +438,41 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .nrsteps button.on.al{background:var(--yellow);color:#101418;border-color:var(--yellow)}
 .nrh{font-size:20px;letter-spacing:-.01em;margin:28px 0 0}
 @media(max-width:760px){.nrsteps{grid-template-columns:minmax(0,1fr)}.nrsteps button{padding:9px 12px}.nrhud dl{display:none}.nrhud{min-width:0}.nrstage{height:480px}}
+/* Nori Robot section */
+.nstage{height:clamp(520px,72vh,720px)}
+.nhud{left:12px;top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:700;background:var(--lbl);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.nstate{font-weight:800;letter-spacing:.04em;padding:3px 9px;border-radius:8px;color:#fff;background:#2fbf8f}
+.nstate[data-s=FALL]{background:#ff3b30}.nstate[data-s=WAIT]{background:#7b8790}
+.ncmd{left:12px;top:56px;max-width:min(520px,calc(100% - 24px));display:grid;gap:2px;font-size:13px;background:var(--lbl);border:1px solid var(--line);border-radius:12px;padding:7px 10px}
+.ncmd b{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}.ncmd span{color:var(--mute)}
+.nctl{right:12px;top:12px;display:grid;gap:6px;justify-items:end}
+.nctl .chip{min-height:32px;padding:5px 11px;font-size:13px}
+.nbar{left:12px;right:12px;bottom:12px;display:flex;gap:10px;align-items:center;background:var(--lbl);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.nbar .chip{min-height:32px;padding:5px 10px;font-size:13px}
+.nbar input{flex:1;accent-color:var(--green)}
+.nplay{background:var(--green);color:#fff;border:0;border-radius:10px;padding:8px 16px;font-weight:800;cursor:pointer;min-height:38px}
+.nplay:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.nchart{margin-top:10px}
+.nchart canvas{display:block;width:100%;height:120px;background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:ew-resize;touch-action:none}
+.nchart .lgd{margin:8px 0 0}.ndash::before{background:none!important;border-top:2px dashed var(--mute);height:0!important;vertical-align:3px!important}
+.nnote{color:var(--mute);font-size:14px;max-width:90ch;margin:8px 0 18px}
+.nstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 10px}
+.nstats div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:2px}
+.nstats b{font-size:clamp(22px,2.4vw,30px);font-weight:800;letter-spacing:-.02em}.nstats span{font-size:14px;color:var(--mute)}
+.ncols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px)}
+.nsteps{margin:0;padding-left:20px;display:grid;gap:10px;font-size:15px}.nsteps code,.nlist code{font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:0 4px}
+.nlead{font-weight:700;margin:0 0 6px}.nsmall{font-size:14px;margin-top:12px}
+.nh4{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;margin:14px 0 6px}.nh4.ok{color:var(--green)}.nh4.no{color:var(--coral)}
+.nlist{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+.nvid{margin:22px 0 0}.nvid video{width:100%;max-width:816px;height:auto;border-radius:14px;background:#000;display:block}.nvid figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+@media(max-width:900px){.nstats{grid-template-columns:repeat(2,minmax(0,1fr))}.ncols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.nstage{height:600px}.nctl{top:auto;bottom:70px;right:12px;left:12px;justify-items:start}.ncmd{top:56px}.nhud{font-size:12px}}
 </style>
 </head><body>
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#nori">Nori A3</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
+  <div><a href="#nori">Nori A3</a><a href="#nori-mock">Mock run</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
 <section class="band pad" id="nori" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
@@ -469,12 +498,77 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   <h3 class="nrh">Driver tested against Nori's mock robot</h3>
   <div class="g1diff">
     <div><b>Driver</b><span><code>nori_link.py</code> on nori-sdk 1.1.0, plugged into the same fall-follow program as the Go2</span></div>
-    <div><b>Tests</b><span>29 pass, twice in a row, with every command checked against Nori's protocol schema</span></div>
-    <div><b>Watchdog</b><span>Commands every 50&nbsp;ms. Largest gap 51&nbsp;ms, against Nori's 150&nbsp;ms limit</span></div>
+    <div><b>Tests</b><span>33 pass, twice in a row, with every command checked against Nori's protocol schema</span></div>
+    <div><b>Watchdog</b><span>Commands every 50&nbsp;ms. Largest gap 59&nbsp;ms, against Nori's 150&nbsp;ms limit</span></div>
     <div><b>Same result</b><span>On the same video, the Go2 and Nori paths both detect the fall and the recovery at 17.0&nbsp;s</span></div>
   </div>
 <!--NORI_VIDEO-->
   <p class="note">Still needs a real A3: its top speed (the driver assumes 1.0&nbsp;m/s and 1.0&nbsp;rad/s), the camera, following in a real room, and e-stop over the network. The simulation plays the controller's commands on the model with placeholder speeds and no physics. Robot model: <a href="https://github.com/Nori-Robotics/nori_description">Nori Robotics, nori_description</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, meshes simplified. Non-commercial demo.</p>
+</div></section>
+
+<section class="band pad" id="nori-mock" style="padding-top:0"><div class="wrap">
+  <p class="kick">Nori Robot · A3 · nori-sdk-py mock robot · Dec 7, 2026</p>
+  <h2 class="sec">Fall-follow on the Nori A3, tested on the SDK's mock robot</h2>
+  <p class="sub">No Nori robot was connected. I wrote a Nori A3 driver for my fall-follow program on top of Nori's Python SDK, then drove the SDK's mock robot from a real video of a fall. Every command in this replay is one the mock robot received. Drag to orbit, scrub the chart, switch views.</p>
+  <div class="stage nstage" id="noriStage"><div class="cv" id="noriCv"></div>
+    <div class="ov nhud"><span class="nstate" id="nState" data-s="FOLLOW">FOLLOW</span><span id="nT">t = 0.00 s</span><span id="nHead">heading 0°</span></div>
+    <div class="ov ncmd"><b id="nCmd">sent to mock: jog base linear +0.00 angular +0.00</b><span id="nWhy"></span></div>
+    <div class="ov nctl">
+      <div class="chips" role="group" aria-label="Motion"><button class="chip" type="button" data-nmode data-v="replay" aria-pressed="true">Mock replay</button><button class="chip" type="button" data-nmode data-v="closed" aria-pressed="false">Closed loop (illustration)</button></div>
+      <div class="chips" role="group" aria-label="View"><button class="chip" type="button" data-nview data-v="orbit" aria-pressed="true">Orbit</button><button class="chip" type="button" data-nview data-v="top" aria-pressed="false">Top</button><button class="chip" type="button" data-nview data-v="robot" aria-pressed="false">Robot camera</button></div>
+      <div class="chips" role="group" aria-label="Show"><button class="chip" type="button" data-ntog="ring" aria-pressed="true">1.5 m ring</button><button class="chip" type="button" data-ntog="trail" aria-pressed="true">Trail</button><button class="chip" type="button" data-ntog="cone" aria-pressed="true">Camera view</button></div>
+    </div>
+    <div class="ov nbar"><button class="nplay" id="nPlay" type="button">Pause</button><div class="chips" role="group" aria-label="Speed"><button class="chip" type="button" data-nspeed data-v="0.5" aria-pressed="false">0.5×</button><button class="chip" type="button" data-nspeed data-v="1" aria-pressed="true">1×</button><button class="chip" type="button" data-nspeed data-v="2" aria-pressed="false">2×</button></div><input type="range" id="nSeek" aria-label="Time in the run" value="0"></div>
+  </div>
+  <div class="nchart"><canvas id="nChart" aria-label="Speeds commanded to the mock robot over the 19 second run. Drag to scrub."></canvas>
+    <p class="lgd"><span style="--c:#f2a900">Turn rate, rad/s</span><span style="--c:#2fbf8f">Forward speed, m/s</span><span style="--c:rgba(255,59,48,.45)">Confirmed fall</span><span class="ndash">Dashed: closed-loop illustration</span></p></div>
+  <p class="nnote">Mock replay moves the robot exactly by the commands the mock received. The video camera never turned, so the program kept seeing the person off to the side and kept turning. Closed loop runs the same control law with the camera turning with the robot, on an ideal base: no latency, instant speed. It is an illustration, not a measurement.</p>
+
+  <div class="nstats">
+    <div><b>19.6 Hz</b><span>commands reached the mock: 813 frames, worst gap 59 ms against a 150 ms watchdog</span></div>
+    <div><b>33 / 33</b><span>tests passed against the mock, including protocol schema checks</span></div>
+    <div><b>5.97 s</b><span>fall confirmed, about 1.4 m from the camera; back up at 17.0 s</span></div>
+    <div><b>94%</b><span>of the run spent turning, at 0.74 rad/s on average (top 0.80)</span></div>
+    <div><b>−758°</b><span>total turn commanded, about two full turns, because the video could not turn</span></div>
+    <div><b>0.30 m/s</b><span>top forward speed; only 7 cm forward in total</span></div>
+  </div>
+
+  <div class="ncols">
+    <div>
+      <h3 class="h3">How I built it</h3>
+      <ol class="nsteps">
+        <li><b>Ground rules first.</b> A project rule file says no Nori robot is connected: use only the SDK's mock robot, and never connect to a real robot or to its cloud signaling.</li>
+        <li><b>Read the SDK.</b> nori-sdk 1.1.0 from PyPI. Base driving is a normalized jog, <code>{"base": {"linear", "angular"}}</code> from −1 to 1, with positive angular turning left. The robot stops if commands stop for 150 ms (warning) or 500 ms (stop) on a LAN.</li>
+        <li><b>A driver with the same shape as my Go2 links.</b> <code>nori_link.py</code> has <code>read</code>, <code>move</code>, <code>stop</code> and <code>close</code>, plus E-STOP, arm pose and telemetry. The SDK resends the latest command every 50 ms. A command older than 0.5 s becomes a stop. Unarmed, it sends nothing at all.</li>
+        <li><b>Tests against the mock.</b> 33 pytest tests: every frame validates against the Nori protocol's JSON Schema, resends always arrive within 150 ms, stop and E-STOP work, and motion stops on close, on a crash and on Ctrl-C.</li>
+        <li><b>A video as the camera.</b> The mock has no camera, so a phone video of a fall goes through the same YOLO pose model and fall rule, and the follow and fall commands go to the mock. <code>go2_fall_follow.py --robot nori</code> stays a dry run unless <code>--armed</code> is given.</li>
+        <li><b>A bug the mock caught.</b> On the first run the model download held up the resend thread for 9.8 s. Loading the models before opening the robot link brought the worst gap down to 59 ms.</li>
+      </ol>
+    </div>
+    <div>
+      <h3 class="h3">Will the real A3 do what the mock did?</h3>
+      <p class="nlead">The logic and the safety behaviour carry over. The speeds and distances will not match until they are measured on the robot.</p>
+      <h4 class="nh4 ok">Carries over as tested</h4>
+      <ul class="nlist">
+        <li>The command format: every frame passed the protocol's own schema.</li>
+        <li>The state machine and timing of decisions: the same video gives the same follow, fall and recovery decisions.</li>
+        <li>Stop, E-STOP and stopping when the program exits.</li>
+        <li>Turn direction: positive angular turns left, which Nori's SDK reports as checked on A3 hardware.</li>
+      </ul>
+      <h4 class="nh4 no">Needs the real robot</h4>
+      <ul class="nlist">
+        <li><b>Speed scale.</b> The mock gives no speed scale, so 1.0 m/s and 1.0 rad/s at full rate are assumptions. If the real full rate differs, every speed above changes by that factor.</li>
+        <li><b>Dynamics.</b> The mock changes speed instantly. A real base accelerates, so turns lag and can overshoot.</li>
+        <li><b>The closed loop.</b> The −758° of turning is a video artifact. On the robot, turning moves the camera, so a 30–55° offset would close in under a second and the turning would stop.</li>
+        <li><b>Distance.</b> Distances come from body proportions with the Go2's 120° camera settings. The A3's front camera sits on the lift, pitched 20° down, and its height changes with the lift, so it needs calibrating.</li>
+        <li><b>Network and video.</b> The mock has no WebRTC, no latency and no camera stream, and the timing ran on a laptop, not the robot's computer.</li>
+      </ul>
+      <p class="nlead nsmall">Bring-up order: dry run on the robot, then turn-only with the E-STOP in hand, then distance calibration, then full follow at reduced speed.</p>
+    </div>
+  </div>
+
+  <figure class="nvid"><video src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@10cee270bced19d15f09fbedae0a6fc45d45a35a/grace-media/nori-mock-demo.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@10cee270bced19d15f09fbedae0a6fc45d45a35a/grace-media/nori-mock-demo.jpg" controls muted playsinline preload="none" width="816" height="640" aria-label="The test video with the pose skeleton, state and latest mock command, next to a top-down grid with the A3 drawn to scale"></video>
+    <figcaption>Recorded from the program: the video with the pose skeleton and the command the mock received, next to a to-scale top-down A3 that moves by those commands.</figcaption></figure>
 </div></section>
 
 <section class="band pad" id="falls" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
@@ -708,4 +802,5 @@ setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(
 <script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@04078a9a0106e4c935e5cad29b1b497b851fc08c/grace-app.js"></script>
 
 
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@10cee270bced19d15f09fbedae0a6fc45d45a35a/grace-nori.js"></script>
 </body></html>
