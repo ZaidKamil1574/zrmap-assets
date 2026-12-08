@@ -2674,7 +2674,7 @@ function initQA(){
    const jc=box(0.2,0.03,0.16,glow(GREEN),body,-0.05,0.1,0);jc.material.emissiveIntensity=0.7;
    const legs=[];for(const[x,z]of[[0.24,0.15],[0.24,-0.15],[-0.24,0.15],[-0.24,-0.15]]){const hip=grp(body,x,-0.03,z);const th=cyl(0.035,0.03,0.22,gy,hip,0,-0.1,0,12);th.rotation.z=0.5;const kn=grp(hip,-0.11*Math.sign(1),-0.19,0);const cf=cyl(0.022,0.018,0.24,gk,kn,0.06,-0.1,0,10);cf.rotation.z=-0.55;sph(0.03,gk,kn,0.12,-0.21,0);legs.push(hip);}
    lab(sc,'Jetson inside: pose model about 40 FPS',1.15,1.05,0,'lbl qal g');lab(sc,'Legs: keeps balancing',1.15,0.0,0.75);
-   S.push({sc,t:[0,0.55,0],p:[0,1.7,4.3],up:(dt,t)=>{nb.rotation.y=0.6*Math.sin(t*0.5);body.position.y=0.42+0.012*Math.sin(t*9);legs.forEach((h,i)=>h.rotation.z=0.18*Math.sin(t*9+(i===0||i===3?0:PI)));}});}
+   S.push({sc,t:[0,0.55,0],p:[0,2.3,6.3],up:(dt,t)=>{nb.rotation.y=0.6*Math.sin(t*0.5);body.position.y=0.42+0.012*Math.sin(t*9);legs.forEach((h,i)=>h.rotation.z=0.18*Math.sin(t*9+(i===0||i===3?0:PI)));}});}
   /* Q2: distance rings, fall, alert */
   {const sc=mk('q1');const per=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});sc.add(per.root);const bot=qaBot(sc,0.9);
    const ringM=new THREE.MeshBasicMaterial({color:dark?0xeef2f4:0x101418,transparent:true,opacity:.4});const ring=new THREE.Mesh(new THREE.RingGeometry(1.48,1.52,96),ringM);ring.rotation.x=-PI/2;ring.position.y=0.01;sc.add(ring);
@@ -2683,7 +2683,7 @@ function initQA(){
    const aL=lab(sc,'Caregiver alert: skeleton image, no face',2.55,1.45,0.3,'lbl qal r');
    lab(sc,'E-STOP and a 0.5 s watchdog',0,1.9,-1.5);
    const st={x:-1.4,dir:1,ph:0,t:0,fall:0,mode:'walk'},bp=new V3(-1.4,0,1.5);
-   S.push({sc,t:[0.3,0.3,0],p:[0.3,4.3,5.4],up:(dt)=>{st.t+=dt;
+   S.push({sc,t:[0.3,0.3,0],p:[0.3,5.6,7.2],up:(dt)=>{st.t+=dt;
      if(st.mode==='walk'){st.x+=st.dir*0.45*dt;st.ph+=dt*5.2;if(st.x>1.4)st.dir=-1;if(st.x<-1.4)st.dir=1;if(st.t>9){st.mode='fall';st.t=0;}}
      else if(st.mode==='fall'&&st.t>5){st.mode='up';st.t=0;}else if(st.mode==='up'&&st.fall<=0.01){st.mode='walk';st.t=0;}
      st.fall=clamp(st.fall+(st.mode==='fall'?dt/0.9:st.mode==='up'?-dt/1.2:0),0,1);
@@ -2703,7 +2703,7 @@ function initQA(){
      if(i===2||i===3){const b=qaBot(g,0.5);b.position.y=0.1;const r=new THREE.Mesh(new THREE.RingGeometry(0.4,0.43,48),new THREE.MeshBasicMaterial({color:i===2?0x9aa5a0:GREEN,transparent:true,opacity:.8}));r.rotation.x=-PI/2;r.position.y=0.11;g.add(r);}
      if(i===4){for(let k=0;k<3;k++){const p=box(0.32,0.012,0.42,M(0xffffff,{roughness:.8}),g,0.02*k,0.12+k*0.014,0.02*k);p.rotation.y=0.08*k;}for(let k=0;k<5;k++)box(0.22,0.004,0.02,M(0x9aa5a0),g,0.04,0.16,-0.14+k*0.06);}});
    const tok=sph(0.09,glow(GREEN),sc,0,0,0);
-   S.push({sc,t:[0,0.4,0],p:[0,3.8,5.6],up:(dt,t)=>{const u=(t/1.8)%5,i=Math.floor(u),f=u-i,j=(i+1)%5;const a=D[i],b=D[j],e=ease(clamp(f*1.6-0.6,0,1));
+   S.push({sc,t:[0,0.5,0],p:[0,5.0,7.6],up:(dt,t)=>{const u=(t/1.8)%5,i=Math.floor(u),f=u-i,j=(i+1)%5;const a=D[i],b=D[j],e=ease(clamp(f*1.6-0.6,0,1));
      tok.position.set(lerp(a[0],b[0],e),1.0+0.35*Math.sin(e*PI),lerp(a[1],b[1],e));hl.forEach((h,k)=>h.visible=k===(e>0.5?j:i));}});}
   /* Q4: training loop */
   {const sc=mk('q3');const N=[['Record','real clips'],['Label','fall, sit, lie'],['Simulate','rare falls, many rooms'],['Train','fine-tune'],['Test','unseen clips'],['Deploy','caregiver feedback']];
@@ -2720,7 +2720,7 @@ function initQA(){
    lab(sc,'<b>VR teleoperation</b> arm demos',-3.1,1.0,-1.0,'lbl qal g');
    const t3=pts[3];const vc=new THREE.QuadraticBezierCurve3(new V3(-2.7,0.5,-0.8),new V3(-2.6,1.0,0.6),t3.clone().setY(0.4));sc.add(new THREE.Mesh(new THREE.TubeGeometry(vc,40,0.015,8,false),new THREE.MeshBasicMaterial({color:0x4f8fd0,transparent:true,opacity:.6})));
    const dots=[];for(let i=0;i<8;i++)dots.push(sph(0.05,glow(i%4===3?0x4f8fd0:GREEN),sc,0,0,0));
-   S.push({sc,t:[-0.3,0.3,0.2],p:[-0.3,4.4,5.8],up:(dt,t)=>{dots.forEach((d,i)=>{if(i%4===3){d.position.copy(vc.getPointAt(((t*0.3)+i*0.1)%1));}else d.position.copy(loop.getPointAt(((t*0.06)+i/8)%1));});}});}
+   S.push({sc,t:[-0.4,0.3,0.1],p:[-0.4,6.4,8.2],up:(dt,t)=>{dots.forEach((d,i)=>{if(i%4===3){d.position.copy(vc.getPointAt(((t*0.3)+i*0.1)%1));}else d.position.copy(loop.getPointAt(((t*0.06)+i/8)%1));});}});}
   /* Q5: bed vs floor, before and after the fix */
   {const sc=mk('q4');const bed=grp(sc,-1.0,0,-0.2);box(2.1,0.32,1.0,M(dark?0x5a4636:0xb49c7c,{roughness:.7}),bed,0,0.16,0,0.04);box(2.0,0.18,0.94,M(dark?0x3c4a56:0xe8edf0,{roughness:.9}),bed,0,0.41,0,0.06);box(0.5,0.1,0.6,M(0xffffff,{roughness:.9}),bed,-0.75,0.55,0,0.05);box(0.08,0.8,1.0,M(dark?0x5a4636:0xb49c7c),bed,-1.04,0.4,0,0.03);
    const p1=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});sc.add(p1.root);applyPerson(p1,Object.assign({},PRONE,{oy:0.52}));p1.root.position.set(-1.9,0,-0.2);p1.root.rotation.y=PI/2;
@@ -2731,7 +2731,7 @@ function initQA(){
    const bar=(x,z,h)=>{const m=new THREE.MeshBasicMaterial({color:0x9aa5a0});const b=cyl(0.015,0.015,h,m,sc,x,h/2,z,8);return m;};
    const b1=bar(-0.55,0.38,0.62),b2=bar(1.5,0.85,0.14);
    const l1=lab(sc,'?',-0.55,0.95,0.38,'lbl qal'),l2=lab(sc,'?',1.5,0.5,0.85,'lbl qal'),sb=lab(sc,'',0,2.3,-0.8,'lbl qal sb');
-   S.push({sc,t:[0.1,0.4,0],p:[0.6,2.9,5.0],up:(dt,t)=>{const after=(t%8)>4;
+   S.push({sc,t:[0.2,0.5,0],p:[0.9,4.0,7.0],up:(dt,t)=>{const after=(t%8)>4;
      l1.element.textContent=after?'Bed, about 0.6 m above the floor: sleeping':'Lying down: fall?';l2.element.textContent=after?'Floor, about 0.1 m: FALL':'Lying down: fall?';
      l1.element.dataset.s=after?'ok':'';l2.element.dataset.s=after?'bad':'';b1.color.set(after?GREEN:0x9aa5a0);b2.color.set(after?0xff6a4d:0x9aa5a0);
      sb.element.innerHTML=after?'<b>After the fix</b> 8 of 15 unseen falls caught':'<b>First try</b> 2 of 10 falls caught';}});}
