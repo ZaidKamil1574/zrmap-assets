@@ -475,6 +475,10 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .ncamlbl{position:absolute;left:10px;bottom:10px;background:rgba(13,18,22,.85);color:#fff;font-size:12px;font-weight:800;border-radius:8px;padding:4px 8px}
 .nside .nstage{flex:1;min-width:0}
 .nrsub{color:var(--mute);margin:4px 0 8px;max-width:80ch}
+.g1diff.pcrow{grid-template-columns:repeat(6,minmax(0,1fr))}
+.g1diff.pcrow span{font-size:13.5px}
+@media(max-width:1200px){.g1diff.pcrow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.g1diff.pcrow{grid-template-columns:minmax(0,1fr)}}
 .nnumbtn{border-color:#2fbf8f!important;color:var(--green)!important}
 .nnumbtn[aria-pressed=true]{background:#2fbf8f!important;color:#101418!important}
 .nnums{right:12px;top:158px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 240px);overflow:auto;background:var(--lbl);border:2px solid #2fbf8f;border-radius:14px;padding:10px 12px;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.2)}
@@ -606,12 +610,14 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
     <p class="ov nrload" id="nrLoad">Loading the Nori A3 model…</p>
   </div>
   <div class="nrctl"><button type="button" id="nrPlay" aria-pressed="true">Pause</button><button type="button" id="nrRe">Restart</button><input id="nrScrub" type="range" min="0" max="1" value="0" step="1" aria-label="Simulation time"><span id="nrTm">0.0 s</span><button type="button" id="nrSpd" aria-pressed="false">2× speed</button></div>
-  <h3 class="nrh">Driver tested against Nori's mock robot</h3>
-  <div class="g1diff">
-    <div><b>Driver</b><span><code>nori_link.py</code> on nori-sdk 1.1.0, plugged into my fall-follow program</span></div>
-    <div><b>Tests</b><span>33 pass, twice in a row, with every command checked against Nori's protocol schema</span></div>
-    <div><b>Watchdog</b><span>Commands every 50&nbsp;ms. Largest gap 59&nbsp;ms, against Nori's 150&nbsp;ms limit</span></div>
-    <div><b>Detection</b><span>On the fall video, the Nori path detects the fall, and the person getting back up at 17.0&nbsp;s</span></div>
+  <h3 class="nrh">Partner check: the Nori A3</h3>
+  <div class="g1diff pcrow">
+    <div><b>Integration ease</b><span><code>nori_link.py</code> on nori-sdk 1.1.0, plugged into a fall-follow program. Tested a driver and it passes all 33 tests.</span></div>
+    <div><b>Hardware and tech</b><span>Wheels, 19 joints, two 1.5&nbsp;kg arms, a 55&nbsp;kg lift, four cameras, lidar, mics and a speaker. The Pi 5 runs light vision; heavier models need a Jetson.</span></div>
+    <div><b>Affordability</b><span>Listed at $1,688 with no deposit, and open-source repair parts. A Jetson adds a few hundred dollars.</span></div>
+    <div><b>Customer service quality</b><span>Discord and the founder. Clear SDK docs and a mock robot. No warranty or response time posted.</span></div>
+    <div><b>Safety</b><span>Software e-stop and a watchdog: commands every 50&nbsp;ms, largest gap 59&nbsp;ms against a 150&nbsp;ms limit. No hardware e-stop published.</span></div>
+    <div><b>Data and privacy</b><span>Sessions start through a cloud service. Fully offline mode to confirm.</span></div>
   </div>
 <!--NORI_VIDEO-->
   <p class="note">Still needs a real A3: its top speed (the driver assumes 1.0&nbsp;m/s and 1.0&nbsp;rad/s), the camera, following in a real room, and e-stop over the network. The simulation plays the controller's commands on the model with placeholder speeds and no physics. Robot model: <a href="https://github.com/Nori-Robotics/nori_description">Nori Robotics, nori_description</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, meshes simplified. Non-commercial demo.</p>
@@ -949,7 +955,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@8beaabe16e7c5fc33a542fe550c322a6fd2887a5/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@39c8436dc1ebda7b6886901180c48fb3793272f0/grace-app.js"></script>
 
 <script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@2b03b296a0c39d03c9a525b470ab6dd1baf2a693/grace-nori.js"></script>
 
