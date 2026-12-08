@@ -16,12 +16,12 @@ if (root) init().catch((e) => {
 async function init() {
   const DATA = await (await fetch(new URL('grace-media/nori-mock-run.json', import.meta.url))).json();
   const STATES = DATA.states;
-  const R = DATA.rows.map((r) => ({ t: r[0], s: STATES[r[1]], d: r[2], b: r[3] == null ? null : r[3] * Math.PI / 180, lying: !!r[4], vx: r[5], vyaw: r[6] }));
+  const row = (r) => ({ t: r[0], s: STATES[r[1]], d: r[2], b: r[3] == null ? null : r[3] * Math.PI / 180, lying: !!r[4], vx: r[5], vyaw: r[6], why: DATA.whys[r[7]] || '' });
+  const R = DATA.rows.map(row);    // run 1: the video as the camera (the camera never turns)
+  const RS = DATA.sim.map(row);    // run 2: --sim-camera, people re-projected to the robot's moving camera
   const N = R.length, T0 = R[0].t, T1 = R[N - 1].t + (R[1].t - R[0].t);
   const fallOpen = (s) => s === 'FALL_GO' || s === 'WITH_PERSON';
   const FALL_T = (R.find((x) => fallOpen(x.s)) || { t: 1e9 }).t;
-  // the follower's control law (go2_fall_follow.py Cfg), for the closed-loop illustration only
-  const CFG = { keep: 1.5, near: 1.0, dead: 0.15, vxMax: 0.6, vxFall: 0.3, vyawMax: 0.8, kx: 0.8, kyaw: 1.5, faceDeg: 20 };
 
   // --- the person's world position: the video camera was FIXED, so measured (distance, bearing)
   // place the person in the frame of where the robot started. Missing frames hold the last value.
@@ -30,29 +30,19 @@ async function init() {
   // smoothed "lying" (what the camera sees), held 0.3 s so one missed frame doesn't stand them up
   const LY = R.map((r, i) => { for (let j = i; j >= 0 && R[i].t - R[j].t <= 0.3; j--) if (R[j].lying) return true; return false; });
 
-  // --- poses: A = replay of the commands the mock received; B = closed-loop illustration
-  function integrate(cmdAt) {
+  // --- poses: both runs integrate the commands the mock robot actually received
+  function integrate(rows) {
     const out = []; let x = 0, y = 0, th = 0;
     for (let i = 0; i < N; i++) {
-      const dt = i ? R[i].t - R[i - 1].t : 0;
-      const c = cmdAt(i, { x, y, th });
-      th += c.vyaw * dt; x += c.vx * Math.cos(th) * dt; y += c.vx * Math.sin(th) * dt;
-      out.push({ x, y, th, vx: c.vx, vyaw: c.vyaw, why: c.why || '' });
+      const dt = i ? rows[i].t - rows[i - 1].t : 0;
+      th += rows[i].vyaw * dt; x += rows[i].vx * Math.cos(th) * dt; y += rows[i].vx * Math.sin(th) * dt;
+      out.push({ x, y, th, vx: rows[i].vx, vyaw: rows[i].vyaw });
     }
     return out;
   }
-  const replay = integrate((i) => ({ vx: R[i].vx, vyaw: R[i].vyaw }));
-  const closed = integrate((i, p) => {
-    const q = P[i], dx = q.x - p.x, dy = q.y - p.y;
-    let dist = Math.hypot(dx, dy); const bear = wrap(Math.atan2(dy, dx) - p.th);
-    const ev = fallOpen(R[i].s); if (ev) dist *= 0.8;
-    const goal = ev ? CFG.near : CFG.keep, vmax = ev ? CFG.vxFall : CFG.vxMax;
-    const vyaw = clamp(CFG.kyaw * bear, -CFG.vyawMax, CFG.vyawMax);
-    let vx = 0, why = 'at ' + goal.toFixed(1) + ' m';
-    if (Math.abs(bear) >= CFG.faceDeg * Math.PI / 180) why = 'turning first';
-    else if (dist > goal + CFG.dead) { vx = Math.min(vmax, CFG.kx * (dist - goal)); why = 'to ' + goal.toFixed(1) + ' m'; }
-    return { vx, vyaw, why };
-  });
+  const replay = integrate(R), simrun = integrate(RS);
+  const rowsOf = () => (mode === 'sim' ? RS : R), pathOf = () => (mode === 'sim' ? simrun : replay);
+  const FALL_TS = (RS.find((x) => fallOpen(x.s)) || { t: 1e9 }).t;
 
   // ---------------------------------------------------------------- three.js scene
   const cvEl = document.getElementById('noriCv');
@@ -141,23 +131,22 @@ async function init() {
   const $ = (id) => document.getElementById(id);
   const ui = { play: $('nPlay'), seek: $('nSeek'), state: $('nState'), t: $('nT'), cmd: $('nCmd'), why: $('nWhy'), mode: $('nMode'), note: $('nNote'), chart: $('nChart'), heading: $('nHead') };
   let mode = 'replay', view = 'orbit', playing = true, speed = 1, t = T0, lastFrame = performance.now(), visible = false;
-  const qs = new URLSearchParams(location.search);   // deep links: ?nori_t=7.5&nori_mode=closed&nori_view=top
+  const qs = new URLSearchParams(location.search);   // deep links: ?nori_t=7.5&nori_mode=sim&nori_view=top
   if (qs.has('nori_t')) { t = clamp(+qs.get('nori_t') || T0, T0, T1); playing = false; }
   const btns = (sel, fn) => root.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => { root.querySelectorAll(sel).forEach((o) => o.setAttribute('aria-pressed', String(o === b))); fn(b.dataset.v); }));
   btns('[data-nmode]', (v) => { mode = v; drawChart(); });
   btns('[data-nview]', (v) => { view = v; if (v === 'orbit') { cam.position.set(3.2, 2.6, 3.4); orbit.target.set(0.4, 0.5, -0.6); } });
   btns('[data-nspeed]', (v) => { speed = +v; });
-  root.querySelectorAll('[data-ntog]').forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); ({ ring: () => { followRing.visible = on; nearRing.visible = on && fallOpen(cur().s); }, trail: () => { trail.visible = on; }, cone: () => { cone.visible = on; } })[b.dataset.ntog](); }));
-  for (const [k, sel] of [['nori_mode', '[data-nmode]'], ['nori_view', '[data-nview]']]) { const v = qs.get(k); const b = v && root.querySelector(sel + '[data-v="' + v + '"]'); if (b) b.click(); }
+  root.querySelectorAll('[data-ntog]').forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); ({ ring: () => { followRing.visible = on; nearRing.visible = on && fallOpen(rowsOf()[idxAt(t)].s); }, trail: () => { trail.visible = on; }, cone: () => { cone.visible = on; } })[b.dataset.ntog](); }));
+  for (const [k, sel] of [['nori_mode', '[data-nmode]'], ['nori_view', '[data-nview]']]) { let v = qs.get(k); if (v === 'closed') v = 'sim'; const b = v && root.querySelector(sel + '[data-v="' + v + '"]'); if (b) b.click(); }
   if (!playing) ui.play.textContent = 'Play';
   ui.play.addEventListener('click', () => { if (t >= T1 - 1e-3) t = T0; playing = !playing; ui.play.textContent = playing ? 'Pause' : 'Play'; });
   ui.seek.min = T0; ui.seek.max = T1; ui.seek.step = 0.01;
   ui.seek.addEventListener('input', () => { t = +ui.seek.value; playing = false; ui.play.textContent = 'Play'; });
   const idxAt = (tt) => { let lo = 0, hi = N - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (R[m].t <= tt) lo = m; else hi = m - 1; } return lo; };
-  const cur = () => R[idxAt(t)];
 
-  // speed chart: angular (amber) and linear (green) commanded to the mock, plus the closed-loop
-  // illustration dashed when that mode is on; red band = confirmed fall
+  // speed chart: angular (amber) and linear (green) the mock received in the selected run (solid),
+  // the other run dashed and faint; red band = confirmed fall in the selected run
   const cx = ui.chart.getContext('2d');
   function drawChart() {
     const c = ui.chart, dpr = Math.min(devicePixelRatio, 2), w = c.clientWidth, h = c.clientHeight;
@@ -166,12 +155,13 @@ async function init() {
     const css = getComputedStyle(root), ink = css.getPropertyValue('--mute').trim() || '#888';
     const X = (tt) => 34 + (tt - T0) / (T1 - T0) * (w - 44), Y = (v) => h / 2 - v / 1.0 * (h / 2 - 14);
     cx.fillStyle = 'rgba(255,59,48,.14)';
-    let s0 = null; R.forEach((r, i) => { const f = fallOpen(r.s); if (f && s0 == null) s0 = r.t; if ((!f || i === N - 1) && s0 != null) { cx.fillRect(X(s0), 4, X(r.t) - X(s0), h - 8); s0 = null; } });
+    const rows = rowsOf(), other = mode === 'sim' ? R : RS;
+    let s0 = null; rows.forEach((r, i) => { const f = fallOpen(r.s); if (f && s0 == null) s0 = r.t; if ((!f || i === N - 1) && s0 != null) { cx.fillRect(X(s0), 4, X(r.t) - X(s0), h - 8); s0 = null; } });
     cx.strokeStyle = ink; cx.globalAlpha = 0.35; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(34, Y(0)); cx.lineTo(w - 10, Y(0)); cx.stroke(); cx.globalAlpha = 1;
     cx.fillStyle = ink; cx.font = '11px Manrope,system-ui,sans-serif'; cx.fillText('+1', 6, Y(1) + 4); cx.fillText('0', 14, Y(0) + 4); cx.fillText('-1', 8, Y(-1) + 4);
     const line = (arr, key, col, dash) => { cx.strokeStyle = col; cx.lineWidth = 2; cx.setLineDash(dash ? [5, 4] : []); cx.beginPath(); arr.forEach((p, i) => { const fx = X(R[i].t), fy = Y(p[key]); i ? cx.lineTo(fx, fy) : cx.moveTo(fx, fy); }); cx.stroke(); cx.setLineDash([]); };
-    line(R, 'vyaw', '#f2a900'); line(R, 'vx', '#2fbf8f');
-    if (mode === 'closed') { line(closed, 'vyaw', '#f2a900', true); line(closed, 'vx', '#2fbf8f', true); }
+    cx.globalAlpha = 0.45; line(other, 'vyaw', '#f2a900', true); line(other, 'vx', '#2fbf8f', true); cx.globalAlpha = 1;
+    line(rows, 'vyaw', '#f2a900'); line(rows, 'vx', '#2fbf8f');
     const px = X(t); cx.strokeStyle = css.getPropertyValue('--ink').trim() || '#000'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(px, 2); cx.lineTo(px, h - 2); cx.stroke();
   }
   const chartSeek = (e) => { const r = ui.chart.getBoundingClientRect(); t = clamp(T0 + (e.clientX - r.left - 34) / (r.width - 44) * (T1 - T0), T0, T1); playing = false; ui.play.textContent = 'Play'; };
@@ -188,7 +178,7 @@ async function init() {
     if (!visible) return;
     const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
     if (playing) { t += dt * speed; if (t >= T1) { t = T1; playing = false; ui.play.textContent = 'Replay'; } }
-    const i = idxAt(t), r = R[i], path = mode === 'closed' ? closed : replay, p = path[i];
+    const i = idxAt(t), r = rowsOf()[i], path = pathOf(), p = path[i];
     // robot
     robot.position.copy(W(p.x, p.y)); robot.rotation.y = p.th;
     nearRing.visible = followRing.visible && fallOpen(r.s);
@@ -201,7 +191,7 @@ async function init() {
     person.rotation.set(-Math.PI / 2 * lie.a, yaw, 0);
     const alarm = fallOpen(r.s); pparts.forEach(([m, mat]) => { m.material = alarm ? red : mat; });
     if (alarm && !fallMark.visible) { fallMark.visible = true; fallMark.position.copy(centre); }
-    if (t < FALL_T) fallMark.visible = false;
+    if (t < (mode === 'sim' ? FALL_TS : FALL_T)) fallMark.visible = false;
     // camera views
     if (view === 'top') { const c = W(p.x, p.y); cam.position.set(c.x, 7.5, c.z + 0.01); cam.lookAt(c.x, 0, c.z); }
     else if (view === 'robot') {   // front camera: 0.071 m ahead of the lift, 0.066 m up, pitched 20 deg down
@@ -215,8 +205,8 @@ async function init() {
     ui.state.textContent = st; ui.state.dataset.s = st;
     ui.t.textContent = 't = ' + t.toFixed(2) + ' s';
     const lin = p.vx, ang = p.vyaw;
-    ui.cmd.textContent = (mode === 'closed' ? 'illustration: ' : 'sent to mock: ') + 'jog base linear ' + sgn(lin) + ' angular ' + sgn(ang);
-    ui.why.textContent = (mode === 'closed' ? p.why : r.s + ': ' + (Math.abs(ang) > 1e-3 && Math.abs(lin) < 1e-3 ? 'turning first' : Math.abs(lin) > 1e-3 ? 'walking to the person' : 'standing still')) + (r.d != null ? '  ·  person ' + r.d.toFixed(2) + ' m, ' + (r.b * 180 / Math.PI).toFixed(0) + '°' : '');
+    ui.cmd.textContent = 'sent to mock: jog base linear ' + sgn(lin) + ' angular ' + sgn(ang);
+    ui.why.textContent = r.s + ': ' + r.why + (r.d != null ? '  ·  person ' + r.d.toFixed(2) + ' m, ' + (r.b * 180 / Math.PI).toFixed(0) + '°' : '');
     ui.heading.textContent = 'heading ' + (p.th * 180 / Math.PI).toFixed(0) + '°';
     if (document.activeElement !== ui.seek) ui.seek.value = t;
     drawChart();
