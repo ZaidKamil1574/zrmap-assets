@@ -2874,5 +2874,295 @@ function initNoriNums(){
   const set=o=>{pn.hidden=!o;btn.setAttribute('aria-pressed',o);};
   btn.addEventListener('click',()=>set(pn.hidden));$('#nNumX').addEventListener('click',()=>set(false));
 }
-for(const f of[initNori,initNoriModeInfo,initNoriNums,initNoriJetson,initNoriArch,initPlan,initEquip,initSim,initBuild,initArch,initFollow,initG1,initGuiClips,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
+/* ---------- Dec 8: the fall program on a real Unitree G1 ---------- */
+function initG1Live(){
+  const host=$('#glCv');if(!host)return;
+  const v=makeView(host,{env:true,fov:32});const sc=v.addLayer('main').scene;sc.environment=v.envTex;
+  const dark=isDark();
+  sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,0.95));
+  const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(3,8,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6});sc.add(key);
+  const floorM=M(dark?0x3a2f25:0xc9a47a,{roughness:.8}),wallM=M(dark?0x222c33:0xf4f1ec,{roughness:.95}),blk=M(0x15191d,{roughness:.5,metalness:.4}),wood=M(dark?0x5a4636:0x8a6a4c,{roughness:.7}),matM=M(dark?0x2b4a5a:0x7fb0c8,{roughness:1});
+  box(8,0.1,6.4,floorM,sc,0,-0.05,0).receiveShadow=true;
+  box(8,2.6,0.1,wallM,sc,0,1.3,-3.2);box(0.1,2.6,6.4,wallM,sc,-4,1.3,0);
+  const FRONT=[0,0.3],CH=[1.25,0.57],MAT=[0,1.2],DESK=[-2.2,0.75],DOOR=[2.9,2.0];
+  box(2.0,0.05,0.95,matM,sc,MAT[0],0.025,MAT[1],0.02);
+  box(0.46,0.05,0.46,wood,sc,CH[0],0.45,0.95,0.01);box(0.46,0.5,0.05,wood,sc,CH[0],0.72,1.17,0.01);for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(0.04,0.44,0.04,wood,sc,CH[0]+0.2*x,0.22,0.95+0.2*z);
+  box(0.95,0.04,0.5,wood,sc,-2.2,0.74,0.2,0.01);for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(0.04,0.72,0.04,wood,sc,-2.2+0.42*x,0.36,0.2+0.2*z);
+  box(0.34,0.02,0.23,blk,sc,-2.2,0.77,0.24);{const scr=box(0.34,0.22,0.015,M(0x2a7fb0,{emissive:0x2a7fb0,emissiveIntensity:.6}),sc,-2.2,0.88,0.1);scr.rotation.x=-0.25;}
+  const lapTag=tag('My Mac · SSH','lbl sm');lapTag.position.set(-2.2,1.12,0.2);sc.add(lapTag);
+  /* gantry on wheels, with the strap */
+  const gan=grp(sc);box(0.08,2.1,0.08,blk,gan,-0.8,1.05,-0.6);box(0.08,0.08,1.5,blk,gan,-0.8,0.06,0);box(0.08,0.08,1.5,blk,gan,0.8,0.06,0);box(1.68,0.08,0.08,blk,gan,0,0.06,-0.72);
+  {const arm=mesh(new THREE.CylinderGeometry(0.04,0.04,1,10),blk,gan,0,0,0);orient(arm,new V3(-0.8,2.1,-0.6),new V3(0,2.05,0));}
+  sph(0.05,M(0xd0342c,{roughness:.4}),gan,0,2.0,0);
+  const strap=mesh(new THREE.CylinderGeometry(0.012,0.012,1,6),blk,sc,0,0,0);
+  const g1=makeG1(v.envTex);sc.add(g1.root);
+  const coneL=3.2,coneG=new THREE.ConeGeometry(coneL*Math.tan(0.48),coneL,4,1,true);coneG.translate(0,-coneL/2,0);coneG.rotateX(-PI/2);coneG.rotateZ(PI/4);
+  const cone=new THREE.Mesh(coneG,new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide}));cone.position.set(0,0.12,0.09);g1.head.add(cone);
+  const patch=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.95),new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}));patch.rotation.x=-PI/2;patch.position.set(0,0.012,0.55+1.475);g1.root.add(patch);
+  const camTag=tag('Head camera · 1.27 m up · 45° down','lbl sm g');camTag.position.set(0.55,0.42,0);g1.head.add(camTag);
+  const flTag=tag('Floor in view from 0.55 m','lbl sm');flTag.position.set(1.0,0.05,0.7);g1.root.add(flTag);
+  const sayTag=tag('','lbl c');sayTag.position.set(0,1.72,0);sayTag.visible=false;g1.root.add(sayTag);
+  const per=makePerson({shirt:0x2f5d8a,pants:0x3a3f45,hair:0x1d1a18});sc.add(per.root);
+  const perTag=tag('','lbl');perTag.visible=false;sc.add(perTag);
+  const fallRing=new THREE.Mesh(new THREE.RingGeometry(0.62,0.72,56),new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,side:THREE.DoubleSide,depthWrite:false}));fallRing.rotation.x=-PI/2;fallRing.position.y=0.06;fallRing.visible=false;sc.add(fallRing);
+  const stopRing=new THREE.Mesh(new THREE.RingGeometry(1.185,1.215,96),new THREE.MeshBasicMaterial({color:AMBER,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));stopRing.rotation.x=-PI/2;stopRing.position.set(MAT[0],0.058,MAT[1]);stopRing.visible=false;sc.add(stopRing);
+  const stopTag=tag('stop at 1.2 m','lbl sm');stopTag.position.set(0.95,0.1,MAT[1]-0.85);stopTag.visible=false;sc.add(stopTag);
+  const LIMP=G({cr:0.2,lean:0.28,nk:0.5,lsz:0.04,rsz:-0.04,lex:-0.05,rex:-0.05,swing:0});
+  const R={z:-1.6,hang:1,hangT:1,ph:0,gait:0,led:false,walk:false,arr:false};
+  const P={pos:new V3(DESK[0],0,DESK[1]),tgt:new V3(DESK[0],0,DESK[1]),post:'stand',sit:0,fall:0,th:PI,head:PI,ph:0,gait:0};
+  const modeEl=$('#glMode'),termEl=$('#glTerm'),stepsEl=$('#glSteps'),playB=$('#glPlay'),nowEl=$('#glNow');
+  const go=(x,z,post)=>{P.tgt.set(x,0,z);P.post=post;};
+  const snap=(x,z,post)=>{P.pos.set(x,0,z);go(x,z,post);P.sit=post==='sit'?1:0;P.fall=post==='lie'?1:0;};
+  const setMode=(t,st)=>{modeEl.textContent=t;modeEl.dataset.s=st||'';};
+  const term=t=>{termEl.textContent=t;};
+  const say=t=>{sayTag.element.textContent=t||'';sayTag.visible=!!t;};
+  const lab=(t,c)=>{perTag.element.textContent=t||'';perTag.element.className='lbl '+(c||'');perTag.visible=!!t;};
+  const show=(c,f)=>{cone.visible=camTag.visible=!!c;patch.visible=flTag.visible=!!f;};
+  const base=()=>{R.z=-1.6;R.hangT=1;R.led=false;R.walk=false;R.arr=false;say('');lab('');stopRing.visible=stopTag.visible=false;};
+  const STEPS=[
+   {b:'1. Connect',s:'SSH from my Mac to the G1\'s Jetson over Ethernet.',dur:7,ev:[
+     [0,()=>{base();snap(...DESK,'stand');show(0,0);setMode('G1 on the gantry, hanging limp');term('$ ping 192.168.123.164\n3 packets received, 0.0% packet loss');}],
+     [3.5,()=>term('$ ssh unitree@192.168.123.164\nWelcome to Ubuntu 20.04.6 LTS (aarch64)')]]},
+   {b:'2. Deploy',s:'Ubuntu 20.04, Python 3.8, no internet. I copied the code and libraries over and installed them offline.',dur:9,ev:[
+     [0,()=>{base();snap(...DESK,'stand');show(0,0);setMode('Deploying to the G1');term('Jetson: Ubuntu 20.04, Python 3.8, no internet\ncopy one bundle over SSH, install in my own folder');}],
+     [4.5,()=>term('installed: PyTorch, YOLO, RealSense, Unitree SDK\ncamera found: RealSense D435i in the head')]]},
+   {b:'3. Dry run',s:'Commands are printed, not sent. Camera: 1.27 m up, 45° down.',dur:11,ev:[
+     [0,()=>{base();snap(...DESK,'stand');show(1,1);setMode('Dry run: commands are printed, not sent');term('VIEW CHECK: head camera 1.27 m above the floor,\npitched 45 deg down; nearest floor in view: 0.55 m');}],
+     [3.5,()=>go(...FRONT,'stand')],
+     [7,()=>{lab('person in view','g');term('dry  Move(0.00, 0.00, 0.50)  FOLLOW: turning first');}]]},
+   {b:'4. Stand, sit, fall',s:'First try called a fall from legs alone. Fix: measure height above the floor in 3D.',dur:19,ev:[
+     [0,()=>{base();snap(...FRONT,'stand');show(1,1);setMode('Dry run');R.led=true;lab('FALL? the 2D rule saw only legs','fall');term('False fall at 13 s: up close, the tilted\ncamera sees legs only');}],
+     [4,()=>{R.led=false;lab('STAND · hips 0.9 m above the floor','g');term('Fix: fit the floor from depth, then measure\nhow high the body is above it');}],
+     [7,()=>{lab('');go(...CH,'sit');}],
+     [9.5,()=>lab('SIT · hips 0.5 m','g')],
+     [12,()=>{lab('');go(...MAT,'lie');}],
+     [15.5,()=>{R.led=true;lab('FALL · shoulders 0.41 m','fall');term('FALL: caught about 1.5 s after lying down\nno false alarm while walking or sitting');}]]},
+   {b:'5. Speech',s:'A greeting, a line when I sit, and a help loop with a red light when I fall.',dur:26,ev:[
+     [0,()=>{base();snap(...DOOR,'stand');show(1,0);setMode('Dry run: voice and light are on');term('waiting: nobody in view');go(...FRONT,'stand');}],
+     [4,()=>{say('Hi, this is Grace. It is nice to meet you.');term('GREET');}],
+     [7,()=>{say('');go(...CH,'sit');}],
+     [9,()=>{say('Glad you are rested in the chair.');term('SIT');}],
+     [12,()=>{say('');go(...MAT,'lie');}],
+     [15.5,()=>{R.led=true;lab('FALL','fall');say('Are you okay? Grace is here to help you.');term('FALL\n[led] LedControl(255, 0, 0)');}],
+     [18.5,()=>say('Help is on the way.')],
+     [21,()=>{lab('');go(...MAT,'stand');}],
+     [23,()=>{R.led=false;say('Glad you are okay.');term('RECOVERED\n[led] off');}]]},
+   {b:'6. Armed, no walk',s:'The walk command was sent, but the robot stood still: wrong mode.',dur:13,ev:[
+     [0,()=>{base();snap(...MAT,'lie');show(1,0);R.led=true;lab('FALL','fall');stopRing.visible=stopTag.visible=true;setMode('error 3102: debug mode, walking is off','bad');term('SEND Move(0.15, 0.00, 0.00)  FALL_GO: to 1.2 m\nthe robot does not move');}],
+     [4.5,()=>setMode('mode 0: zero torque, motors limp','bad')],
+     [8.5,()=>{R.hangT=0;setMode('mode 801: Running Mode, still no steps','bad');}]]},
+   {b:'7. Walk mode',s:'Switched to walk mode with the remote. It walked to me at 0.15 m/s.',dur:21,ev:[
+     [0,()=>{base();R.hang=0;R.hangT=0;snap(...MAT,'lie');show(1,0);R.led=true;lab('FALL','fall');stopRing.visible=stopTag.visible=true;setMode('Walk mode, set with the remote','ok');term('SEND Move(0.15, 0.00, 0.00)  FALL_GO: to 1.2 m');say('I am coming to you now.');R.walk=true;}],
+     [16,()=>{lab('');go(...MAT,'stand');}],
+     [18,()=>{R.led=false;R.walk=false;say('Glad you are okay.');term('RECOVERED\n[led] off');}]]}];
+  stepsEl.innerHTML=STEPS.map((S,i)=>`${i?'<i class="njarr" aria-hidden="true"></i>':''}<button type="button" data-s="${i}"><b>${S.b}</b><span>${S.s}</span></button>`).join('');
+  const btns=[...stepsEl.querySelectorAll('button')];
+  let cur=0,tau=0,ei=0,playing=false,started=false;
+  const enter=i=>{cur=i;tau=0;ei=0;btns.forEach((b,k)=>b.classList.toggle('on',k===i));nowEl.textContent=`Step ${i+1} of ${STEPS.length}`;if(matchMedia('(max-width:760px)').matches)btns[i].scrollIntoView({block:'nearest',inline:'center'});};
+  const setPlay=p=>{playing=p;playB.setAttribute('aria-pressed',p);playB.textContent=p?'Pause':'Play';};
+  stepsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setPlay(false);started=true;enter(+b.dataset.s);});
+  playB.addEventListener('click',()=>{started=true;if(!playing&&cur===STEPS.length-1&&tau>=STEPS[cur].dur)enter(0);setPlay(!playing);});
+  $('#glReset').addEventListener('click',()=>{started=true;setPlay(false);enter(0);});
+  v.onVisible=vis=>{if(vis&&!started&&!reduce){started=true;setPlay(true);}};
+  enter(0);
+  const tgt=new V3(-0.75,0.8,-0.1);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.5;v.controls.maxPolarAngle=1.45;v.controls.minAzimuthAngle=-0.5;v.controls.maxAzimuthAngle=1.25;
+  v.onResize=(w,h)=>{const a=w/h,k=a<1?Math.max(1,1.3/a):Math.max(1,1.55/a);tgt.x=a<1?0:-0.75;v.controls.target.copy(tgt);v.camera.position.copy(tgt).add(new V3(3.6,2.5,5.6).multiplyScalar(k));v.controls.update();};v.fit();
+  const _a=new V3(),_b=new V3();
+  const cable=mesh(new THREE.CylinderGeometry(0.012,0.012,1,6),blk,sc,0,0,0);const pk=sph(0.05,new THREE.MeshStandardMaterial({color:AMBER,emissive:AMBER,emissiveIntensity:2}),sc,0,0,0);
+  v.update=(dt,t)=>{
+    const S=STEPS[cur];tau+=dt;
+    _a.set(-1.78,0.02,0.2);_b.set(-0.1,0.02,R.z-0.15);orient(cable,_a,_b);pk.visible=cur===1;if(pk.visible)pk.position.lerpVectors(_a,_b,(t*0.7)%1).setY(0.08);
+    while(ei<S.ev.length&&tau>=S.ev[ei][0]){S.ev[ei][1]();ei++;}
+    if(playing&&tau>=S.dur){if(cur<STEPS.length-1)enter(cur+1);else setPlay(false);}
+    /* the person */
+    const dx=P.tgt.x-P.pos.x,dz=P.tgt.z-P.pos.z,d=Math.hypot(dx,dz);let moving=false;
+    const want=d>0.04?'stand':P.post;
+    P.sit=clamp(P.sit+(want==='sit'?dt/0.7:-dt/0.6),0,1);P.fall=clamp(P.fall+(want==='lie'?dt/1.0:-dt/1.2),0,1);
+    if(d>0.04){if(P.sit<0.05&&P.fall<0.05){const st=Math.min(d,0.95*dt);P.pos.x+=dx/d*st;P.pos.z+=dz/d*st;P.ph+=st*6;P.th=Math.atan2(dx,dz);moving=true;}}
+    else P.th=Math.atan2(-P.pos.x,R.z-P.pos.z);
+    P.gait+=((moving?1:0)-P.gait)*(1-Math.exp(-dt*8));P.head=lerpAngle(P.head,P.th,1-Math.exp(-dt*6));
+    let pose=mixPose(PSTAND,personWalk(reduce?0:P.ph),P.gait);
+    if(P.sit>0)pose=mixPose(pose,SIT,ease(P.sit));
+    if(P.fall>0){const a=clamp(P.fall/0.35,0,1),b=clamp((P.fall-0.35)/0.65,0,1);pose=b>0?mixPose(STUMBLE,SIDE,ease(b)):mixPose(pose,STUMBLE,ease(a));}
+    applyPerson(per,pose);per.root.position.copy(P.pos);per.root.rotation.y=P.head;
+    perTag.position.set(P.pos.x,P.fall>0.5?0.85:P.sit>0.5?1.5:1.95,P.pos.z);
+    fallRing.visible=R.led&&P.fall>0.7;if(fallRing.visible){fallRing.position.x=P.pos.x;fallRing.position.z=P.pos.z;fallRing.material.opacity=0.5+0.4*Math.sin(t*6);}
+    /* the robot */
+    R.hang+=(R.hangT-R.hang)*(1-Math.exp(-dt*2.5));
+    const stopZ=MAT[1]-1.2;let vz=0;
+    if(R.walk){if(R.z<stopZ)vz=0.15;else if(!R.arr){R.arr=true;term('StopMove()  1.2 m from the person');say('Stay calm. I am right here with you.');}}
+    R.z+=vz*dt;R.gait+=((vz>0?1:0)-R.gait)*(1-Math.exp(-dt*6));R.ph+=dt*3.0*(R.gait>0.02?1:0);
+    applyG1(g1,mixPose(GSTAND,LIMP,R.hang),reduce?0:R.ph,R.gait);
+    g1.root.position.set(0,0,R.z);gan.position.set(0,0,R.z);
+    g1.root.updateMatrixWorld(true);g1.neck.getWorldPosition(_b);_a.set(0,1.97,R.z);orient(strap,_a,_b);
+    cone.rotation.x=lerp(0.42,0.2,R.hang);
+    const col=R.led?0xff3b30:GREEN;g1.glow.color.setHex(col);g1.glow.emissive.setHex(col);
+  };
+}
+const GAS=[
+ {key:'cam',n:'Head camera',file:'fall_follow.py · G1Link',title:'Head RealSense D435i',text:'Colour and depth, lined up pixel for pixel, 30 times a second. The program reads the camera\'s own lens numbers, so the field of view is measured, not guessed.',chips:['640 x 480','30 fps','1.27 m up','45° down'],code:`def _start_camera(self):
+    import pyrealsense2 as rs
+    self.pipe = rs.pipeline()
+    cfg = rs.config()
+    cfg.enable_stream(rs.stream.color, 640, 480, rs.format.bgr8, 30)
+    cfg.enable_stream(rs.stream.depth, 640, 480, rs.format.z16, 30)
+    prof = self.pipe.start(cfg)
+    self.align = rs.align(rs.stream.color)
+    it = prof.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
+    self.fx, self.fy, self.ppx, self.ppy = it.fx, it.fy, it.ppx, it.ppy
+    self.hfov_deg = math.degrees(2 * math.atan(it.width / 2 / it.fx))`},
+ {key:'pose',n:'Find the person',file:'YOLO11n-pose + ByteTrack',title:'Find the person and their joints',text:'The same pretrained pose model I use on the Go2 and the UR5e. It gives 17 body points per person, and a tracker keeps the same person from frame to frame.',chips:['17 keypoints','14.9 fps on the Jetson','no retraining'],plain:`G1 head RealSense: colour+depth 640x480@30, fx 606.2 -> hfov 55.7 deg
+G1 settings: keep 1.50 m, near 1.20 m, vmax 0.20 m/s,
+  fall approach 0.15 m/s, max turn 0.50 rad/s, person-conf 0.50`},
+ {key:'floor',n:'Floor in 3D',file:'fall_follow.py · fit_floor',title:'Find the floor from depth',text:'A plane is fitted through the depth points. After that, any body point has a height above the floor. This replaced the 2D rule that called a fall from legs alone.',chips:['RANSAC plane','camera height + tilt','refit in the background'],code:`def fit_floor(pts, iters=150, tol=0.03, rng=None):
+    """RANSAC plane through Nx3 camera-frame points.
+    Returns (n, d) with n.p + d = 0 on the floor, n pointing up."""
+    best, best_n = None, 0
+    for _ in range(iters):
+        a, b, c = pts[rng.choice(len(pts), 3, replace=False)]
+        n = np.cross(b - a, c - a)
+        n = n / np.linalg.norm(n)
+        if abs(n[1]) < 0.4:      # floor normal must be mostly vertical
+            continue
+        d = -float(n @ a)
+        inl = np.abs(pts @ n + d) < tol
+        if int(inl.sum()) > best_n:
+            best, best_n = inl, int(inl.sum())`},
+ {key:'rules',n:'Stand · sit · fall',file:'fall_follow.py · Follower',title:'Decide: standing, sitting or fallen',text:'Standing: hips about 0.9 m up. Sitting: hips at chair height with the thighs level. Fallen: shoulders and hips under 0.5 m for about a second. A fall always wins over the other two.',chips:['lying below 0.50 m','fall caught in about 1.5 s','couch and bed do not count'],plain:`[  6.46] GREET
+[ 26.70] SIT
+FALL: {"track": 4, "distance_m": 1.41, "kind": "FALL", "source": "g1"}
+[ 47.99] RECOVERED: track 4 is up again`},
+ {key:'voice',n:'Voice + light',file:'voice worker',title:'Speak and turn the light red',text:'English clips made on my Mac and played through the G1 speaker, because its built-in voice is Chinese. One background worker handles the voice and the head light, so the control loop never waits.',chips:['PlayStream','LedControl','fall interrupts everything'],plain:`[voice] greet1: "Hi, this is Grace. It is nice to meet you."
+[voice] sit1:   "Glad you are rested in the chair."
+[voice] fall:   "Are you okay? Grace is here to help you."
+[led]   LedControl(255, 0, 0)
+[voice] loop1:  "Help is on the way."
+[voice] loop2:  "I am coming to you now."
+[voice] loop3:  "I am contacting your care circle."
+[voice] ok:     "Glad you are okay."
+[led]   LedControl(0, 0, 0)`},
+ {key:'follow',n:'Where to walk',file:'fall_follow.py · Follower',title:'Work out the walk command',text:'After a fall: walk toward the person at 0.15 m/s, turning to face them, and stop 1.2 m away. Distance comes from depth at the torso, not a guess.',chips:['0.15 m/s','stop at 1.2 m','10 commands a second'],plain:`[ 42.10] dry  Move(0.15, 0.00, -0.22)  FALL_GO: to 1.2 m
+[ 42.63] dry  Move(0.15, 0.00, -0.20)  FALL_GO: to 1.2 m
+[ 44.34] dry  Move(0.15, 0.00, -0.19)  FALL_GO: to 1.2 m`},
+ {key:'driver',n:'G1 driver',file:'fall_follow.py · G1Link',title:'The G1 driver: the only part that is new',text:'It turns move and stop into Unitree commands. Nothing is sent unless I add --armed. Each command lasts one second, so the robot stops by itself if the program or the cable dies. It never walks backwards.',chips:['dry run by default','1 s per command','speed capped'],code:`def move(self, vx, vyaw):
+    if not self.armed:
+        return
+    # never backwards: it cannot see behind
+    vx = 0.0 if self.turn_only else clamp(float(vx), 0.0, self.vx_max)
+    vyaw = clamp(float(vyaw), -self.vyaw_max, self.vyaw_max)
+    code = self.loco.SetVelocity(vx, 0.0, vyaw, 1.0)
+    if code:
+        print(f"SetVelocity(...) returned code {code}", flush=True)
+
+def stop(self):
+    if not self.armed:
+        return
+    self.loco.StopMove()`},
+ {key:'loco',n:'G1 walking controller',file:'Unitree G1 · walking service',title:'The robot\'s own walking controller',text:'Unitree\'s controller keeps the balance and takes the steps. It only obeys walk commands in walk mode. This is where the afternoon went: three wrong modes before the right one.',chips:['3102 debug','0 zero torque','801 running','walk mode'],plain:`error 3102   debug mode: walking controller is off
+             fix: power the robot off and on
+mode 0       zero torque: motors are limp
+             fix: stand it up with the remote
+mode 801     Running Mode: command sent, no steps
+             fix: switch to walk mode with the remote
+walk mode    the same command moves the robot`},
+ {key:'view',n:'Live view',file:'--stream 8080',title:'Watch what the robot sees',text:'The annotated camera view, with boxes, state and distance, streams to a browser on my Mac while the program runs.',chips:['about 10 fps','does not slow the robot'],plain:`python3 fall_follow.py --robot g1 --iface eth0 \\
+    --fall-only --seconds 1800 --stream 8080
+
+stream: http://<robot ip>:8080  (MJPEG, about 10 fps)`},
+ {key:'next',n:'Next: listen',file:'not built yet',title:'Next: a companion you can talk to',text:'Today Grace only speaks. Next I would let the person answer: the G1 microphones, Whisper for speech to text, a language model for the reply, then the same voice worker.',chips:['Whisper','language model','care plan as context','not built yet'],plain:`microphone array on the G1 head
+  -> Whisper: speech to text
+  -> language model: decides the reply,
+     with the care plan as context
+  -> voice worker: speaks through the G1
+
+"Are you able to move?"  ->  "No, my leg hurts."
+  -> tell the care circle what the person said`}];
+function initG1LiveArch(){
+  const host=$('#gaCv');if(!host)return;
+  const v=makeView(host,{env:true,fov:30});const sc=v.addLayer('main').scene;sc.environment=v.envTex;
+  const dark=isDark();
+  sc.add(new THREE.HemisphereLight(0xffffff,0x9aa5a0,1.0));
+  const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(3,9,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8});sc.add(key);
+  box(12.4,0.08,7.4,M(dark?0x1a2329:0xe4ebe8,{roughness:.9}),sc,0,-0.04,0.6,0.03);
+  const POS={cam:[-4.5,-1.4],pose:[-1.5,-1.4],floor:[1.5,-1.4],rules:[4.5,-1.4],voice:[4.5,1.4],follow:[1.5,1.4],driver:[-1.5,1.4],loco:[-4.5,1.4],view:[4.5,3.5],next:[1.5,3.5]};
+  const ORDER=GAS.map(s=>s.key);
+  const plM=M(dark?0x26323b:0xffffff,{roughness:.45}),metal=M(0x8a949c,{metalness:.7,roughness:.35}),dk=M(0x15191d,{roughness:.4}),actM=new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:1.2});
+  const st={};let sel='cam';
+  GAS.forEach((s,i)=>{const[x,z]=POS[s.key];const g=grp(sc,x,0,z);cyl(0.55,0.6,0.1,plM,g,0,0.05,0,40);
+    const hl=new THREE.Mesh(new THREE.TorusGeometry(0.6,0.022,8,60),actM);hl.rotation.x=PI/2;hl.position.y=0.1;hl.visible=false;g.add(hl);
+    const lb=tag(`<i>${i+1}</i><b>${s.n}</b>`,'lbl st');lb.element.tabIndex=0;lb.element.setAttribute('role','button');lb.element.setAttribute('aria-label','Show details for '+s.n);lb.position.set(0,s.key==='loco'?1.5:1.1,0);g.add(lb);
+    const go=()=>show(s.key);lb.element.addEventListener('click',go);lb.element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+    st[s.key]={g,lb,hl};});
+  /* props */
+  {const g=st.cam.g;cyl(0.02,0.02,0.4,metal,g,0,0.3,0,12);const c=grp(g,0,0.56,0);c.rotation.set(0.5,PI/2,0,'YXZ');box(0.36,0.1,0.1,dk,c,0,0,0,0.03);for(const x of[-0.11,0,0.11]){const l=cyl(0.026,0.026,0.02,M(0x163447,{emissive:0x2a7fb0,emissiveIntensity:.8}),c,x,0,0.055,16);l.rotation.x=PI/2;}}
+  {const g=st.pose.g;const c=document.createElement('canvas');c.width=256;c.height=192;const x=c.getContext('2d');x.fillStyle='#1d2730';x.fillRect(0,0,256,192);x.strokeStyle='#2fbf8f';x.lineWidth=5;x.lineCap='round';
+   const seg=(a,b)=>{x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();};seg([128,50],[128,105]);seg([100,62],[156,62]);seg([100,62],[92,100]);seg([156,62],[164,100]);seg([128,105],[112,160]);seg([128,105],[144,160]);x.fillStyle='#2fbf8f';x.beginPath();x.arc(128,34,12,0,7);x.fill();x.strokeStyle='#ff6a4d';x.lineWidth=3;x.strokeRect(78,14,100,160);
+   const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;cyl(0.02,0.02,0.3,metal,g,0,0.25,0,12);box(0.7,0.52,0.04,dk,g,0,0.66,0,0.02);const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.64,0.46),new THREE.MeshBasicMaterial({map:tx}));scr.position.set(0,0.66,0.022);g.add(scr);}
+  {const g=st.floor.g;const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.6,8,6),new THREE.MeshBasicMaterial({color:GREEN,wireframe:true,transparent:true,opacity:.8}));pl.rotation.x=-PI/2+0.25;pl.position.y=0.3;g.add(pl);for(let i=0;i<14;i++)sph(0.018,actM,g,(Math.sin(i*2.4))*0.34,0.3+Math.cos(i*2.4)*0.06+0.012,(Math.cos(i*1.7))*0.24);}
+  const LT=[];{const g=st.rules.g;[[GREEN,-0.26],[0x4f8fd0,0],[0xff3b30,0.26]].forEach(([c,x])=>{const m=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.15,transparent:true,opacity:.5});cyl(0.02,0.02,0.3,metal,g,x,0.25,0,10);sph(0.1,m,g,x,0.48,0);LT.push(m);});}
+  const spkRing=new THREE.MeshStandardMaterial({color:GREEN,emissive:GREEN,emissiveIntensity:1.4});
+  {const g=st.voice.g;const b=box(0.36,0.5,0.3,dk,g,0,0.36,0,0.05);const c1=cyl(0.1,0.1,0.02,metal,g,0,0.44,0.155,24);c1.rotation.x=PI/2;const c2=cyl(0.06,0.06,0.02,metal,g,0,0.24,0.155,24);c2.rotation.x=PI/2;const r=new THREE.Mesh(new THREE.TorusGeometry(0.21,0.02,8,40),spkRing);r.rotation.x=PI/2;r.position.y=0.64;g.add(r);}
+  const arrow=grp(st.follow.g,0,0.4,0);{const sh=cyl(0.035,0.035,0.5,M(AMBER,{emissive:AMBER,emissiveIntensity:.5}),arrow,-0.1,0,0,12);sh.rotation.z=PI/2;const hd=mesh(new THREE.ConeGeometry(0.11,0.24,16),M(AMBER,{emissive:AMBER,emissiveIntensity:.5}),arrow,-0.42,0,0);hd.rotation.z=PI/2;}
+  const drvLed=new THREE.MeshStandardMaterial({color:AMBER,emissive:AMBER,emissiveIntensity:.3});
+  {const g=st.driver.g;box(0.6,0.3,0.42,M(dark?0x34424c:0xdfe6ea,{roughness:.4}),g,0,0.27,0,0.05);box(0.1,0.03,0.02,drvLed,g,0.18,0.36,0.215);box(0.3,0.02,0.02,dk,g,-0.1,0.3,0.215);}
+  const mini=makeG1(v.envTex);mini.root.scale.setScalar(0.62);mini.root.position.y=0.1;mini.root.rotation.y=PI/2;st.loco.g.add(mini.root);
+  const badRing=new THREE.Mesh(new THREE.TorusGeometry(0.6,0.03,8,60),new THREE.MeshStandardMaterial({color:0xff3b30,emissive:0xff3b30,emissiveIntensity:1.5,transparent:true,opacity:0}));badRing.rotation.x=PI/2;badRing.position.y=0.11;st.loco.g.add(badRing);
+  {const g=st.view.g;box(0.5,0.03,0.34,dk,g,0,0.13,0.05,0.01);const s2=box(0.5,0.32,0.02,M(0x2a7fb0,{emissive:0x2a7fb0,emissiveIntensity:.5}),g,0,0.3,-0.13,0.01);s2.rotation.x=-0.2;}
+  /* links */
+  const P3=k=>new V3(POS[k][0],0,POS[k][1]);
+  const link=(a,b,h=0.3)=>{const A=P3(a),Bv=P3(b),d=Bv.clone().sub(A).normalize();const p0=A.clone().addScaledVector(d,0.66).setY(0.2),p2=Bv.clone().addScaledVector(d,-0.66).setY(0.2);const p1=p0.clone().add(p2).multiplyScalar(0.5).setY(0.2+h);const c=new THREE.QuadraticBezierCurve3(p0,p1,p2);c.L=c.getLength();return c;};
+  const tubeOf=(c,col,op,r=0.018)=>sc.add(new THREE.Mesh(new THREE.TubeGeometry(c,40,r,8,false),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false})));
+  const C={cp:link('cam','pose'),pf:link('pose','floor'),fr:link('floor','rules'),rv:link('rules','voice'),rf:link('rules','follow',0.5),fd:link('follow','driver'),dl:link('driver','loco'),vw:link('rules','view',0.2)};
+  tubeOf(C.cp,GREEN,.5);tubeOf(C.pf,GREEN,.5);tubeOf(C.fr,GREEN,.5);tubeOf(C.rv,0xff6a4d,.5);tubeOf(C.rf,AMBER,.55);tubeOf(C.fd,AMBER,.55);tubeOf(C.dl,AMBER,.55);tubeOf(C.vw,0x9aa5a0,.35,0.01);C.nv=link('next','voice',0.25);tubeOf(C.nv,0x4f8fd0,.45,0.012);
+  {const g=st.next.g;cyl(0.02,0.02,0.34,metal,g,0,0.27,0,12);const m=mesh(new THREE.CapsuleGeometry(0.07,0.12,6,16),M(0x4f8fd0,{roughness:.35}),g,0,0.54,0);for(const r of[0.16,0.24]){const w=new THREE.Mesh(new THREE.TorusGeometry(r,0.012,6,30,PI),new THREE.MeshBasicMaterial({color:0x4f8fd0,transparent:true,opacity:.7}));w.position.set(0,0.54,0);w.rotation.z=PI;g.add(w);}}
+  const pg=new THREE.SphereGeometry(1,12,8),PM={};
+  for(const[k,c]of Object.entries({g:GREEN,a:AMBER,r:0xff3b30,c:0xff6a4d,x:0x9aa5a0,b:0x4f8fd0}))PM[k]=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:k==='x'?0.3:2});
+  const live=[],pool=[];
+  const send=(path,col,spd,size,onEnd)=>{let m=pool.pop();if(!m){m=new THREE.Mesh(pg,PM[col]);sc.add(m);}m.material=PM[col];m.visible=true;m.scale.setScalar(size);m.position.copy(path[0].getPointAt(0));live.push({m,path,i:0,u:0,spd,onEnd});};
+  /* dry run or armed, and the robot mode */
+  const armB=$('#gaArm'),stEl=$('#gaSt'),mBtns=[...document.querySelectorAll('#gaStage [data-m]')];
+  let armed=false,mode='walk',bad=0,walkG=0,ph=0;
+  const MSG={debug:'error 3102: debug mode. The walking controller is off, so the command is ignored.',zero:'mode 0: zero torque. The motors are limp, so the robot cannot step.',run:'mode 801: Running Mode. The command was sent, but the robot took no steps.',walk:'Walk mode: the G1 steps toward the person at 0.15 m/s.'};
+  const upd=()=>{armB.textContent=armed?'Armed':'Dry run';armB.setAttribute('aria-pressed',armed);mBtns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+    stEl.textContent=armed?MSG[mode]:'Dry run: commands are printed, not sent. Nothing reaches the robot.';stEl.dataset.s=!armed?'dry':mode==='walk'?'':'bad';};
+  armB.addEventListener('click',()=>{armed=!armed;upd();});
+  mBtns.forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;if(!armed)armed=true;upd();show('loco');}));
+  upd();
+  /* panel */
+  const cF=$('#gaFile'),cT=$('#gaTitle'),cX=$('#gaText'),cC=$('#gaChips'),cCode=$('#gaCode');
+  function show(k){sel=k;const s=GAS.find(z=>z.key===k);cF.textContent=s.file;cT.textContent=s.title;cX.textContent=s.text;cC.innerHTML=s.chips.map(c=>`<span>${c}</span>`).join('');
+    if(s.code)cCode.innerHTML=hlPy(s.code);else cCode.textContent=s.plain||'';cCode.parentElement.scrollTop=0;
+    for(const z of ORDER){st[z].lb.element.classList.toggle('on',z===k);st[z].hl.visible=z===k;}}
+  $('#gaPrev').addEventListener('click',()=>show(ORDER[(ORDER.indexOf(sel)-1+ORDER.length)%ORDER.length]));
+  $('#gaNext').addEventListener('click',()=>show(ORDER[(ORDER.indexOf(sel)+1)%ORDER.length]));
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),cvs=v.renderer.domElement;let dn=null;
+  cvs.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];});
+  cvs.addEventListener('pointerup',e=>{if(!dn)return;const mv=Math.hypot(e.clientX-dn[0],e.clientY-dn[1]);dn=null;if(mv>6)return;
+    const r=cvs.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,v.camera);
+    let best=null,bd=1e9;for(const k of ORDER){const h=ray.intersectObject(st[k].g,true)[0];if(h&&h.distance<bd){bd=h.distance;best=k;}}if(best)show(best);});
+  show('cam');
+  const tgt=new V3(0,0.2,0.75);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.35;v.controls.maxPolarAngle=1.2;v.controls.minAzimuthAngle=-0.9;v.controls.maxAzimuthAngle=0.9;
+  v.onResize=(wd,ht)=>{const a=wd/ht,d=Math.max(11.5,5.9/(0.268*a));v.camera.position.copy(tgt).add(new V3(0,0.74,0.68).normalize().multiplyScalar(d));v.controls.update();};v.fit();
+  let tG=0,tA=0,tV=0,tW=0;
+  v.update=(dt,t)=>{
+    const fall=(t%14)>5;
+    if((tG+=dt)>0.3){tG=0;send([C.cp,C.pf,C.fr],'g',2.2,0.045);}
+    if((tW+=dt)>1.1){tW=0;send([C.vw],'x',1.4,0.035);send([C.nv],'b',1.2,0.035);}
+    if(fall){if((tV+=dt)>1.3){tV=0;send([C.rv],'c',1.6,0.05);}
+      if((tA+=dt)>0.16){tA=0;send([C.rf,C.fd],'a',2.6,0.035,()=>{if(!armed)return;send([C.dl],'a',2.6,0.035,()=>{if(mode!=='walk')bad=1;});});}}
+    for(let i=live.length-1;i>=0;i--){const p=live[i];p.u+=dt*p.spd/p.path[p.i].L;
+      while(p.u>=1&&p.i<p.path.length){p.u-=1;p.i++;if(p.i<p.path.length)p.u*=p.path[p.i-1].L/p.path[p.i].L;}
+      if(p.i>=p.path.length){p.m.visible=false;pool.push(p.m);live.splice(i,1);p.onEnd&&p.onEnd();continue;}
+      p.m.position.copy(p.path[p.i].getPointAt(Math.min(1,p.u)));}
+    LT[0].emissiveIntensity=fall?0.1:1.2;LT[0].opacity=fall?0.4:0.95;LT[1].emissiveIntensity=0.1;LT[2].emissiveIntensity=fall?1.5:0.1;LT[2].opacity=fall?0.95:0.4;
+    const red=fall?0xff3b30:GREEN;spkRing.color.setHex(red);spkRing.emissive.setHex(red);
+    arrow.visible=fall;drvLed.emissiveIntensity=fall&&armed?(Math.sin(t*60)>0?2.2:0.4):0.2;
+    bad=Math.max(0,bad-dt*2.5);badRing.material.opacity=bad;
+    const walking=fall&&armed&&mode==='walk';walkG+=((walking?1:0)-walkG)*(1-Math.exp(-dt*5));ph+=dt*3.4*(walkG>0.02?1:0);
+    const limp=mode==='zero'||mode==='debug';
+    applyG1(mini,limp?G({cr:0.2,lean:0.28,nk:0.5,swing:0}):GSTAND,reduce?0:ph,walkG);
+    mini.glow.color.setHex(red);mini.glow.emissive.setHex(red);
+  };
+}
+for(const f of[initG1Live,initG1LiveArch,initNori,initNoriModeInfo,initNoriNums,initNoriJetson,initNoriArch,initPlan,initEquip,initSim,initBuild,initArch,initFollow,initG1,initGuiClips,initSync,initCamera,initStudio,initWifi,initArchViewer,initTeleop,initMap]){try{f();}catch(e){console.error(f.name,e);}}
 requestAnimationFrame(loop);
