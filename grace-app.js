@@ -2695,7 +2695,7 @@ function initQA(){
      rL.position.set(st.x,0.05,-0.3+r+0.12);rL.element.textContent=st.fall>0.5?'1.0 m after a fall':'1.5 m while following';
      const on=st.fall>0.9;scr.material.color.set(on?0xff6a4d:0x2a3238);aL.visible=on;}});}
   /* Q3: first week, day by day */
-  {const sc=mk('q2');const D=[[-2.4,0.6,'Day 1: safe start'],[-1.2,-0.2,'Day 2: camera and latency'],[0,-0.6,'Day 3: dry run'],[1.2,-0.2,'Day 4: armed, slow'],[2.4,0.6,'Day 5: report']];
+  {const sc=mk('q2');const D=[[-2.0,0.7,'Day 1: safe start'],[-1.0,-0.2,'Day 2: camera, latency'],[0,-0.7,'Day 3: dry run'],[1.0,-0.2,'Day 4: armed, slow'],[2.0,0.7,'Day 5: report']];
    const plM=M(dark?0x26323b:0xffffff,{roughness:.45}),hl=[];
    D.forEach(([x,z,t],i)=>{const g=grp(sc,x,0,z);cyl(0.48,0.52,0.1,plM,g,0,0.05,0,40);const h=new THREE.Mesh(new THREE.TorusGeometry(0.52,0.025,8,60),glow(GREEN));h.rotation.x=PI/2;h.position.y=0.1;h.visible=false;g.add(h);hl.push(h);lab(sc,t,x,1.25,z);
      if(i===0){box(0.3,0.18,0.3,M(0xf2c230),g,0,0.19,0,0.03);cyl(0.11,0.11,0.07,M(0xff3b30,{roughness:.4}),g,0,0.32,0,24);}
@@ -2707,7 +2707,7 @@ function initQA(){
      tok.position.set(lerp(a[0],b[0],e),1.0+0.35*Math.sin(e*PI),lerp(a[1],b[1],e));hl.forEach((h,k)=>h.visible=k===(e>0.5?j:i));}});}
   /* Q4: training loop */
   {const sc=mk('q3');const N=[['Record','real clips'],['Label','fall, sit, lie'],['Simulate','rare falls, many rooms'],['Train','fine-tune'],['Test','unseen clips'],['Deploy','caregiver feedback']];
-   const R=2.1,plM=M(dark?0x26323b:0xffffff,{roughness:.45});const pts=[];
+   const R=1.75,plM=M(dark?0x26323b:0xffffff,{roughness:.45});const pts=[];
    N.forEach(([n,s],i)=>{const a=-PI/2+i*PI/3,x=R*Math.cos(a),z=R*Math.sin(a)+0.2;pts.push(new V3(x,0.2,z));const g=grp(sc,x,0,z);cyl(0.45,0.48,0.1,plM,g,0,0.05,0,40);lab(sc,`<b>${i+1}. ${n}</b> ${s}`,x,1.15,z);
      if(i===0){cyl(0.02,0.02,0.4,metal,g,0,0.25,0,10);const c=grp(g,0,0.52,0);box(0.28,0.18,0.2,M(0x15191d),c,0,0,0,0.03);const ln=cyl(0.06,0.07,0.08,M(0x2a3238),c,0,0,0.13,20);ln.rotation.x=PI/2;sph(0.025,glow(0xff3b30),c,0.1,0.06,0.1);}
      if(i===1){[GREEN,0xffb347,0x4f8fd0].forEach((c,k)=>{const t=box(0.3,0.16,0.02,M(c,{roughness:.5}),g,-0.12+k*0.12,0.3+k*0.12,0.0,0.02);t.rotation.z=-0.2+k*0.2;});}
@@ -2716,17 +2716,17 @@ function initQA(){
      if(i===4){for(let k=0;k<9;k++){const ok=k!==4;box(0.12,0.03,0.12,glow(ok?GREEN:0xff6a4d),g,-0.15+(k%3)*0.15,0.14,-0.15+Math.floor(k/3)*0.15);}}
      if(i===5){const b=qaBot(g,0.55);b.position.y=0.1;}});
    const loop=new THREE.CatmullRomCurve3(pts,true);sc.add(new THREE.Mesh(new THREE.TubeGeometry(loop,120,0.02,8,true),new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:.45})));
-   const vr=grp(sc,-3.1,0,-1.0);cyl(0.42,0.45,0.1,plM,vr,0,0.05,0,40);box(0.4,0.2,0.22,M(0x22282e,{roughness:.4}),vr,0,0.55,0,0.06);for(const sd of[-1,1])cyl(0.06,0.06,0.02,M(0x4f8fd0),vr,0.1*sd,0.55,0.115,20).rotation.x=PI/2;cyl(0.02,0.02,0.38,metal,vr,0,0.25,0,10);
-   lab(sc,'<b>VR teleoperation</b> arm demos',-3.1,1.0,-1.0,'lbl qal g');
-   const t3=pts[3];const vc=new THREE.QuadraticBezierCurve3(new V3(-2.7,0.5,-0.8),new V3(-2.6,1.0,0.6),t3.clone().setY(0.4));sc.add(new THREE.Mesh(new THREE.TubeGeometry(vc,40,0.015,8,false),new THREE.MeshBasicMaterial({color:0x4f8fd0,transparent:true,opacity:.6})));
+   const vr=grp(sc,-2.7,0,-1.6);cyl(0.42,0.45,0.1,plM,vr,0,0.05,0,40);box(0.4,0.2,0.22,M(0x22282e,{roughness:.4}),vr,0,0.55,0,0.06);for(const sd of[-1,1])cyl(0.06,0.06,0.02,M(0x4f8fd0),vr,0.1*sd,0.55,0.115,20).rotation.x=PI/2;cyl(0.02,0.02,0.38,metal,vr,0,0.25,0,10);
+   lab(sc,'<b>VR teleop</b> arm demos',-2.7,1.0,-1.6,'lbl qal g');
+   const t3=pts[3];const vc=new THREE.QuadraticBezierCurve3(new V3(-2.4,0.5,-1.3),new V3(-2.3,1.0,0.4),t3.clone().setY(0.4));sc.add(new THREE.Mesh(new THREE.TubeGeometry(vc,40,0.015,8,false),new THREE.MeshBasicMaterial({color:0x4f8fd0,transparent:true,opacity:.6})));
    const dots=[];for(let i=0;i<8;i++)dots.push(sph(0.05,glow(i%4===3?0x4f8fd0:GREEN),sc,0,0,0));
-   S.push({sc,t:[-0.4,0.3,0.1],p:[-0.4,6.4,8.2],up:(dt,t)=>{dots.forEach((d,i)=>{if(i%4===3){d.position.copy(vc.getPointAt(((t*0.3)+i*0.1)%1));}else d.position.copy(loop.getPointAt(((t*0.06)+i/8)%1));});}});}
+   S.push({sc,t:[-0.4,0.3,0.0],p:[-0.4,6.4,8.2],up:(dt,t)=>{dots.forEach((d,i)=>{if(i%4===3){d.position.copy(vc.getPointAt(((t*0.3)+i*0.1)%1));}else d.position.copy(loop.getPointAt(((t*0.06)+i/8)%1));});}});}
   /* Q5: bed vs floor, before and after the fix */
   {const sc=mk('q4');const bed=grp(sc,-1.0,0,-0.2);box(2.1,0.32,1.0,M(dark?0x5a4636:0xb49c7c,{roughness:.7}),bed,0,0.16,0,0.04);box(2.0,0.18,0.94,M(dark?0x3c4a56:0xe8edf0,{roughness:.9}),bed,0,0.41,0,0.06);box(0.5,0.1,0.6,M(0xffffff,{roughness:.9}),bed,-0.75,0.55,0,0.05);box(0.08,0.8,1.0,M(dark?0x5a4636:0xb49c7c),bed,-1.04,0.4,0,0.03);
    const p1=makePerson({shirt:0x6f7a45,pants:0x9a9068,hair:0xdadada});sc.add(p1.root);applyPerson(p1,Object.assign({},PRONE,{oy:0.52}));p1.root.position.set(-1.9,0,-0.2);p1.root.rotation.y=PI/2;
    const p2=makePerson({shirt:0x3c6db3,pants:0x2b3038,hair:0x2b2522});sc.add(p2.root);applyPerson(p2,PRONE);p2.root.position.set(0.55,0,0.7);p2.root.rotation.y=PI/2;
    const cam=grp(sc,2.3,0,-1.2);cyl(0.02,0.02,1.6,metal,cam,0,0.8,0,10);const ch=grp(cam,0,1.65,0);ch.rotation.y=-2.2;ch.rotation.x=0.45;box(0.3,0.08,0.06,M(0x15191d),ch,0,0,0,0.02);
-   const fr=new THREE.Mesh(new THREE.ConeGeometry(1.7,3.6,4,1,true),new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:dark?.07:.06,depthWrite:false,side:THREE.DoubleSide}));fr.rotation.x=-PI/2;fr.position.z=1.8;fr.rotation.z=PI/4;ch.add(fr);
+   const fr=new THREE.Mesh(new THREE.ConeGeometry(1.7,3.6,4,1,true),new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:dark?.07:.06,depthWrite:false,side:THREE.DoubleSide}));fr.visible=false;
    lab(sc,'Depth camera',2.3,1.95,-1.2);
    const bar=(x,z,h)=>{const m=new THREE.MeshBasicMaterial({color:0x9aa5a0});const b=cyl(0.015,0.015,h,m,sc,x,h/2,z,8);return m;};
    const b1=bar(-0.55,0.38,0.62),b2=bar(1.5,0.85,0.14);
