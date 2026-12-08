@@ -412,17 +412,74 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .wfcalc .mut{margin:6px 0 0;font-size:12px;color:var(--mute)}
 @media(max-width:900px){.wfcalc{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:86%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.wfcalc .cc{scroll-snap-align:start}}
 @media(max-width:760px){.clips{grid-auto-columns:80%}.cnav{display:none}.fwcam{width:50%}.fwstage{height:500px}.eqstage{height:280px}}
+
+#nori [hidden]{display:none!important}
+.nrstage{height:clamp(460px,64vh,620px)}
+.nrhud{left:12px;top:12px;background:var(--lbl);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.35;min-width:210px;pointer-events:none}
+.nrpill{display:inline-block;font-weight:800;font-size:12px;letter-spacing:.04em;padding:3px 9px;border-radius:6px;background:var(--ink);color:var(--bg);margin-bottom:6px}
+.nrpill.al{background:var(--yellow);color:#101418}
+.nrhud dl{display:grid;grid-template-columns:auto auto;gap:2px 14px;margin:0}
+.nrhud dt{color:var(--mute)}
+.nrhud dd{margin:0;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nral{margin:8px 0 0;background:var(--yellow);color:#101418;border-radius:6px;padding:5px 8px;font-weight:800;font-size:13px}
+.nrcmd{left:12px;right:12px;bottom:12px;background:rgba(13,18,22,.88);color:#eef2f4;border-radius:12px;padding:8px 12px;font:600 13px/1.45 'JetBrains Mono',ui-monospace,monospace;overflow-wrap:anywhere;pointer-events:none}
+.nrcmd b{color:var(--yellow);font-weight:600}
+.nrbub{margin:0;transform:translate(-50%,calc(-100% - 10px));background:#fff;color:#101418;border:2px solid #101418;border-radius:12px;padding:6px 10px;font-weight:800;font-size:14px;max-width:230px;pointer-events:none}
+.nrload{inset:0;margin:0;display:grid;place-items:center;text-align:center;padding:16px;font-weight:800;color:var(--mute);background:var(--stage)}
+.nrctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.nrctl button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:800 15px Manrope,system-ui,sans-serif;cursor:pointer}
+.nrctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.nrctl input{flex:1;min-width:160px;accent-color:var(--green);height:44px}
+.nrctl span{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nrsteps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.nrsteps button{text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:14px/1.4 Manrope,system-ui,sans-serif;cursor:pointer}
+.nrsteps b{display:block;font-size:15px;margin-bottom:2px}
+.nrsteps button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nrsteps button.on.al{background:var(--yellow);color:#101418;border-color:var(--yellow)}
+.nrh{font-size:20px;letter-spacing:-.01em;margin:28px 0 0}
+@media(max-width:760px){.nrsteps{grid-template-columns:minmax(0,1fr)}.nrsteps button{padding:9px 12px}.nrhud dl{display:none}.nrhud{min-width:0}.nrstage{height:480px}}
 </style>
 </head><body>
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
+  <div><a href="#nori">Nori A3</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
+
+<section class="band pad" id="nori" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
+  <p class="kick">Partner check · Dec 7, 2026</p>
+  <h1 class="sec">Fall response on a Nori A3</h1>
+  <p class="sub">Nori's own A3 model running the same follow and fall logic as my Go2 and UR5e work: keep 1.5 m, confirm the fall, drive to their side, lower the lift and check in. Drag to turn the view.</p>
+  <div class="stage nrstage" id="nrStage"><div class="cv" id="nrCv"></div>
+    <div class="ov nrhud"><span class="nrpill" id="nrSt">WATCH</span>
+      <dl><dt>Distance to person</dt><dd id="nrD">0.00 m</dd><dt>Robot speed</dt><dd id="nrV">0.00 m/s</dd><dt>Lift height</dt><dd id="nrL">0.30 m</dd></dl>
+      <p class="nral" id="nrAl" hidden>Caregiver alert sent, snapshot attached</p></div>
+    <p class="ov nrbub" id="nrBb" hidden>Are you okay? I have alerted your caregiver.</p>
+    <div class="ov nrcmd" id="nrCmd">move(vx=0.00, vyaw=0.00)</div>
+    <p class="ov nrload" id="nrLoad">Loading the Nori A3 model…</p>
+  </div>
+  <div class="nrctl"><button type="button" id="nrPlay" aria-pressed="true">Pause</button><button type="button" id="nrRe">Restart</button><input id="nrScrub" type="range" min="0" max="1" value="0" step="1" aria-label="Simulation time"><span id="nrTm">0.0 s</span><button type="button" id="nrSpd" aria-pressed="false">2× speed</button></div>
+  <div class="nrsteps" id="nrSteps">
+    <button type="button" data-s="0"><b>Watch</b>Turns to face the person.</button>
+    <button type="button" data-s="1"><b>Follow</b>Keeps 1.5 m away and keeps them centred.</button>
+    <button type="button" data-s="2"><b>Fall</b>Lying in 60% of the last second confirms it. The alert goes out.</button>
+    <button type="button" data-s="3"><b>Go to them</b>Drives to their side and lowers the lift.</button>
+    <button type="button" data-s="4"><b>Check in</b>Asks if they are okay and stays with them.</button>
+  </div>
+  <h3 class="nrh">Driver tested against Nori's mock robot</h3>
+  <div class="g1diff">
+    <div><b>Driver</b><span><code>nori_link.py</code> on nori-sdk 1.1.0, plugged into the same fall-follow program as the Go2</span></div>
+    <div><b>Tests</b><span>29 pass, twice in a row, with every command checked against Nori's protocol schema</span></div>
+    <div><b>Watchdog</b><span>Commands every 50&nbsp;ms. Largest gap 51&nbsp;ms, against Nori's 150&nbsp;ms limit</span></div>
+    <div><b>Same result</b><span>On the same video, the Go2 and Nori paths both detect the fall and the recovery at 17.0&nbsp;s</span></div>
+  </div>
+<!--NORI_VIDEO-->
+  <p class="note">Still needs a real A3: its top speed (the driver assumes 1.0&nbsp;m/s and 1.0&nbsp;rad/s), the camera, following in a real room, and e-stop over the network. The simulation plays the controller's commands on the model with placeholder speeds and no physics. Robot model: <a href="https://github.com/Nori-Robotics/nori_description">Nori Robotics, nori_description</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, meshes simplified. Non-commercial demo.</p>
+</div></section>
 
 <section class="band pad" id="falls" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
   <p class="kick">Built on a real UR5e · Dec 5, 2026</p>
-  <h1 class="sec">Vision Model to Camera</h1>
+  <h2 class="sec">Vision Model to Camera</h2>
   <div class="eqwrap"><div class="eqscroll"><div class="eqstage" id="eqStage"><div class="cv" id="eqCv"></div></div></div><p class="eqhint" id="eqHint">Tap a part</p><div class="eqalert" role="group" aria-label="Where alerts go"><span>Alerts</span><button type="button" data-a="local" aria-pressed="true">Local GUI</button><button type="button" data-a="netlify" aria-pressed="false">Netlify</button></div></div>
   <div class="lgd" aria-label="Label colors"><span style="--c:#3ddc84">Standing</span><span style="--c:#39b7ff">Sitting</span><span style="--c:#ffd23f">Bending</span><span style="--c:#d65bff">Sleeping</span><span style="--c:#ff3b30">Fall</span></div>
   <div class="gifs">
@@ -648,7 +705,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@aa30249f02a37dd44791a2d4b75ee45ef8bb93c3/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@04078a9a0106e4c935e5cad29b1b497b851fc08c/grace-app.js"></script>
 
 
 </body></html>
