@@ -569,7 +569,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 <section class="band pad" id="nori" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
   <p class="kick">Partner check · Dec 7, 2026</p>
   <h1 class="sec">Fall response on a Nori A3</h1>
-  <p class="sub">Nori's own A3 model running the same follow and fall logic as my Go2 and UR5e work: keep 1.5 m, confirm the fall, drive to their side, lower the lift and check in. Drag to turn the view, and tap a criterion on the wall to see what I found.</p>
+  <p class="sub">Nori's own A3 model running the same follow and fall logic as my UR5e work: keep 1.5 m, confirm the fall, drive to their side, lower the lift and check in. Drag to turn the view, and tap a criterion on the wall to see what I found.</p>
   <div class="stage nrstage" id="nrStage"><div class="cv" id="nrCv"></div>
     <div class="ov nrhud"><span class="nrpill" id="nrSt">WATCH</span>
       <dl><dt>Distance to person</dt><dd id="nrD">0.00 m</dd><dt>Robot speed</dt><dd id="nrV">0.00 m/s</dd><dt>Lift height</dt><dd id="nrL">0.30 m</dd></dl>
@@ -616,10 +616,10 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
   <p class="note">A proposed install, not from Nori's documentation. Nori has not published an add-on bay, a power tap or a spare Ethernet port, so all three are questions for Nori. The robot is Nori's published model (CC BY-NC-SA 4.0). The Jetson is drawn at its real size, about 100 × 79&nbsp;mm.</p>
   <h3 class="nrh">Driver tested against Nori's mock robot</h3>
   <div class="g1diff">
-    <div><b>Driver</b><span><code>nori_link.py</code> on nori-sdk 1.1.0, plugged into the same fall-follow program as the Go2</span></div>
+    <div><b>Driver</b><span><code>nori_link.py</code> on nori-sdk 1.1.0, plugged into my fall-follow program</span></div>
     <div><b>Tests</b><span>33 pass, twice in a row, with every command checked against Nori's protocol schema</span></div>
     <div><b>Watchdog</b><span>Commands every 50&nbsp;ms. Largest gap 59&nbsp;ms, against Nori's 150&nbsp;ms limit</span></div>
-    <div><b>Same result</b><span>On the same video, the Go2 and Nori paths both detect the fall and the recovery at 17.0&nbsp;s</span></div>
+    <div><b>Same result</b><span>On the fall video, the Nori path detects the fall and the recovery at 17.0&nbsp;s, the same as without the driver</span></div>
   </div>
 <!--NORI_VIDEO-->
   <p class="note">Still needs a real A3: its top speed (the driver assumes 1.0&nbsp;m/s and 1.0&nbsp;rad/s), the camera, following in a real room, and e-stop over the network. The simulation plays the controller's commands on the model with placeholder speeds and no physics. Robot model: <a href="https://github.com/Nori-Robotics/nori_description">Nori Robotics, nori_description</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, meshes simplified. Non-commercial demo.</p>
