@@ -2704,8 +2704,8 @@ function initNoriArch(){
 
 /* ---------- Nori in the Grace platform: how it fits, use cases, roadmap (3D) ---------- */
 const PLAN={
- plat:{n:'How it fits',t:'The Grace Platform works with any robot',a:'Grace\'s care software runs once: vision, fall rules, voice and alerts. Any robot plugs in through a small driver, so adding Nori means writing its driver, not rebuilding the care features.',
-  l:['Nori A3: a driver on Nori\'s SDK, tested on their mock robot (33 tests).','Unitree Go2 and UR5e arm: each has its own driver to the same platform.','Any new robot: write its driver, and it passes the same safety tests.'],g:'Every driver: dry run by default, E-STOP always works.'},
+ plat:{n:'How it fits',t:'Grace Core works with any robot',a:'Grace Core is the care software, and it runs once: vision, fall rules, voice and alerts. Any robot plugs in through a small driver, so adding Nori means writing its driver, not rebuilding the care features.',
+  l:['Nori A3: a driver on Nori\'s SDK, tested on their mock robot (33 tests).','Unitree Go2 and UR5e arm: each has its own driver to the same Grace Core.','Any new robot: write its driver, and it passes the same safety tests.'],g:'Every driver: dry run by default, E-STOP always works.'},
  fall:{n:'Use case 1',t:'Fall response',a:'The camera sees a fall, the caregiver is alerted first, and the A3 goes to the person and checks in.',
   l:['Follows at 1.5 m while the person walks.','Confirms the fall over about a second, then alerts the caregiver with a skeleton image, no face.','Drives to about 1 m, lowers its lift to eye level, and asks if they are okay.'],g:'The alert never depends on the robot.'},
  talk:{n:'Use case 2',t:'Companion and two-way voice',a:'The A3 has a microphone array and a speaker, so it can talk with the person: reminders, check-ins and simple conversation.',
@@ -2742,7 +2742,7 @@ function initPlan(){
   /* ---- how it fits: Grace core in the middle, robots on drivers around it ---- */
   {const sc=mk('plat');const core=grp(sc,0,0,0.1);cyl(0.95,1.0,0.12,plM,core,0,0.06,0,60);
    [[GREEN,'Vision'],[0xff6a4d,'Fall rules'],[0x4f8fd0,'Voice'],[AMBER,'Alerts']].forEach(([c,n],k)=>{box(0.9-k*0.08,0.12,0.6-k*0.05,M(c,{roughness:.45}),core,0,0.2+k*0.14,0,0.03);});
-   lab(core,'<b>Grace Platform</b><span>vision · fall rules · voice · alerts<br>plugs into any robot through a driver</span>',0,1.55,-0.2,'lbl qal g plcore');
+   lab(core,'<b>Grace Core</b><span>vision · fall rules · voice · alerts<br>plugs into any robot through a driver</span>',0,1.55,-0.2,'lbl qal g plcore');
    const ph=phone(sc,0,0.55,2.2);ph.rotation.x=-0.2;lab(sc,'Caregiver app',0,1.0,2.2);
    const RB=[['Nori A3','Nori A3 driver',-2.9,1.2],['Unitree Go2','Go2 driver',2.9,1.2],['UR5e arm','UR5e driver',2.9,-1.6],['Any robot','New driver',-2.9,-1.6]];
    const lines=[];
