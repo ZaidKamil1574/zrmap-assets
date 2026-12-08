@@ -512,7 +512,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .nxwd{left:12px;bottom:12px;margin:0;font:700 12px 'JetBrains Mono',ui-monospace,monospace;background:var(--lbl);border:1px solid #2fbf8f;border-radius:8px;padding:5px 9px;max-width:calc(100% - 24px)}
 .nxwd[data-s=warn]{border-color:#f2a93b;color:#b9770e}.nxwd[data-s=hold],.nxwd[data-s=latch]{border-color:#ff3b30;color:#d0342c}
 @media(max-width:760px){.nxlgd{display:none}.nxctl{left:12px;max-width:none;justify-content:flex-start}.lbl.njl{font-size:11px;white-space:normal;max-width:150px}}
-.nrr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,2.4fr);gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.nrr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
 .nrr>span:first-child{font-weight:800}
 .nrr>span:last-child{color:var(--mute);font-size:14px}
 .nrhd{border-top:0;padding-top:0}
@@ -522,7 +522,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .nrsc b{width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
 .nrtot{border-top:2px solid var(--ink)}
 @media(max-width:900px){.nside{flex-direction:column}.ncam{height:auto;width:100%;max-width:520px;align-self:center}}
-@media(max-width:760px){.nrr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.nrr>span:last-child{grid-column:1/-1;margin-top:-4px}.nrhd>span:last-child{display:none}}
+@media(max-width:760px){.nrr{grid-template-columns:minmax(0,1fr);gap:4px}.nrr>span:last-child{grid-column:1/-1;margin-top:-4px}.nrhd>span:last-child{display:none}}
 </style>
 </head><body>
 
@@ -551,14 +551,14 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
     <button type="button" data-s="3"><b>Go to them</b>Drives to their side and lowers the lift.</button>
     <button type="button" data-s="4"><b>Check in</b>Asks if they are okay and stays with them.</button>
   </div>
-  <h3 class="nrh">Partner rubric: scoring a robot for elder care</h3>
-  <p class="nrsub">Four things I checked, each scored 1 to 5. The Nori A3 scores come from public information and my mock test, so they are provisional.</p>
+  <h3 class="nrh">Partner check: the Nori A3</h3>
+  <p class="nrsub">Four things I checked on the Nori A3, from public information and my mock test.</p>
   <div class="nrrub">
-    <div class="nrr nrhd"><span>Criterion</span><span>Nori A3</span><span>Why</span></div>
-    <div class="nrr"><span>Integration ease</span><span class="nrsc" style="--s:4;--c:var(--green)"><i></i><b>4</b></span><span>Open Python SDK, published protocol and a mock robot. My driver passes 33 tests against it.</span></div>
-    <div class="nrr"><span>Hardware and tech</span><span class="nrsc" style="--s:3;--c:#d9a400"><i></i><b>3</b></span><span>Wheels, 19 joints, two 1.5&nbsp;kg arms, a lift rated to 55&nbsp;kg, four cameras, lidar, microphones and a speaker. The computer is a Raspberry Pi 5, so vision needs an add-on Jetson.</span></div>
-    <div class="nrr"><span>Safety</span><span class="nrsc" style="--s:2;--c:var(--coral)"><i></i><b>2</b></span><span>Software e-stop and watchdog. No hardware e-stop or certification published.</span></div>
-    <div class="nrr"><span>Data and privacy</span><span class="nrsc" style="--s:2;--c:var(--coral)"><i></i><b>2</b></span><span>Sessions start through a cloud service. Fully offline mode to confirm.</span></div>
+    <div class="nrr nrhd"><span>Criterion</span><span>What I found</span></div>
+    <div class="nrr"><span>Integration ease</span><span>Open Python SDK, published protocol and a mock robot. My driver passes 33 tests against it.</span></div>
+    <div class="nrr"><span>Hardware and tech</span><span>Wheels, 19 joints, two 1.5&nbsp;kg arms, a lift rated to 55&nbsp;kg, four cameras, lidar, microphones and a speaker. The computer is a Raspberry Pi 5, so vision needs an add-on Jetson.</span></div>
+    <div class="nrr"><span>Safety</span><span>Software e-stop and watchdog. No hardware e-stop or certification published.</span></div>
+    <div class="nrr"><span>Data and privacy</span><span>Sessions start through a cloud service. Fully offline mode to confirm.</span></div>
   </div>
   <p class="note">Before any contact with residents: a hardware e-stop and stability data from Nori. Sources: <a href="https://www.norirobotics.com/">norirobotics.com</a>, <a href="https://github.com/Nori-Robotics/nori-sdk-py">nori-sdk-py</a>.</p>
   <h3 class="nrh">Adding a Jetson for vision</h3>
