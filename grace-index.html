@@ -578,16 +578,56 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .nrtot{border-top:2px solid var(--ink)}
 @media(max-width:900px){.nside{flex-direction:column}.ncam{height:auto;width:100%;max-width:520px;align-self:center}}
 @media(max-width:760px){.nrr{grid-template-columns:minmax(0,1fr);gap:4px}.nrr>span:last-child{grid-column:1/-1;margin-top:-4px}.nrhd>span:last-child{display:none}}
+
+#g1live [hidden]{display:none!important}
+.glhud{right:12px;top:12px;max-width:min(440px,calc(100% - 290px));display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
+.glpill{font:800 12px/1.3 Manrope,system-ui,sans-serif;letter-spacing:.02em;padding:5px 10px;border-radius:7px;background:var(--ink);color:var(--bg);text-align:right}
+.glpill[data-s=bad]{background:#ff3b30;color:#fff}.glpill[data-s=ok]{background:#2fbf8f;color:#fff}
+.glterm{margin:0;font:600 12px/1.5 'JetBrains Mono',ui-monospace,monospace;background:#0f1519;color:#d7e0e6;border-radius:9px;padding:7px 10px;white-space:pre-wrap;text-align:left;max-width:100%}
+.gactl{left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gactl .chip{min-height:34px;padding:5px 11px;font-size:13px}
+.gactl .gasep{width:1px;height:22px;background:var(--line);margin:0 2px}
+.gast{left:12px;bottom:12px;margin:0;font:700 12px 'JetBrains Mono',ui-monospace,monospace;background:var(--lbl);border:1px solid #2fbf8f;border-radius:8px;padding:6px 9px;max-width:calc(100% - 24px)}
+.gast[data-s=bad]{border-color:#ff3b30;color:#d0342c}.gast[data-s=dry]{border-color:var(--line);color:var(--mute)}
+@media(max-width:760px){.glhud{left:8px;right:8px;top:8px;max-width:none;align-items:flex-start}.glpill{text-align:left}.glterm{font-size:11px}}
 </style>
 </head><body>
 
 <nav class="top band wrap" aria-label="Main">
   <b>Zaid Kamil</b>
-  <div><a href="#nori">Nori A3</a><a href="#nori-fit">Grace platform</a><a href="#nori-mock">Mock run</a><a href="#nori-plan">Roadmap</a><a href="#nori-jetson">Jetson</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
+  <div><a href="#g1live">Real G1</a><a href="#nori">Nori A3</a><a href="#nori-fit">Grace platform</a><a href="#nori-mock">Mock run</a><a href="#nori-plan">Roadmap</a><a href="#nori-jetson">Jetson</a><a href="#falls">Vision model</a><a href="#build">Architecture</a><a href="#follow">Follow me</a><a href="#g1">On a G1</a><a href="#wifi">WiFi location</a><a href="#sim">Scenarios</a><a href="#camera">Camera</a><a href="#training">Fall model</a><a href="#map">Experience</a><a href="#hello">Contact</a></div>
 </nav>
 
-<section class="band pad" id="nori" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
-  <h1 class="sec">Fall response on a Nori A3</h1>
+<section class="band pad" id="g1live" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
+  <h1 class="sec">Fall response on a real Unitree G1</h1>
+  <p class="sub">Dec 8, at Grace: my fall program on their G1 in one afternoon. Tap a step or press Play. Drag to turn.</p>
+  <div class="stage nrstage" id="glStage"><div class="cv" id="glCv"></div>
+    <div class="ov njside">
+      <p class="njsh">What I did · tap a step</p>
+      <div class="njsteps" id="glSteps"></div>
+      <div class="njbar"><button type="button" id="glPlay" aria-pressed="false">Play</button><button type="button" id="glReset">Start over</button></div>
+      <span class="njnow" id="glNow"></span>
+    </div>
+    <div class="ov glhud" aria-live="polite"><span class="glpill" id="glMode"></span><pre class="glterm" id="glTerm"></pre></div>
+  </div>
+  <h3 class="h3">Architecture on the G1</h3>
+  <p class="nxlead">Everything runs on the robot's own Jetson. Green: what the camera sees. Amber: walk commands. Tap a block. Switch <b>Dry run</b> to <b>Armed</b> and try each robot mode to see why it did not walk at first. Blue is what I would build next.</p>
+  <div class="archgrid">
+    <div class="stage flstage" id="gaStage"><div class="cv" id="gaCv"></div>
+      <div class="ov gactl"><button class="chip" type="button" id="gaArm" aria-pressed="false">Dry run</button><span class="gasep" aria-hidden="true"></span><span class="plgrp" style="min-width:0">Robot mode</span><button class="chip" type="button" data-m="debug" aria-pressed="false">Debug</button><button class="chip" type="button" data-m="zero" aria-pressed="false">Zero torque</button><button class="chip" type="button" data-m="run" aria-pressed="false">Running</button><button class="chip" type="button" data-m="walk" aria-pressed="true">Walk</button></div>
+      <p class="ov gast" id="gaSt" aria-live="polite"></p>
+    </div>
+    <div class="code" id="gaPanel" aria-live="polite">
+      <div class="chead"><span class="cfile" id="gaFile"></span><span class="cnavs"><button type="button" id="gaPrev" aria-label="Previous block">‹</button><button type="button" id="gaNext" aria-label="Next block">›</button></span></div>
+      <h4 id="gaTitle"></h4><p id="gaText"></p><div class="cchips" id="gaChips"></div>
+      <pre><code id="gaCode"></code></pre>
+    </div>
+  </div>
+  <p class="note">The 3D scenes replay what happened; the robot and room are stylized. The G1 stayed on its gantry strap the whole time, with the remote in hand. Numbers are from the run logs: camera 1.27 m up and 45° down, 14.9 frames a second, walk command 0.15 m/s, stop at 1.2 m.</p>
+</div></section>
+
+<section class="band pad" id="nori" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Fall response on a Nori A3</h2>
   <p class="sub">Nori's own A3 model running the same follow and fall logic as my UR5e work: keep 1.5 m, confirm the fall, drive to their side, lower the lift and check in. Drag to turn the view, and tap a criterion on the wall to see what I found.</p>
   <div class="stage nrstage" id="nrStage"><div class="cv" id="nrCv"></div>
     <div class="ov nrhud"><span class="nrpill" id="nrSt">WATCH</span>
@@ -955,7 +995,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@39c8436dc1ebda7b6886901180c48fb3793272f0/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@c6106b0f2b93e8343eaa36cd4ad9316c31bcdd80/grace-app.js"></script>
 
 <script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@2b03b296a0c39d03c9a525b470ab6dd1baf2a693/grace-nori.js"></script>
 
