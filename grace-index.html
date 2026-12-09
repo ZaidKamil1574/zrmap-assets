@@ -589,7 +589,8 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .gactl .gasep{width:1px;height:22px;background:var(--line);margin:0 2px}
 .gast{left:12px;bottom:12px;margin:0;font:700 12px 'JetBrains Mono',ui-monospace,monospace;background:var(--lbl);border:1px solid #2fbf8f;border-radius:8px;padding:6px 9px;max-width:calc(100% - 24px)}
 .gast[data-s=bad]{border-color:#ff3b30;color:#d0342c}.gast[data-s=dry]{border-color:var(--line);color:var(--mute)}
-@media(max-width:760px){.glhud{left:8px;right:8px;top:8px;max-width:none;align-items:flex-start}.glpill{text-align:left}.glterm{font-size:11px}}
+.glfig{margin:14px 0 0;display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:16px;align-items:center}.glfig img{width:100%;height:auto;border-radius:14px;display:block}.glfig figcaption{font-size:15px;color:var(--mute);max-width:44ch}.glfig figcaption b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+@media(max-width:760px){.glfig{grid-template-columns:minmax(0,1fr)}.glhud{left:8px;right:8px;top:8px;max-width:none;align-items:flex-start}.glpill{text-align:left}.glterm{font-size:11px}}
 </style>
 </head><body>
 
@@ -610,11 +611,12 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
     </div>
     <div class="ov glhud" aria-live="polite"><span class="glpill" id="glMode"></span><pre class="glterm" id="glTerm"></pre></div>
   </div>
+  <figure class="glfig"><img src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@83fe4b87451047e2799596f3a1a8798afb880fcb/grace-media/g1/fall_view.jpg" alt="The G1 camera view: me lying on the floor inside a red box labelled FALL at 1.7 m" loading="lazy" width="1200" height="837"><figcaption><b>The real view from the G1's head camera.</b> Fall detected, the robot has walked up and stopped at 1.7 m. Torso measured 0.49 m above the floor.</figcaption></figure>
   <h3 class="h3">Architecture on the G1</h3>
   <p class="nxlead">Everything runs on the robot's own Jetson. Green: what the camera sees. Amber: walk commands. Tap a block. Switch <b>Dry run</b> to <b>Armed</b> and try each robot mode to see why it did not walk at first. Blue is what I would build next.</p>
   <div class="archgrid">
     <div class="stage flstage" id="gaStage"><div class="cv" id="gaCv"></div>
-      <div class="ov gactl"><button class="chip" type="button" id="gaArm" aria-pressed="false">Dry run</button><span class="gasep" aria-hidden="true"></span><span class="plgrp" style="min-width:0">Robot mode</span><button class="chip" type="button" data-m="debug" aria-pressed="false">Debug</button><button class="chip" type="button" data-m="zero" aria-pressed="false">Zero torque</button><button class="chip" type="button" data-m="run" aria-pressed="false">Running</button><button class="chip" type="button" data-m="walk" aria-pressed="true">Walk</button></div>
+      <div class="ov gactl"><button class="chip" type="button" id="gaArm" aria-pressed="false">Dry run</button><span class="gasep" aria-hidden="true"></span><span class="plgrp" style="min-width:0">Robot mode</span><button class="chip" type="button" data-m="debug" aria-pressed="false">Debug</button><button class="chip" type="button" data-m="zero" aria-pressed="false">Zero torque</button><button class="chip" type="button" data-m="lock" aria-pressed="false">Locked stand</button><button class="chip" type="button" data-m="run" aria-pressed="false">Running</button><button class="chip" type="button" data-m="walk" aria-pressed="true">Walk</button></div>
       <p class="ov gast" id="gaSt" aria-live="polite"></p>
     </div>
     <div class="code" id="gaPanel" aria-live="polite">
@@ -623,7 +625,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
       <pre><code id="gaCode"></code></pre>
     </div>
   </div>
-  <p class="note">The 3D scenes replay what happened; the robot and room are stylized. The G1 stayed on its gantry strap the whole time, with the remote in hand. Numbers are from the run logs: camera 1.27 m up and 45° down, 14.9 frames a second, walk command 0.15 m/s, stop at 1.2 m.</p>
+  <p class="note">The 3D scenes replay what happened; the robot and room are stylized. The G1 stayed on its gantry strap the whole time, with the remote in hand. Numbers are from the run logs: camera 1.25 m up and 26° down when standing, 14.9 frames a second, walk command 0.15 m/s, stop at 1.7 m, 477 of 477 walk commands accepted in the last run.</p>
 </div></section>
 
 <section class="band pad" id="nori" style="padding-top:0"><div class="wrap">
@@ -995,7 +997,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@c6106b0f2b93e8343eaa36cd4ad9316c31bcdd80/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@0a094a407413d22677190712630d8f3537444038/grace-app.js"></script>
 
 <script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@2b03b296a0c39d03c9a525b470ab6dd1baf2a693/grace-nori.js"></script>
 
