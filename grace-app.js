@@ -2884,7 +2884,7 @@ function initG1Live(){
   const floorM=M(dark?0x3a2f25:0xc9a47a,{roughness:.8}),wallM=M(dark?0x222c33:0xf4f1ec,{roughness:.95}),blk=M(0x15191d,{roughness:.5,metalness:.4}),wood=M(dark?0x5a4636:0x8a6a4c,{roughness:.7}),matM=M(dark?0x2b4a5a:0x7fb0c8,{roughness:1});
   box(8,0.1,6.4,floorM,sc,0,-0.05,0).receiveShadow=true;
   box(8,2.6,0.1,wallM,sc,0,1.3,-3.2);box(0.1,2.6,6.4,wallM,sc,-4,1.3,0);
-  const FRONT=[0,0.3],CH=[1.25,0.57],MAT=[0,1.2],DESK=[-2.2,0.75],DOOR=[2.9,2.0];
+  const FRONT=[0.75,0.1],CH=[1.25,0.57],MAT=[0,1.2],DESK=[-2.2,0.75],DOOR=[2.9,2.0];
   box(2.0,0.05,0.95,matM,sc,MAT[0],0.025,MAT[1],0.02);
   box(0.46,0.05,0.46,wood,sc,CH[0],0.45,0.95,0.01);box(0.46,0.5,0.05,wood,sc,CH[0],0.72,1.17,0.01);for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(0.04,0.44,0.04,wood,sc,CH[0]+0.2*x,0.22,0.95+0.2*z);
   box(0.95,0.04,0.5,wood,sc,-2.2,0.74,0.2,0.01);for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(0.04,0.72,0.04,wood,sc,-2.2+0.42*x,0.36,0.2+0.2*z);
