@@ -2889,20 +2889,33 @@ function initG1Live(){
   box(0.46,0.05,0.46,wood,sc,CH[0],0.45,0.95,0.01);box(0.46,0.5,0.05,wood,sc,CH[0],0.72,1.17,0.01);for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(0.04,0.44,0.04,wood,sc,CH[0]+0.2*x,0.22,0.95+0.2*z);
   box(0.95,0.04,0.5,wood,sc,-2.2,0.74,0.2,0.01);for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(0.04,0.72,0.04,wood,sc,-2.2+0.42*x,0.36,0.2+0.2*z);
   box(0.34,0.02,0.23,blk,sc,-2.2,0.77,0.24);{const scr=box(0.34,0.22,0.015,M(0x2a7fb0,{emissive:0x2a7fb0,emissiveIntensity:.6}),sc,-2.2,0.88,0.1);scr.rotation.x=-0.25;}
+  /* the room, from the session photos: window, two round speakers, a whiteboard on the floor */
+  {const fr=M(0x15191d,{roughness:.4}),pane=M(dark?0x2c4a5c:0x9fd0e6,{roughness:.15,metalness:.1,emissive:dark?0x10202a:0x3a6f8a,emissiveIntensity:.35});
+   box(2.4,1.3,0.02,pane,sc,0.9,1.75,-3.14);for(const x of[-1.2,0,1.2])box(0.06,1.42,0.06,fr,sc,0.9+x,1.75,-3.12);for(const y of[-0.65,0,0.65])box(2.46,0.06,0.06,fr,sc,0.9,1.75+y,-3.12);
+   for(const x of[2.05,2.5]){cyl(0.17,0.17,0.34,M(0x1b1d20,{roughness:.6}),sc,x,0.17,-2.95,28);cyl(0.12,0.12,0.005,M(0x2c3035,{roughness:.9}),sc,x,0.345,-2.95,24);}
+   const wb=grp(sc,3.25,0,-2.95);box(1.0,0.66,0.025,M(0xf4f6f6,{roughness:.3}),wb,0,0.36,0);for(const y of[0.03,0.69])box(1.04,0.03,0.04,M(0xb8bec4,{metalness:.6,roughness:.3}),wb,0,y,0);for(const x of[-0.52,0.52])box(0.03,0.7,0.04,M(0xb8bec4,{metalness:.6,roughness:.3}),wb,x,0.36,0);wb.rotation.x=-0.16;}
   const lapTag=tag('My Mac · SSH','lbl sm');lapTag.position.set(-2.2,1.12,0.2);sc.add(lapTag);
   /* gantry on wheels, with the strap */
   const gan=grp(sc);box(0.08,2.1,0.08,blk,gan,-0.8,1.05,-0.6);box(0.08,0.08,1.5,blk,gan,-0.8,0.06,0);box(0.08,0.08,1.5,blk,gan,0.8,0.06,0);box(1.68,0.08,0.08,blk,gan,0,0.06,-0.72);
   {const arm=mesh(new THREE.CylinderGeometry(0.04,0.04,1,10),blk,gan,0,0,0);orient(arm,new V3(-0.8,2.1,-0.6),new V3(0,2.05,0));}
-  sph(0.05,M(0xd0342c,{roughness:.4}),gan,0,2.0,0);
+  sph(0.05,M(0xd0342c,{roughness:.4}),gan,0,2.0,0);box(0.16,0.22,0.12,M(0xe6b422,{roughness:.5}),gan,-0.8,1.35,-0.5,0.02);{const ck=cyl(0.012,0.012,0.16,blk,gan,-0.8,1.35,-0.4,8);ck.rotation.x=PI/2;}
   const strap=mesh(new THREE.CylinderGeometry(0.012,0.012,1,6),blk,sc,0,0,0);
   const g1=makeG1(v.envTex);sc.add(g1.root);
+  {const scrub=M(0x55ad9c,{roughness:.92}),dkS=M(0x16191c,{roughness:.4}),steel=M(0xc9cfd4,{metalness:.8,roughness:.25});
+   box(0.37,0.38,0.23,scrub,g1.chest,0,0.15,0,0.05);box(0.34,0.2,0.22,scrub,g1.pelvis,0,-0.02,0,0.05);
+   for(let i=0;i<2;i++){const sg=i?1:-1;box(0.105,0.14,0.105,scrub,g1.sh[i],0.01*sg,-0.07,0,0.03);
+     box(0.14,0.31,0.15,scrub,g1.hip[i],0,-0.15,0,0.04);box(0.135,0.3,0.145,scrub,g1.kn[i],0,-0.16,0,0.04);}
+   const st=new THREE.Mesh(new THREE.TorusGeometry(0.085,0.009,8,30,PI*1.25),dkS);st.rotation.set(PI/2,0,-PI*0.12);st.position.set(0,0.33,0.02);g1.chest.add(st);
+   const tube=cyl(0.008,0.008,0.3,dkS,g1.chest,0.06,0.2,0.125,8);tube.rotation.z=0.08;const bell=cyl(0.03,0.03,0.012,steel,g1.chest,0.07,0.05,0.13,20);bell.rotation.x=PI/2;
+   const face=new THREE.Mesh(new THREE.TorusGeometry(0.078,0.009,8,40),g1.glow);face.position.set(0,0.105,0.09);g1.head.add(face);}
+  const LEDBLUE=0x2f9bff;
   const coneL=3.2,coneG=new THREE.ConeGeometry(coneL*Math.tan(0.48),coneL,4,1,true);coneG.translate(0,-coneL/2,0);coneG.rotateX(-PI/2);coneG.rotateZ(PI/4);
   const cone=new THREE.Mesh(coneG,new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide}));cone.position.set(0,0.12,0.09);g1.head.add(cone);
   const patch=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.95),new THREE.MeshBasicMaterial({color:GREEN,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}));patch.rotation.x=-PI/2;patch.position.set(0,0.012,0.55+1.475);g1.root.add(patch);
   const camTag=tag('Head camera · 1.27 m up · 45° down','lbl sm g');camTag.position.set(0.55,0.42,0);g1.head.add(camTag);
   const flTag=tag('Floor in view from 0.55 m','lbl sm');flTag.position.set(1.0,0.05,0.7);g1.root.add(flTag);
   const sayTag=tag('','lbl c');sayTag.position.set(0,1.72,0);sayTag.visible=false;g1.root.add(sayTag);
-  const per=makePerson({shirt:0x2f5d8a,pants:0x3a3f45,hair:0x1d1a18});sc.add(per.root);
+  const per=makePerson({shirt:0x5a2230,pants:0x1f2a44,hair:0x15110f});sc.add(per.root);
   const perTag=tag('','lbl');perTag.visible=false;sc.add(perTag);
   const fallRing=new THREE.Mesh(new THREE.RingGeometry(0.62,0.72,56),new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,side:THREE.DoubleSide,depthWrite:false}));fallRing.rotation.x=-PI/2;fallRing.position.y=0.06;fallRing.visible=false;sc.add(fallRing);
   const stopRing=new THREE.Mesh(new THREE.RingGeometry(1.685,1.715,96),new THREE.MeshBasicMaterial({color:AMBER,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));stopRing.rotation.x=-PI/2;stopRing.position.set(MAT[0],0.058,MAT[1]);stopRing.visible=false;sc.add(stopRing);
@@ -2997,7 +3010,7 @@ function initG1Live(){
     g1.root.position.set(0,0,R.z);gan.position.set(0,0,R.z);
     g1.root.updateMatrixWorld(true);g1.neck.getWorldPosition(_b);_a.set(0,1.97,R.z);orient(strap,_a,_b);
     cone.rotation.x=lerp(0.3,0.2,R.hang);const up=R.hang<0.5;if(up!==camUp){camUp=up;camTag.element.textContent=up?'Head camera · 1.25 m up · 26° down':'Head camera · 1.27 m up · 45° down';flTag.element.textContent=up?'Floor in view from 1.19 m':'Floor in view from 0.55 m';}
-    const col=R.led?0xff3b30:GREEN;g1.glow.color.setHex(col);g1.glow.emissive.setHex(col);
+    const col=R.led?0xff3b30:LEDBLUE;g1.glow.color.setHex(col);g1.glow.emissive.setHex(col);
   };
 }
 const GAS=[
