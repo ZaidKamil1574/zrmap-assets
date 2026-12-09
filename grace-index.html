@@ -583,14 +583,16 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .glhud{right:12px;top:12px;max-width:min(440px,calc(100% - 290px));display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
 .glpill{font:800 12px/1.3 Manrope,system-ui,sans-serif;letter-spacing:.02em;padding:5px 10px;border-radius:7px;background:var(--ink);color:var(--bg);text-align:right}
 .glpill[data-s=bad]{background:#ff3b30;color:#fff}.glpill[data-s=ok]{background:#2fbf8f;color:#fff}
-.glterm{margin:0;font:600 12px/1.5 'JetBrains Mono',ui-monospace,monospace;background:#0f1519;color:#d7e0e6;border-radius:9px;padding:7px 10px;white-space:pre-wrap;text-align:left;max-width:100%}
+.glterm{overflow-wrap:anywhere;margin:0;font:600 12px/1.5 'JetBrains Mono',ui-monospace,monospace;background:#0f1519;color:#d7e0e6;border-radius:9px;padding:7px 10px;white-space:pre-wrap;text-align:left;max-width:100%}
 .gactl{left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .gactl .chip{min-height:34px;padding:5px 11px;font-size:13px}
 .gactl .gasep{width:1px;height:22px;background:var(--line);margin:0 2px}
 .gast{left:12px;bottom:12px;margin:0;font:700 12px 'JetBrains Mono',ui-monospace,monospace;background:var(--lbl);border:1px solid #2fbf8f;border-radius:8px;padding:6px 9px;max-width:calc(100% - 24px)}
 .gast[data-s=bad]{border-color:#ff3b30;color:#d0342c}.gast[data-s=dry]{border-color:var(--line);color:var(--mute)}
+#gaStage .lbl.st em{display:none;font-style:normal;font-weight:700}#gaStage .lbl.st b{display:inline!important}#gaStage .lbl.st:not(.on){padding:4px 8px 4px 4px!important}#gaStage .lbl.st:not(.on) i{margin-right:6px!important}
+.gloff{background:var(--lbl);color:var(--ink);border:2px solid var(--ink);border-radius:9px;font:800 16px/1.2 Manrope,system-ui,sans-serif;padding:6px 14px;letter-spacing:.01em}
 .glmedia{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,.62fr) minmax(0,1.5fr);gap:14px;margin:14px 0 0;align-items:start}.glmedia figure{margin:0}.glmedia video,.glmedia img{width:100%;height:clamp(300px,36vw,460px);object-fit:cover;border-radius:14px;display:block;background:#0f1519}.glmedia .wide img{object-fit:contain;background:#141414}.glmedia figcaption{font-size:14px;color:var(--mute);margin-top:6px}.glmedia figcaption b{display:block;color:var(--ink);font-size:15px}
-@media(max-width:760px){.glmedia{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.glmedia .wide{grid-column:1/-1}.glmedia .wide img{height:auto}.glmedia video,.glmedia img{height:300px}.glhud{left:8px;right:8px;top:8px;max-width:none;align-items:flex-start}.glpill{text-align:left}.glterm{font-size:11px}}
+@media(max-width:760px){#gaStage .lbl.st b{display:none!important}#gaStage .lbl.st em{display:inline}#gaStage .lbl.st{font-size:11px}#gaStage .lbl.st i{width:17px;height:17px;font-size:10px;margin-right:4px!important}.gloff{font-size:13px;padding:4px 10px}.glmedia{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.glmedia .wide{grid-column:1/-1}.glmedia .wide img{height:auto}.glmedia video,.glmedia img{height:300px}.glhud{left:8px;right:8px;top:8px;max-width:none;align-items:flex-start}.glpill{text-align:left}.glterm{font-size:11px}}
 </style>
 </head><body>
 
@@ -609,7 +611,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
       <div class="njbar"><button type="button" id="glPlay" aria-pressed="false">Play</button><button type="button" id="glReset">Start over</button></div>
       <span class="njnow" id="glNow"></span>
     </div>
-    <div class="ov glhud" aria-live="polite"><span class="glpill" id="glMode"></span><pre class="glterm" id="glTerm"></pre></div>
+    <div class="ov glhud"><span class="gloff">Edwin's Office</span><span class="glpill" id="glMode" aria-live="polite"></span><pre class="glterm" id="glTerm"></pre></div>
   </div>
   <div class="glmedia">
     <figure><video src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@d13503715de779c1cc05be41540c0f5cb005282c/grace-media/g1/g1_run.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@d13503715de779c1cc05be41540c0f5cb005282c/grace-media/g1/g1_run_poster.jpg" controls muted loop playsinline preload="metadata" width="720" height="1280"></video><figcaption><b>The session on video</b>The G1 on its gantry strap during the fall test.</figcaption></figure>
@@ -1001,7 +1003,7 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 setTimeout(function(){if(!window.__3d){document.querySelectorAll('.cv').forEach(function(el){if(!el.querySelector('canvas'))el.innerHTML='<p class="nogl">The 3D view could not load here. Open this page in a current browser with WebGL turned on.</p>';});}},9000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@0a094a407413d22677190712630d8f3537444038/grace-app.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@a230b8b0460b06328858578ce754e2476598b941/grace-app.js"></script>
 
 <script type="module" src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@2b03b296a0c39d03c9a525b470ab6dd1baf2a693/grace-nori.js"></script>
 
