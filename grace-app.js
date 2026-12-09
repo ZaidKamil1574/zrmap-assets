@@ -2889,7 +2889,6 @@ function initG1Live(){
   box(0.46,0.05,0.46,wood,sc,CH[0],0.45,0.95,0.01);box(0.46,0.5,0.05,wood,sc,CH[0],0.72,1.17,0.01);for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(0.04,0.44,0.04,wood,sc,CH[0]+0.2*x,0.22,0.95+0.2*z);
   box(0.95,0.04,0.5,wood,sc,-2.2,0.74,0.2,0.01);for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(0.04,0.72,0.04,wood,sc,-2.2+0.42*x,0.36,0.2+0.2*z);
   box(0.34,0.02,0.23,blk,sc,-2.2,0.77,0.24);{const scr=box(0.34,0.22,0.015,M(0x2a7fb0,{emissive:0x2a7fb0,emissiveIntensity:.6}),sc,-2.2,0.88,0.1);scr.rotation.x=-0.25;}
-  box(1.5,0.42,0.03,M(0x15191d,{roughness:.4}),sc,2.6,2.2,-3.13,0.02);const offTag=tag("Edwin's Office",'lbl gloff');offTag.position.set(2.6,2.2,-3.0);sc.add(offTag);
   const lapTag=tag('My Mac · SSH','lbl sm');lapTag.position.set(-2.2,1.12,0.2);sc.add(lapTag);
   /* gantry on wheels, with the strap */
   const gan=grp(sc);box(0.08,2.1,0.08,blk,gan,-0.8,1.05,-0.6);box(0.08,0.08,1.5,blk,gan,-0.8,0.06,0);box(0.08,0.08,1.5,blk,gan,0.8,0.06,0);box(1.68,0.08,0.08,blk,gan,0,0.06,-0.72);
