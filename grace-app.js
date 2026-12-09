@@ -2889,6 +2889,7 @@ function initG1Live(){
   box(0.46,0.05,0.46,wood,sc,CH[0],0.45,0.95,0.01);box(0.46,0.5,0.05,wood,sc,CH[0],0.72,1.17,0.01);for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(0.04,0.44,0.04,wood,sc,CH[0]+0.2*x,0.22,0.95+0.2*z);
   box(0.95,0.04,0.5,wood,sc,-2.2,0.74,0.2,0.01);for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(0.04,0.72,0.04,wood,sc,-2.2+0.42*x,0.36,0.2+0.2*z);
   box(0.34,0.02,0.23,blk,sc,-2.2,0.77,0.24);{const scr=box(0.34,0.22,0.015,M(0x2a7fb0,{emissive:0x2a7fb0,emissiveIntensity:.6}),sc,-2.2,0.88,0.1);scr.rotation.x=-0.25;}
+  box(1.5,0.42,0.03,M(0x15191d,{roughness:.4}),sc,2.6,2.2,-3.13,0.02);const offTag=tag("Edwin's Office",'lbl gloff');offTag.position.set(2.6,2.2,-3.0);sc.add(offTag);
   const lapTag=tag('My Mac · SSH','lbl sm');lapTag.position.set(-2.2,1.12,0.2);sc.add(lapTag);
   /* gantry on wheels, with the strap */
   const gan=grp(sc);box(0.08,2.1,0.08,blk,gan,-0.8,1.05,-0.6);box(0.08,0.08,1.5,blk,gan,-0.8,0.06,0);box(0.08,0.08,1.5,blk,gan,0.8,0.06,0);box(1.68,0.08,0.08,blk,gan,0,0.06,-0.72);
@@ -3001,7 +3002,7 @@ function initG1Live(){
   };
 }
 const GAS=[
- {key:'cam',n:'Head camera',file:'fall_follow.py · G1Link',title:'Head RealSense D435i',text:'Colour and depth, lined up pixel for pixel, 30 times a second. The program reads the camera\'s own lens numbers, so the field of view is measured, not guessed.',chips:['640 x 480','30 fps','1.27 m up','45° down'],code:`def _start_camera(self):
+ {key:'cam',sn:'Camera',n:'Head camera',file:'fall_follow.py · G1Link',title:'Head RealSense D435i',text:'Colour and depth, lined up pixel for pixel, 30 times a second. The program reads the camera\'s own lens numbers, so the field of view is measured, not guessed.',chips:['640 x 480','30 fps','1.27 m up','45° down'],code:`def _start_camera(self):
     import pyrealsense2 as rs
     self.pipe = rs.pipeline()
     cfg = rs.config()
@@ -3012,10 +3013,10 @@ const GAS=[
     it = prof.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
     self.fx, self.fy, self.ppx, self.ppy = it.fx, it.fy, it.ppx, it.ppy
     self.hfov_deg = math.degrees(2 * math.atan(it.width / 2 / it.fx))`},
- {key:'pose',n:'Find the person',file:'YOLO11n-pose + ByteTrack',title:'Find the person and their joints',text:'The same pretrained pose model I use on the Go2 and the UR5e. It gives 17 body points per person, and a tracker keeps the same person from frame to frame.',chips:['17 keypoints','14.9 fps on the Jetson','no retraining'],plain:`G1 head RealSense: colour+depth 640x480@30, fx 606.2 -> hfov 55.7 deg
+ {key:'pose',sn:'Person',n:'Find the person',file:'YOLO11n-pose + ByteTrack',title:'Find the person and their joints',text:'The same pretrained pose model I use on the Go2 and the UR5e. It gives 17 body points per person, and a tracker keeps the same person from frame to frame.',chips:['17 keypoints','14.9 fps on the Jetson','no retraining'],plain:`G1 head RealSense: colour+depth 640x480@30, fx 606.2 -> hfov 55.7 deg
 G1 settings: keep 1.50 m, near 1.20 m, vmax 0.20 m/s,
   fall approach 0.15 m/s, max turn 0.50 rad/s, person-conf 0.50`},
- {key:'floor',n:'Floor in 3D',file:'fall_follow.py · fit_floor',title:'Find the floor from depth',text:'A plane is fitted through the depth points. After that, any body point has a height above the floor. This replaced the 2D rule that called a fall from legs alone.',chips:['RANSAC plane','camera height + tilt','refit in the background'],code:`def fit_floor(pts, iters=150, tol=0.03, rng=None):
+ {key:'floor',sn:'Floor 3D',n:'Floor in 3D',file:'fall_follow.py · fit_floor',title:'Find the floor from depth',text:'A plane is fitted through the depth points. After that, any body point has a height above the floor. This replaced the 2D rule that called a fall from legs alone.',chips:['RANSAC plane','camera height + tilt','refit in the background'],code:`def fit_floor(pts, iters=150, tol=0.03, rng=None):
     """RANSAC plane through Nx3 camera-frame points.
     Returns (n, d) with n.p + d = 0 on the floor, n pointing up."""
     best, best_n = None, 0
@@ -3029,11 +3030,11 @@ G1 settings: keep 1.50 m, near 1.20 m, vmax 0.20 m/s,
         inl = np.abs(pts @ n + d) < tol
         if int(inl.sum()) > best_n:
             best, best_n = inl, int(inl.sum())`},
- {key:'rules',n:'Stand · sit · fall',file:'fall_follow.py · Follower',title:'Decide: standing, sitting or fallen',text:'Standing: hips about 0.9 m up. Sitting: hips at chair height with the thighs level. Fallen: shoulders and hips under 0.5 m for about a second. A fall always wins, and every person in view is checked, after one run where it watched a bystander.',chips:['lying below 0.50 m','fall caught in about 1.5 s','couch and bed do not count'],plain:`[  6.46] GREET
+ {key:'rules',sn:'Fall?',n:'Stand · sit · fall',file:'fall_follow.py · Follower',title:'Decide: standing, sitting or fallen',text:'Standing: hips about 0.9 m up. Sitting: hips at chair height with the thighs level. Fallen: shoulders and hips under 0.5 m for about a second. A fall always wins, and every person in view is checked, after one run where it watched a bystander.',chips:['lying below 0.50 m','fall caught in about 1.5 s','couch and bed do not count'],plain:`[  6.46] GREET
 [ 26.70] SIT
 FALL: {"track": 4, "distance_m": 1.41, "kind": "FALL", "source": "g1"}
 [ 47.99] RECOVERED: track 4 is up again`},
- {key:'voice',n:'Voice + light',file:'voice worker',title:'Speak and turn the light red',text:'English clips made on my Mac and played through the G1 speaker, because its built-in voice is Chinese. One background worker handles the voice and the head light, so the control loop never waits.',chips:['PlayStream','LedControl','fall interrupts everything'],plain:`[voice] greet1: "Hi, this is Grace. It is nice to meet you."
+ {key:'voice',sn:'Voice',n:'Voice + light',file:'voice worker',title:'Speak and turn the light red',text:'English clips made on my Mac and played through the G1 speaker, because its built-in voice is Chinese. One background worker handles the voice and the head light, so the control loop never waits.',chips:['PlayStream','LedControl','fall interrupts everything'],plain:`[voice] greet1: "Hi, this is Grace. It is nice to meet you."
 [voice] sit1:   "Glad you are rested in the chair."
 [voice] fall:   "Are you okay? Grace is here to help you."
 [led]   LedControl(255, 0, 0)
@@ -3042,7 +3043,7 @@ FALL: {"track": 4, "distance_m": 1.41, "kind": "FALL", "source": "g1"}
 [voice] loop3:  "I am contacting your care circle."
 [voice] ok:     "Glad you are okay."
 [led]   LedControl(0, 0, 0)`},
- {key:'follow',n:'Where to walk',file:'fall_follow.py · Follower',title:'Work out the walk command',text:'After a fall: walk toward the person at 0.15 m/s, turning to face them, and stop where they are still in the camera view. With the robot standing, that came out at 1.7 m. Distance comes from depth at the torso.',chips:['0.15 m/s','stop at 1.7 m','falls seen at 2.4 to 2.7 m'],plain:`FALL: {"track": 12, "distance_m": 2.59, "kind": "FALL", "source": "g1"}
+ {key:'follow',sn:'Walk to',n:'Where to walk',file:'fall_follow.py · Follower',title:'Work out the walk command',text:'After a fall: walk toward the person at 0.15 m/s, turning to face them, and stop where they are still in the camera view. With the robot standing, that came out at 1.7 m. Distance comes from depth at the torso.',chips:['0.15 m/s','stop at 1.7 m','falls seen at 2.4 to 2.7 m'],plain:`FALL: {"track": 12, "distance_m": 2.59, "kind": "FALL", "source": "g1"}
 [ 96.43] SEND Move(0.15, 0.00, 0.03)  FALL_GO: to 1.7 m
 [ 99.65] SEND Move(0.15, 0.00, 0.06)  FALL_GO: to 1.7 m
 [100.28] SEND Move(0.12, 0.00, -0.03)  FALL_GO: to 1.7 m
@@ -3050,7 +3051,7 @@ FALL: {"track": 4, "distance_m": 1.41, "kind": "FALL", "source": "g1"}
 [107.13] RECOVERED: track 12 is up again
 
 SetVelocity reply codes over the run: {0: 477}  (0 = accepted)`},
- {key:'driver',n:'G1 driver',file:'fall_follow.py · G1Link',title:'The G1 driver: the only part that is new',text:'It turns move and stop into Unitree commands. Nothing is sent unless I add --armed. Each command lasts one second, so the robot stops by itself if the program or the cable dies. It never walks backwards.',chips:['dry run by default','1 s per command','speed capped'],code:`def move(self, vx, vyaw):
+ {key:'driver',sn:'Driver',n:'G1 driver',file:'fall_follow.py · G1Link',title:'The G1 driver: the only part that is new',text:'It turns move and stop into Unitree commands. Nothing is sent unless I add --armed. Each command lasts one second, so the robot stops by itself if the program or the cable dies. It never walks backwards.',chips:['dry run by default','1 s per command','speed capped'],code:`def move(self, vx, vyaw):
     if not self.armed:
         return
     # never backwards: it cannot see behind
@@ -3064,7 +3065,7 @@ def stop(self):
     if not self.armed:
         return
     self.loco.StopMove()`},
- {key:'loco',n:'G1 walking controller',file:'Unitree G1 · walking service',title:'The robot\'s own walking controller',text:'Unitree\'s controller keeps the balance and takes the steps. It only obeys walk commands in walk mode. This is where the afternoon went: four wrong modes before the right one.',chips:['3102 debug','0 zero torque','4 locked stand','801 running','500 walk'],plain:`error 3102   debug mode: walking controller is off
+ {key:'loco',sn:'G1 walk',n:'G1 walking controller',file:'Unitree G1 · walking service',title:'The robot\'s own walking controller',text:'Unitree\'s controller keeps the balance and takes the steps. It only obeys walk commands in walk mode. This is where the afternoon went: four wrong modes before the right one.',chips:['3102 debug','0 zero torque','4 locked stand','801 running','500 walk'],plain:`error 3102   debug mode: walking controller is off
              fix: power the robot off and on
 mode 0       zero torque: motors are limp
              fix: stand it up with the remote
@@ -3075,11 +3076,11 @@ mode 500     walk mode: the same command moves the robot
 
 G1 LocoClient (read only): GetFsmId -> 500
 SetVelocity reply codes over the run: {0: 477}`},
- {key:'view',n:'Live view',file:'--stream 8080',title:'Watch what the robot sees',text:'The annotated camera view, with boxes, state and distance, streams to a browser on my Mac while the program runs.',chips:['about 10 fps','does not slow the robot'],plain:`python3 fall_follow.py --robot g1 --iface eth0 \\
+ {key:'view',sn:'Live view',n:'Live view',file:'--stream 8080',title:'Watch what the robot sees',text:'The annotated camera view, with boxes, state and distance, streams to a browser on my Mac while the program runs.',chips:['about 10 fps','does not slow the robot'],plain:`python3 fall_follow.py --robot g1 --iface eth0 \\
     --fall-only --seconds 1800 --stream 8080
 
 stream: http://<robot ip>:8080  (MJPEG, about 10 fps)`},
- {key:'next',n:'Next: listen',file:'not built yet',title:'Next: a companion you can talk to',text:'Today Grace only speaks. Next I would let the person answer: the G1 microphones, Whisper for speech to text, a language model for the reply, then the same voice worker.',chips:['Whisper','language model','care plan as context','not built yet'],plain:`microphone array on the G1 head
+ {key:'next',sn:'Listen',n:'Next: listen',file:'not built yet',title:'Next: a companion you can talk to',text:'Today Grace only speaks. Next I would let the person answer: the G1 microphones, Whisper for speech to text, a language model for the reply, then the same voice worker.',chips:['Whisper','language model','care plan as context','not built yet'],plain:`microphone array on the G1 head
   -> Whisper: speech to text
   -> language model: decides the reply,
      with the care plan as context
@@ -3100,7 +3101,7 @@ function initG1LiveArch(){
   const st={};let sel='cam';
   GAS.forEach((s,i)=>{const[x,z]=POS[s.key];const g=grp(sc,x,0,z);cyl(0.55,0.6,0.1,plM,g,0,0.05,0,40);
     const hl=new THREE.Mesh(new THREE.TorusGeometry(0.6,0.022,8,60),actM);hl.rotation.x=PI/2;hl.position.y=0.1;hl.visible=false;g.add(hl);
-    const lb=tag(`<i>${i+1}</i><b>${s.n}</b>`,'lbl st');lb.element.tabIndex=0;lb.element.setAttribute('role','button');lb.element.setAttribute('aria-label','Show details for '+s.n);lb.position.set(0,s.key==='loco'?1.5:1.1,0);g.add(lb);
+    const lb=tag(`<i>${i+1}</i><b>${s.n}</b><em>${s.sn}</em>`,'lbl st');lb.element.tabIndex=0;lb.element.setAttribute('role','button');lb.element.setAttribute('aria-label','Show details for '+s.n);lb.position.set(0,s.key==='loco'?1.5:1.1,0);g.add(lb);
     const go=()=>show(s.key);lb.element.addEventListener('click',go);lb.element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
     st[s.key]={g,lb,hl};});
   /* props */
