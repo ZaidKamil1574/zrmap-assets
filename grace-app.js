@@ -2905,8 +2905,8 @@ function initG1Live(){
   const per=makePerson({shirt:0x2f5d8a,pants:0x3a3f45,hair:0x1d1a18});sc.add(per.root);
   const perTag=tag('','lbl');perTag.visible=false;sc.add(perTag);
   const fallRing=new THREE.Mesh(new THREE.RingGeometry(0.62,0.72,56),new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,side:THREE.DoubleSide,depthWrite:false}));fallRing.rotation.x=-PI/2;fallRing.position.y=0.06;fallRing.visible=false;sc.add(fallRing);
-  const stopRing=new THREE.Mesh(new THREE.RingGeometry(1.185,1.215,96),new THREE.MeshBasicMaterial({color:AMBER,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));stopRing.rotation.x=-PI/2;stopRing.position.set(MAT[0],0.058,MAT[1]);stopRing.visible=false;sc.add(stopRing);
-  const stopTag=tag('stop at 1.2 m','lbl sm');stopTag.position.set(0.95,0.1,MAT[1]-0.85);stopTag.visible=false;sc.add(stopTag);
+  const stopRing=new THREE.Mesh(new THREE.RingGeometry(1.685,1.715,96),new THREE.MeshBasicMaterial({color:AMBER,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));stopRing.rotation.x=-PI/2;stopRing.position.set(MAT[0],0.058,MAT[1]);stopRing.visible=false;sc.add(stopRing);
+  const stopTag=tag('stop at 1.7 m','lbl sm');stopTag.position.set(1.25,0.1,MAT[1]-1.2);stopTag.visible=false;sc.add(stopTag);
   const LIMP=G({cr:0.2,lean:0.28,nk:0.5,lsz:0.04,rsz:-0.04,lex:-0.05,rex:-0.05,swing:0});
   const R={z:-1.6,hang:1,hangT:1,ph:0,gait:0,led:false,walk:false,arr:false};
   const P={pos:new V3(DESK[0],0,DESK[1]),tgt:new V3(DESK[0],0,DESK[1]),post:'stand',sit:0,fall:0,th:PI,head:PI,ph:0,gait:0};
@@ -2947,14 +2947,15 @@ function initG1Live(){
      [18.5,()=>say('Help is on the way.')],
      [21,()=>{lab('');go(...MAT,'stand');}],
      [23,()=>{R.led=false;say('Glad you are okay.');term('RECOVERED\n[led] off');}]]},
-   {b:'6. Armed, no walk',s:'The walk command was sent, but the robot stood still: wrong mode.',dur:13,ev:[
-     [0,()=>{base();snap(...MAT,'lie');show(1,0);R.led=true;lab('FALL','fall');stopRing.visible=stopTag.visible=true;setMode('error 3102: debug mode, walking is off','bad');term('SEND Move(0.15, 0.00, 0.00)  FALL_GO: to 1.2 m\nthe robot does not move');}],
-     [4.5,()=>setMode('mode 0: zero torque, motors limp','bad')],
-     [8.5,()=>{R.hangT=0;setMode('mode 801: Running Mode, still no steps','bad');}]]},
-   {b:'7. Walk mode',s:'Switched to walk mode with the remote. It walked to me at 0.15 m/s.',dur:21,ev:[
-     [0,()=>{base();R.hang=0;R.hangT=0;snap(...MAT,'lie');show(1,0);R.led=true;lab('FALL','fall');stopRing.visible=stopTag.visible=true;setMode('Walk mode, set with the remote','ok');term('SEND Move(0.15, 0.00, 0.00)  FALL_GO: to 1.2 m');say('I am coming to you now.');R.walk=true;}],
-     [16,()=>{lab('');go(...MAT,'stand');}],
-     [18,()=>{R.led=false;R.walk=false;say('Glad you are okay.');term('RECOVERED\n[led] off');}]]}];
+   {b:'6. Armed, no walk',s:'The walk command was sent, but the robot stood still. Four wrong modes in a row.',dur:15,ev:[
+     [0,()=>{base();snap(...MAT,'lie');show(1,0);R.led=true;lab('FALL','fall');stopRing.visible=stopTag.visible=true;setMode('error 3102: debug mode, walking is off','bad');term('SEND Move(0.15, 0.00, 0.00)  FALL_GO: to 1.7 m\ndistance stays at 2.0 m: the robot does not move');}],
+     [3.5,()=>setMode('mode 0: zero torque, motors limp','bad')],
+     [7,()=>{R.hangT=0;setMode('mode 4: locked standing, ignores walking','bad');}],
+     [10.5,()=>setMode('mode 801: Running Mode, still no steps','bad')]]},
+   {b:'7. Walk mode',s:'Switched to walk mode (500) with the remote. It walked to me at 0.15 m/s and stopped 1.7 m away.',dur:19,ev:[
+     [0,()=>{base();R.hang=0;R.hangT=0;snap(...MAT,'lie');show(1,0);R.led=true;lab('FALL','fall');stopRing.visible=stopTag.visible=true;setMode('mode 500: walk mode, set with the remote','ok');term('GetFsmId -> 500\nSEND Move(0.15, 0.00, 0.03)  FALL_GO: to 1.7 m');say('I am coming to you now.');R.walk=true;}],
+     [13,()=>{lab('');go(...MAT,'stand');}],
+     [15,()=>{R.led=false;R.walk=false;say('Glad you are okay.');term('RECOVERED: track 1 is up again\nSetVelocity reply codes: {0: 477}  (0 = accepted)');}]]}];
   stepsEl.innerHTML=STEPS.map((S,i)=>`${i?'<i class="njarr" aria-hidden="true"></i>':''}<button type="button" data-s="${i}"><b>${S.b}</b><span>${S.s}</span></button>`).join('');
   const btns=[...stepsEl.querySelectorAll('button')];
   let cur=0,tau=0,ei=0,playing=false,started=false;
@@ -2967,7 +2968,7 @@ function initG1Live(){
   enter(0);
   const tgt=new V3(-0.75,0.8,-0.1);v.controls.target.copy(tgt);v.controls.minPolarAngle=0.5;v.controls.maxPolarAngle=1.45;v.controls.minAzimuthAngle=-0.5;v.controls.maxAzimuthAngle=1.25;
   v.onResize=(w,h)=>{const a=w/h,k=a<1?Math.max(1,1.3/a):Math.max(1,1.55/a);tgt.x=a<1?0:-0.75;v.controls.target.copy(tgt);v.camera.position.copy(tgt).add(new V3(3.6,2.5,5.6).multiplyScalar(k));v.controls.update();};v.fit();
-  const _a=new V3(),_b=new V3();
+  const _a=new V3(),_b=new V3();let camUp=false;
   const cable=mesh(new THREE.CylinderGeometry(0.012,0.012,1,6),blk,sc,0,0,0);const pk=sph(0.05,new THREE.MeshStandardMaterial({color:AMBER,emissive:AMBER,emissiveIntensity:2}),sc,0,0,0);
   v.update=(dt,t)=>{
     const S=STEPS[cur];tau+=dt;
@@ -2989,13 +2990,13 @@ function initG1Live(){
     fallRing.visible=R.led&&P.fall>0.7;if(fallRing.visible){fallRing.position.x=P.pos.x;fallRing.position.z=P.pos.z;fallRing.material.opacity=0.5+0.4*Math.sin(t*6);}
     /* the robot */
     R.hang+=(R.hangT-R.hang)*(1-Math.exp(-dt*2.5));
-    const stopZ=MAT[1]-1.2;let vz=0;
-    if(R.walk){if(R.z<stopZ)vz=0.15;else if(!R.arr){R.arr=true;term('StopMove()  1.2 m from the person');say('Stay calm. I am right here with you.');}}
+    const stopZ=MAT[1]-1.7;let vz=0;
+    if(R.walk){if(R.z<stopZ)vz=0.15;else if(!R.arr){R.arr=true;term('SEND Move(0.00, 0.00, 0.01)  WITH_PERSON: at 1.7 m');say('Stay calm. I am right here with you.');}}
     R.z+=vz*dt;R.gait+=((vz>0?1:0)-R.gait)*(1-Math.exp(-dt*6));R.ph+=dt*3.0*(R.gait>0.02?1:0);
     applyG1(g1,mixPose(GSTAND,LIMP,R.hang),reduce?0:R.ph,R.gait);
     g1.root.position.set(0,0,R.z);gan.position.set(0,0,R.z);
     g1.root.updateMatrixWorld(true);g1.neck.getWorldPosition(_b);_a.set(0,1.97,R.z);orient(strap,_a,_b);
-    cone.rotation.x=lerp(0.42,0.2,R.hang);
+    cone.rotation.x=lerp(0.3,0.2,R.hang);const up=R.hang<0.5;if(up!==camUp){camUp=up;camTag.element.textContent=up?'Head camera · 1.25 m up · 26° down':'Head camera · 1.27 m up · 45° down';flTag.element.textContent=up?'Floor in view from 1.19 m':'Floor in view from 0.55 m';}
     const col=R.led?0xff3b30:GREEN;g1.glow.color.setHex(col);g1.glow.emissive.setHex(col);
   };
 }
@@ -3028,7 +3029,7 @@ G1 settings: keep 1.50 m, near 1.20 m, vmax 0.20 m/s,
         inl = np.abs(pts @ n + d) < tol
         if int(inl.sum()) > best_n:
             best, best_n = inl, int(inl.sum())`},
- {key:'rules',n:'Stand · sit · fall',file:'fall_follow.py · Follower',title:'Decide: standing, sitting or fallen',text:'Standing: hips about 0.9 m up. Sitting: hips at chair height with the thighs level. Fallen: shoulders and hips under 0.5 m for about a second. A fall always wins over the other two.',chips:['lying below 0.50 m','fall caught in about 1.5 s','couch and bed do not count'],plain:`[  6.46] GREET
+ {key:'rules',n:'Stand · sit · fall',file:'fall_follow.py · Follower',title:'Decide: standing, sitting or fallen',text:'Standing: hips about 0.9 m up. Sitting: hips at chair height with the thighs level. Fallen: shoulders and hips under 0.5 m for about a second. A fall always wins, and every person in view is checked, after one run where it watched a bystander.',chips:['lying below 0.50 m','fall caught in about 1.5 s','couch and bed do not count'],plain:`[  6.46] GREET
 [ 26.70] SIT
 FALL: {"track": 4, "distance_m": 1.41, "kind": "FALL", "source": "g1"}
 [ 47.99] RECOVERED: track 4 is up again`},
@@ -3041,9 +3042,14 @@ FALL: {"track": 4, "distance_m": 1.41, "kind": "FALL", "source": "g1"}
 [voice] loop3:  "I am contacting your care circle."
 [voice] ok:     "Glad you are okay."
 [led]   LedControl(0, 0, 0)`},
- {key:'follow',n:'Where to walk',file:'fall_follow.py · Follower',title:'Work out the walk command',text:'After a fall: walk toward the person at 0.15 m/s, turning to face them, and stop 1.2 m away. Distance comes from depth at the torso, not a guess.',chips:['0.15 m/s','stop at 1.2 m','10 commands a second'],plain:`[ 42.10] dry  Move(0.15, 0.00, -0.22)  FALL_GO: to 1.2 m
-[ 42.63] dry  Move(0.15, 0.00, -0.20)  FALL_GO: to 1.2 m
-[ 44.34] dry  Move(0.15, 0.00, -0.19)  FALL_GO: to 1.2 m`},
+ {key:'follow',n:'Where to walk',file:'fall_follow.py · Follower',title:'Work out the walk command',text:'After a fall: walk toward the person at 0.15 m/s, turning to face them, and stop where they are still in the camera view. With the robot standing, that came out at 1.7 m. Distance comes from depth at the torso.',chips:['0.15 m/s','stop at 1.7 m','falls seen at 2.4 to 2.7 m'],plain:`FALL: {"track": 12, "distance_m": 2.59, "kind": "FALL", "source": "g1"}
+[ 96.43] SEND Move(0.15, 0.00, 0.03)  FALL_GO: to 1.7 m
+[ 99.65] SEND Move(0.15, 0.00, 0.06)  FALL_GO: to 1.7 m
+[100.28] SEND Move(0.12, 0.00, -0.03)  FALL_GO: to 1.7 m
+[100.81] SEND Move(0.00, 0.00, 0.01)  WITH_PERSON: at 1.7 m
+[107.13] RECOVERED: track 12 is up again
+
+SetVelocity reply codes over the run: {0: 477}  (0 = accepted)`},
  {key:'driver',n:'G1 driver',file:'fall_follow.py · G1Link',title:'The G1 driver: the only part that is new',text:'It turns move and stop into Unitree commands. Nothing is sent unless I add --armed. Each command lasts one second, so the robot stops by itself if the program or the cable dies. It never walks backwards.',chips:['dry run by default','1 s per command','speed capped'],code:`def move(self, vx, vyaw):
     if not self.armed:
         return
@@ -3058,13 +3064,17 @@ def stop(self):
     if not self.armed:
         return
     self.loco.StopMove()`},
- {key:'loco',n:'G1 walking controller',file:'Unitree G1 · walking service',title:'The robot\'s own walking controller',text:'Unitree\'s controller keeps the balance and takes the steps. It only obeys walk commands in walk mode. This is where the afternoon went: three wrong modes before the right one.',chips:['3102 debug','0 zero torque','801 running','walk mode'],plain:`error 3102   debug mode: walking controller is off
+ {key:'loco',n:'G1 walking controller',file:'Unitree G1 · walking service',title:'The robot\'s own walking controller',text:'Unitree\'s controller keeps the balance and takes the steps. It only obeys walk commands in walk mode. This is where the afternoon went: four wrong modes before the right one.',chips:['3102 debug','0 zero torque','4 locked stand','801 running','500 walk'],plain:`error 3102   debug mode: walking controller is off
              fix: power the robot off and on
 mode 0       zero torque: motors are limp
              fix: stand it up with the remote
+mode 4       locked standing: balances, ignores walking
 mode 801     Running Mode: command sent, no steps
              fix: switch to walk mode with the remote
-walk mode    the same command moves the robot`},
+mode 500     walk mode: the same command moves the robot
+
+G1 LocoClient (read only): GetFsmId -> 500
+SetVelocity reply codes over the run: {0: 477}`},
  {key:'view',n:'Live view',file:'--stream 8080',title:'Watch what the robot sees',text:'The annotated camera view, with boxes, state and distance, streams to a browser on my Mac while the program runs.',chips:['about 10 fps','does not slow the robot'],plain:`python3 fall_follow.py --robot g1 --iface eth0 \\
     --fall-only --seconds 1800 --stream 8080
 
@@ -3122,7 +3132,7 @@ function initG1LiveArch(){
   /* dry run or armed, and the robot mode */
   const armB=$('#gaArm'),stEl=$('#gaSt'),mBtns=[...document.querySelectorAll('#gaStage [data-m]')];
   let armed=false,mode='walk',bad=0,walkG=0,ph=0;
-  const MSG={debug:'error 3102: debug mode. The walking controller is off, so the command is ignored.',zero:'mode 0: zero torque. The motors are limp, so the robot cannot step.',run:'mode 801: Running Mode. The command was sent, but the robot took no steps.',walk:'Walk mode: the G1 steps toward the person at 0.15 m/s.'};
+  const MSG={debug:'error 3102: debug mode. The walking controller is off, so the command is ignored.',zero:'mode 0: zero torque. The motors are limp, so the robot cannot step.',run:'mode 801: Running Mode. The command was sent, but the robot took no steps.',lock:'mode 4: locked standing. It balances in place and ignores walk commands.',walk:'mode 500: walk mode. All 477 commands accepted, and the G1 walks to the person at 0.15 m/s.'};
   const upd=()=>{armB.textContent=armed?'Armed':'Dry run';armB.setAttribute('aria-pressed',armed);mBtns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
     stEl.textContent=armed?MSG[mode]:'Dry run: commands are printed, not sent. Nothing reaches the robot.';stEl.dataset.s=!armed?'dry':mode==='walk'?'':'bad';};
   armB.addEventListener('click',()=>{armed=!armed;upd();});
