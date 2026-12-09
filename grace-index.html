@@ -589,8 +589,8 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
 .gactl .gasep{width:1px;height:22px;background:var(--line);margin:0 2px}
 .gast{left:12px;bottom:12px;margin:0;font:700 12px 'JetBrains Mono',ui-monospace,monospace;background:var(--lbl);border:1px solid #2fbf8f;border-radius:8px;padding:6px 9px;max-width:calc(100% - 24px)}
 .gast[data-s=bad]{border-color:#ff3b30;color:#d0342c}.gast[data-s=dry]{border-color:var(--line);color:var(--mute)}
-.glfig{margin:14px 0 0;display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:16px;align-items:center}.glfig img{width:100%;height:auto;border-radius:14px;display:block}.glfig figcaption{font-size:15px;color:var(--mute);max-width:44ch}.glfig figcaption b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
-@media(max-width:760px){.glfig{grid-template-columns:minmax(0,1fr)}.glhud{left:8px;right:8px;top:8px;max-width:none;align-items:flex-start}.glpill{text-align:left}.glterm{font-size:11px}}
+.glmedia{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,.62fr) minmax(0,1.5fr);gap:14px;margin:14px 0 0;align-items:start}.glmedia figure{margin:0}.glmedia video,.glmedia img{width:100%;height:clamp(300px,36vw,460px);object-fit:cover;border-radius:14px;display:block;background:#0f1519}.glmedia .wide img{object-fit:contain;background:#141414}.glmedia figcaption{font-size:14px;color:var(--mute);margin-top:6px}.glmedia figcaption b{display:block;color:var(--ink);font-size:15px}
+@media(max-width:760px){.glmedia{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.glmedia .wide{grid-column:1/-1}.glmedia .wide img{height:auto}.glmedia video,.glmedia img{height:300px}.glhud{left:8px;right:8px;top:8px;max-width:none;align-items:flex-start}.glpill{text-align:left}.glterm{font-size:11px}}
 </style>
 </head><body>
 
@@ -611,7 +611,11 @@ footer{font-size:13px;color:var(--mute);padding-block:24px 40px}
     </div>
     <div class="ov glhud" aria-live="polite"><span class="glpill" id="glMode"></span><pre class="glterm" id="glTerm"></pre></div>
   </div>
-  <figure class="glfig"><img src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@83fe4b87451047e2799596f3a1a8798afb880fcb/grace-media/g1/fall_view.jpg" alt="The G1 camera view: me lying on the floor inside a red box labelled FALL at 1.7 m" loading="lazy" width="1200" height="837"><figcaption><b>The real view from the G1's head camera.</b> Fall detected, the robot has walked up and stopped at 1.7 m. Torso measured 0.49 m above the floor.</figcaption></figure>
+  <div class="glmedia">
+    <figure><video src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@d13503715de779c1cc05be41540c0f5cb005282c/grace-media/g1/g1_run.mp4" poster="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@d13503715de779c1cc05be41540c0f5cb005282c/grace-media/g1/g1_run_poster.jpg" controls muted loop playsinline preload="metadata" width="720" height="1280"></video><figcaption><b>The session on video</b>The G1 on its gantry strap during the fall test.</figcaption></figure>
+    <figure><img src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@d13503715de779c1cc05be41540c0f5cb005282c/grace-media/g1/g1_setup.jpg" alt="The G1 in green scrubs on its gantry, with my MacBook running the program over SSH" loading="lazy" width="675" height="900"><figcaption><b>The setup</b>My Mac runs everything over SSH. The robot stays on its strap.</figcaption></figure>
+    <figure class="wide"><img src="https://cdn.jsdelivr.net/gh/ZaidKamil1574/zrmap-assets@83fe4b87451047e2799596f3a1a8798afb880fcb/grace-media/g1/fall_view.jpg" alt="The G1 camera view: me lying on the floor inside a red box labelled FALL at 1.7 m" loading="lazy" width="1200" height="837"><figcaption><b>What the robot saw</b>Fall detected. It walked up and stopped at 1.7 m. Torso 0.49 m above the floor.</figcaption></figure>
+  </div>
   <h3 class="h3">Architecture on the G1</h3>
   <p class="nxlead">Everything runs on the robot's own Jetson. Green: what the camera sees. Amber: walk commands. Tap a block. Switch <b>Dry run</b> to <b>Armed</b> and try each robot mode to see why it did not walk at first. Blue is what I would build next.</p>
   <div class="archgrid">
