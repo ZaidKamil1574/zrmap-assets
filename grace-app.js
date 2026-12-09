@@ -3007,8 +3007,8 @@ function initG1Live(){
     if(R.walk){if(R.z<stopZ)vz=0.15;else if(!R.arr){R.arr=true;term('SEND Move(0.00, 0.00, 0.01)  WITH_PERSON: at 1.7 m');say('Stay calm. I am right here with you.');}}
     R.z+=vz*dt;R.gait+=((vz>0?1:0)-R.gait)*(1-Math.exp(-dt*6));R.ph+=dt*3.0*(R.gait>0.02?1:0);
     applyG1(g1,mixPose(GSTAND,LIMP,R.hang),reduce?0:R.ph,R.gait);
-    g1.root.position.set(0,0,R.z);gan.position.set(0,0,R.z);
-    g1.root.updateMatrixWorld(true);g1.neck.getWorldPosition(_b);_a.set(0,1.97,R.z);orient(strap,_a,_b);
+    g1.root.position.set(0,0,R.z);const freeW=cur===STEPS.length-1;strap.visible=!freeW;
+    if(!freeW){gan.position.set(0,0,R.z);g1.root.updateMatrixWorld(true);g1.neck.getWorldPosition(_b);_a.set(0,1.97,R.z);orient(strap,_a,_b);}
     cone.rotation.x=lerp(0.3,0.2,R.hang);const up=R.hang<0.5;if(up!==camUp){camUp=up;camTag.element.textContent=up?'Head camera · 1.25 m up · 26° down':'Head camera · 1.27 m up · 45° down';flTag.element.textContent=up?'Floor in view from 1.19 m':'Floor in view from 0.55 m';}
     const col=R.led?0xff3b30:LEDBLUE;g1.glow.color.setHex(col);g1.glow.emissive.setHex(col);
   };
